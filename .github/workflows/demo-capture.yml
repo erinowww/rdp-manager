@@ -47,6 +47,8 @@ jobs:
           '@ | Set-Content "$data\connections.json" -Encoding UTF8
           '{ "Language": "en", "ShowSplash": false, "TileView": true, "FullScreenByDefault": false, "Theme": 1 }' |
             Set-Content "$data\settings.json" -Encoding UTF8
+          # Plain remote desktops: no runner shortcuts in the demo sessions.
+          Remove-Item "C:\Users\Public\Desktop\*" -Force -ErrorAction SilentlyContinue
           cmdkey /generic:TERMSRV/127.0.0.2 /user:demo1 /pass:$pw | Out-Null
           Add-Type -AssemblyName System.Windows.Forms
           "Screen: " + [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
@@ -68,9 +70,12 @@ jobs:
             "file '$($frames[$i].FullName -replace '\\','/')'"; "duration $dur"
           }
           $lines | Set-Content "$d\list.txt" -Encoding ascii
-          ffmpeg -hide_banner -loglevel error -f concat -safe 0 -i "$d\list.txt" -vsync vfr -c:v libx264 -crf 20 -pix_fmt yuv420p "$out\recording.mp4"
+          ffmpeg -hide_banner -loglevel warning -f concat -safe 0 -i "$d\list.txt" -fps_mode vfr -c:v libx264 -crf 20 -pix_fmt yuv420p "$out\recording.mp4"
           Copy-Item "$d\stills\*.png", "$d\markers.txt" $out -ErrorAction SilentlyContinue
           Copy-Item "$d\*.log" $out -ErrorAction SilentlyContinue
+          # Session diagnostics (why a session ended), synthetic machine only.
+          & { qwinsta; Get-WinEvent -LogName "Microsoft-Windows-TerminalServices-LocalSessionManager/Operational" -MaxEvents 40 -ErrorAction SilentlyContinue | Format-List TimeCreated, Id, Message;
+              Get-WinEvent -LogName "Microsoft-Windows-TerminalServices-RemoteConnectionManager/Operational" -MaxEvents 40 -ErrorAction SilentlyContinue | Format-List TimeCreated, Id, Message } *>&1 | Out-File "$out\sessions.txt"
           git config user.name erinowww
           git config user.email erinowww@users.noreply.github.com
           git add $out

@@ -14,6 +14,7 @@ Add-Type -Namespace Demo -Name Win -MemberDefinition @'
 [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int cx, int cy, uint f);
 [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
 [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+[DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int a, out RECT r, int size);
 [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
 '@
 $A = [System.Windows.Automation.AutomationElement]
@@ -111,14 +112,25 @@ function TypeInto($el, $text) {
     }
     Start-Sleep -Milliseconds 250
 }
+function Bounds($el) {
+    # Visible frame only (without the invisible resize border Windows 11 adds around each window).
+    $h = [IntPtr]$el.Current.NativeWindowHandle
+    $r = New-Object Demo.Win+RECT
+    if ($h -ne [IntPtr]::Zero -and [Demo.Win]::DwmGetWindowAttribute($h, 9, [ref]$r, 16) -eq 0) {
+        return [System.Drawing.Rectangle]::FromLTRB($r.Left, $r.Top, $r.Right, $r.Bottom)
+    }
+    $b = $el.Current.BoundingRectangle
+    return New-Object System.Drawing.Rectangle ([int]$b.X), ([int]$b.Y), ([int]$b.Width), ([int]$b.Height)
+}
 function Still($name, $el) {
     Start-Sleep -Milliseconds 400
-    $r = $el.Current.BoundingRectangle
-    $bmp = New-Object System.Drawing.Bitmap ([int]$r.Width), ([int]$r.Height)
+    $r = Bounds $el
+    $bmp = New-Object System.Drawing.Bitmap $r.Width, $r.Height
     $g = [System.Drawing.Graphics]::FromImage($bmp)
-    $g.CopyFromScreen([int]$r.X, [int]$r.Y, 0, 0, $bmp.Size)
+    $g.CopyFromScreen($r.X, $r.Y, 0, 0, $bmp.Size)
     $bmp.Save("$Out\stills\$name.png", [System.Drawing.Imaging.ImageFormat]::Png)
     $g.Dispose(); $bmp.Dispose()
+    Mark ("rect {0} {1},{2},{3},{4}" -f $name, $r.X, $r.Y, $r.Width, $r.Height)
     Write-Host "[still] $name"
 }
 function StartApp {
