@@ -1,0 +1,95 @@
+name: Performance issue
+description: High memory or CPU use, slow switching, stutter or long-running instability.
+labels: ["performance", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Numbers make performance reports actionable. [docs/PERFORMANCE.md](https://github.com/erinowww/rdp-manager/blob/main/docs/PERFORMANCE.md) explains how to measure memory, CPU and switch time with built-in Windows tools.
+
+        > [!WARNING]
+        > **Do not include server addresses, user names, passwords or unredacted screenshots.** Task Manager and Performance Monitor screenshots are fine if they do not show remote screen content.
+  - type: input
+    id: app-version
+    attributes:
+      label: RDP Manager version
+      placeholder: "1.4.0"
+    validations:
+      required: true
+  - type: input
+    id: windows-version
+    attributes:
+      label: Windows version and build
+      placeholder: "Windows 11 24H2 (OS Build 26100.2605)"
+    validations:
+      required: true
+  - type: input
+    id: hardware
+    attributes:
+      label: CPU, RAM and GPU
+      placeholder: "Intel Core i5-1235U, 16 GB, Intel Iris Xe"
+    validations:
+      required: true
+  - type: input
+    id: display
+    attributes:
+      label: Screen resolution and display scaling (DPI), per monitor
+      placeholder: "3840x2160 at 150%"
+    validations:
+      required: true
+  - type: input
+    id: sessions
+    attributes:
+      label: Number of open sessions
+      placeholder: "10"
+    validations:
+      required: true
+  - type: input
+    id: input-device
+    attributes:
+      label: Touchpad or mouse model (if the issue is about switching or animation smoothness)
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is slow or too high?
+      multiple: true
+      options:
+        - Memory (RAM) keeps growing
+        - Memory is high from the start
+        - CPU use while idle
+        - CPU use while switching sessions
+        - Switching animation stutters
+        - Entering or leaving full screen is slow
+        - Startup is slow
+        - Becomes unstable after hours of use
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: measurements
+    attributes:
+      label: Measurements
+      description: Private working set (MB), CPU %, switch time, and how long the app had been running. Say which tool you used.
+      placeholder: |
+        After start, 0 sessions: 180 MB, 0% CPU
+        5 sessions after 10 min: 410 MB, 0.3% CPU idle
+        After 4 hours: 900 MB
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy check
+      options:
+        - label: I removed server addresses, user names, passwords and other sensitive data from this report.
+          required: true

@@ -1,0 +1,48 @@
+name: Feature request
+description: Suggest an improvement or a new capability.
+labels: ["enhancement", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please check [ROADMAP.md](https://github.com/erinowww/rdp-manager/blob/main/ROADMAP.md) and existing issues first; a thumbs-up on an existing request helps us prioritise.
+
+        > [!WARNING]
+        > Do not include real server addresses, user names or passwords in examples or screenshots.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem are you trying to solve?
+      description: Describe the situation, not only the solution. "When I manage 15 servers I cannot..."
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you like to happen?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives or workarounds you use today
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Connections and organisation
+        - Sessions and switching
+        - Full screen and multiple monitors
+        - Credentials and security
+        - Updates and distribution
+        - Localisation
+        - Other
+  - type: checkboxes
+    id: principles
+    attributes:
+      label: Project principles
+      description: RDP Manager stays portable, runs without admin rights, has no telemetry and keeps passwords only in Windows Credential Manager.
+      options:
+        - label: My request is compatible with these principles (or I explain above why it should be an exception).
+          required: true
