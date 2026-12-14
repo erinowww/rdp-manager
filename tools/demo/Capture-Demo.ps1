@@ -178,18 +178,14 @@ try {
     Start-Sleep -Seconds 3
 
     # The runner image shows a "temporary paging file" notice at every sign-in; dismiss it in the remote session.
-    $panes = $main.FindAll($TS::Descendants, (New-Object System.Windows.Automation.PropertyCondition($A::FrameworkIdProperty, "WinForm")))
-    $rdp = $panes | Sort-Object { $_.Current.BoundingRectangle.Width * $_.Current.BoundingRectangle.Height } -Descending | Select-Object -First 1
-    if ($rdp) {
-        $b = $rdp.Current.BoundingRectangle
-        Glide ([int]($b.X + $b.Width / 2)) ([int]($b.Y + $b.Height / 2 - 10))
-        [Demo.Win]::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); [Demo.Win]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero)
-        Start-Sleep -Milliseconds 600
-        [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
-        Start-Sleep -Seconds 2
-        Glide ([int]($b.X + $b.Width * 0.8)) ([int]($b.Y + $b.Height * 0.4))
-        Start-Sleep -Seconds 1
-    } else { Write-Host "RDP pane not found" }
+    # Its OK button sits at a fixed spot for this window size (measured from an earlier recording).
+    $w = Bounds $main
+    Glide ($w.X + 759) ($w.Y + 548)
+    Start-Sleep -Milliseconds 300
+    [Demo.Win]::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); [Demo.Win]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero)
+    Start-Sleep -Seconds 2
+    Glide ($w.X + 640) ($w.Y + 300)
+    Start-Sleep -Seconds 1
 
     # 3. The hosted Windows runner allows only one remote session next to its console,
     #    so the demo shows one live session (a second one stops at "too many users").
