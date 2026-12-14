@@ -86,7 +86,7 @@ public static class CredentialService
             };
             if (!CredWrite(ref cred, 0))
                 throw new InvalidOperationException(
-                    $"Şifre Windows Kimlik Yöneticisi'ne yazılamadı (hata {Marshal.GetLastWin32Error()}).");
+                    Loc.T("Error.CredentialWrite", Marshal.GetLastWin32Error()));
         }
         finally
         {

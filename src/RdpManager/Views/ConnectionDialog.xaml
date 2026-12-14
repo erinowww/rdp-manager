@@ -2,15 +2,15 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Style="{StaticResource {x:Type Window}}" Background="{DynamicResource CardBrush}"
-        Title="Yeni RDP bağlantısı" Width="460" SizeToContent="Height"
+        Title="{DynamicResource L.Conn.NewTitle}" Width="460" SizeToContent="Height"
         ResizeMode="NoResize" WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
     <StackPanel>
         <StackPanel Margin="24,8,24,24">
             <TextBlock Text="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}"
                        FontFamily="{StaticResource DisplayFont}" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,20"/>
 
-            <TextBlock Text="Bağlantı adı" Style="{StaticResource FieldLabel}"/>
-            <TextBox x:Name="NameBox" Tag="ör. Muhasebe sunucusu" Margin="0,0,0,16"/>
+            <TextBlock Text="{DynamicResource L.Conn.Name}" Style="{StaticResource FieldLabel}"/>
+            <TextBox x:Name="NameBox" Tag="{DynamicResource L.Conn.NamePlaceholder}" Margin="0,0,0,16"/>
 
             <Grid Margin="0,0,0,16">
                 <Grid.ColumnDefinitions>
@@ -19,16 +19,16 @@
                     <ColumnDefinition Width="96"/>
                 </Grid.ColumnDefinitions>
                 <StackPanel>
-                    <TextBlock Text="Sunucu (IP veya ad)" Style="{StaticResource FieldLabel}"/>
-                    <TextBox x:Name="HostBox" Tag="ör. 10.0.0.15"/>
+                    <TextBlock Text="{DynamicResource L.Conn.Host}" Style="{StaticResource FieldLabel}"/>
+                    <TextBox x:Name="HostBox" Tag="{DynamicResource L.Conn.HostPlaceholder}"/>
                 </StackPanel>
                 <StackPanel Grid.Column="2">
-                    <TextBlock Text="Port" Style="{StaticResource FieldLabel}"/>
+                    <TextBlock Text="{DynamicResource L.Conn.Port}" Style="{StaticResource FieldLabel}"/>
                     <TextBox x:Name="PortBox" Text="3389"/>
                 </StackPanel>
             </Grid>
 
-            <TextBlock Text="Kimlik bilgisi" Style="{StaticResource FieldLabel}"/>
+            <TextBlock Text="{DynamicResource L.Conn.Credential}" Style="{StaticResource FieldLabel}"/>
             <Grid Margin="0,0,0,16">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
@@ -36,29 +36,29 @@
                 </Grid.ColumnDefinitions>
                 <ComboBox x:Name="ProfileBox" SelectionChanged="ProfileBox_SelectionChanged"/>
                 <Button Grid.Column="1" Style="{StaticResource SubtleButton}" Height="32" Margin="6,0,0,0"
-                        ToolTip="Profilleri yönet" Click="ManageProfiles_Click">
+                        ToolTip="{DynamicResource L.Conn.ManageProfiles}" Click="ManageProfiles_Click">
                     <TextBlock Text="&#xE713;" Style="{StaticResource IconText}" FontSize="14"/>
                 </Button>
             </Grid>
 
             <!-- Profil seçilmediyse bu bağlantıya özel kullanıcı/şifre -->
             <StackPanel x:Name="ManualCredPanel">
-                <TextBlock Text="Kullanıcı adı" Style="{StaticResource FieldLabel}"/>
-                <TextBox x:Name="UserBox" Tag="DOMAIN\kullanici" Margin="0,0,0,20"/>
+                <TextBlock Text="{DynamicResource L.Common.Username}" Style="{StaticResource FieldLabel}"/>
+                <TextBox x:Name="UserBox" Tag="{DynamicResource L.Common.UserPlaceholder}" Margin="0,0,0,20"/>
 
-                <CheckBox x:Name="SavePasswordCheck" Content="Şifreyi Windows Kimlik Yöneticisi'nde sakla"
+                <CheckBox x:Name="SavePasswordCheck" Content="{DynamicResource L.Conn.SavePassword}"
                           Checked="SavePasswordCheck_Changed" Unchecked="SavePasswordCheck_Changed"/>
                 <PasswordBox x:Name="PasswordBox" Margin="30,10,0,6" IsEnabled="False"/>
                 <TextBlock x:Name="PasswordHint" FontSize="12" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"
                            Margin="30,0,0,0"
-                           Text="Şifre uygulama dosyalarına yazılmaz; yalnızca Windows'un kendi şifreli deposunda tutulur."/>
+                           Text="{DynamicResource L.Conn.SavePasswordHint}"/>
             </StackPanel>
 
-            <CheckBox x:Name="FullScreenCheck" Content="Tam ekran aç" IsChecked="True" Margin="0,16,0,0"/>
+            <CheckBox x:Name="FullScreenCheck" Content="{DynamicResource L.Conn.FullScreen}" IsChecked="True" Margin="0,16,0,0"/>
 
-            <CheckBox x:Name="IgnoreCertCheck" Content="Sunucu sertifikası uyarısını sorma" Margin="0,16,0,0"/>
+            <CheckBox x:Name="IgnoreCertCheck" Content="{DynamicResource L.Conn.IgnoreCert}" Margin="0,16,0,0"/>
             <TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="30,4,0,0"
-                       Text="Yalnızca güvendiğiniz iç sunucular için açın; açıkken sunucunun kimliği doğrulanmaz."/>
+                       Text="{DynamicResource L.Conn.IgnoreCertHint}"/>
 
             <Border x:Name="ErrorBorder" Background="{DynamicResource ErrorSoftBrush}" CornerRadius="4" Padding="12,8" Margin="0,16,0,0"
                     Visibility="{Binding Visibility, ElementName=ErrorText}">
@@ -79,8 +79,8 @@
                     <ColumnDefinition Width="8"/>
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
-                <Button Content="Kaydet" Style="{StaticResource PrimaryButton}" IsDefault="True" Click="Save_Click"/>
-                <Button Grid.Column="2" Content="İptal" IsCancel="True"/>
+                <Button Content="{DynamicResource L.Common.Save}" Style="{StaticResource PrimaryButton}" IsDefault="True" Click="Save_Click"/>
+                <Button Grid.Column="2" Content="{DynamicResource L.Common.Cancel}" IsCancel="True"/>
             </Grid>
         </Border>
     </StackPanel>

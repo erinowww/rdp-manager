@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Windows;
 using System.Windows.Threading;
 using RdpManager.Services;
@@ -14,6 +15,8 @@ public partial class App : Application
         Logger.CleanupOldLogs();
         UpdateService.CleanupOldVersion();
         ThemeService.Initialize();
+        Loc.LanguageChanged += CopyStringsToResources;
+        Loc.Use(Loc.ResolveLanguage(AppSettings.Current.Language, CultureInfo.CurrentUICulture));
 
         if (!AppSettings.Current.ShowSplash)
         {
@@ -38,6 +41,13 @@ public partial class App : Application
         timer.Start();
     }
 
+    // XAML reads text through {DynamicResource L.<key>}, so replacing the entries updates open windows too.
+    private void CopyStringsToResources()
+    {
+        foreach (var (key, text) in Loc.Strings)
+            Resources["L." + key] = text;
+    }
+
     protected override void OnExit(ExitEventArgs e)
     {
         Logger.Info("Uygulama kapatıldı.");
@@ -47,7 +57,7 @@ public partial class App : Application
     private static void OnUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         Logger.Error("Beklenmeyen hata", e.Exception);
-        MessageBox.Show($"Beklenmeyen bir hata oluştu:\n{e.Exception.Message}",
+        MessageBox.Show(Loc.T("Common.UnexpectedError", e.Exception.Message),
             "RDP Manager", MessageBoxButton.OK, MessageBoxImage.Error);
         e.Handled = true;
     }

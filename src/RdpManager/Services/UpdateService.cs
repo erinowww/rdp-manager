@@ -86,7 +86,7 @@ public static class UpdateService
         {
             File.Delete(incoming);
             throw new InvalidOperationException(
-                "Güncelleme dosyası doğrulanamadı (SHA-256 eşleşmiyor). Yayınlayan kişiye haber verin.");
+                Loc.T("Error.UpdateHash"));
         }
         // Yeni sürüm açılmadan önce kayıtların bir kopyası alınır; sorun olursa geri dönülebilir.
         BackupBeforeUpdate(info.Version);

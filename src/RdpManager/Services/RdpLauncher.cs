@@ -71,7 +71,7 @@ public static class RdpLauncher
             FileName = mstsc,
             Arguments = $"\"{rdpFile}\"",
             UseShellExecute = false
-        }) ?? throw new InvalidOperationException("mstsc.exe başlatılamadı.");
+        }) ?? throw new InvalidOperationException(Loc.T("Error.MstscStart"));
         Logger.Info($"Bağlantı başlatıldı: {c.Name} ({c.Host}:{c.Port}, kullanıcı: {ProfileStore.UsernameFor(c)})");
         return process;
     }

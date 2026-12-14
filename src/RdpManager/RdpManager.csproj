@@ -47,4 +47,9 @@
     <Resource Include="Assets\app.ico" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Arayüz metinleri: Localization\<dil>.json (yeni dil = yeni dosya) -->
+    <EmbeddedResource Include="Localization\*.json" LogicalName="RdpManager.Localization.%(Filename).json" />
+  </ItemGroup>
+
 </Project>

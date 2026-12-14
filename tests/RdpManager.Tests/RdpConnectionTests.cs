@@ -1,3 +1,4 @@
+using RdpManager.Services;
 using System.ComponentModel;
 using RdpManager.Models;
 
@@ -25,17 +26,27 @@ public class RdpConnectionTests
         Assert.NotEqual(Guid.Empty, c.Id);
     }
 
-    [Fact]
-    public void LastConnectedText_reflects_session_state()
+    [Theory]
+    [InlineData("tr", "Henüz bağlanılmadı", "Son bağlantı: 04.03.2026 05:06", "Bağlı")]
+    [InlineData("en", "Never connected", "Last connected: 2026-03-04 05:06", "Connected")]
+    public void LastConnectedText_reflects_session_state(string language, string never, string last, string connected)
     {
-        var c = new RdpConnection();
-        Assert.Equal("Henüz bağlanılmadı", c.LastConnectedText);
+        Loc.Use(language);
+        try
+        {
+            var c = new RdpConnection();
+            Assert.Equal(never, c.LastConnectedText);
 
-        c.LastConnectedAt = new DateTime(2026, 3, 4, 5, 6, 0);
-        Assert.Equal("Son bağlantı: 04.03.2026 05:06", c.LastConnectedText);
+            c.LastConnectedAt = new DateTime(2026, 3, 4, 5, 6, 0);
+            Assert.Equal(last, c.LastConnectedText);
 
-        c.IsConnected = true;
-        Assert.Equal("Bağlı", c.LastConnectedText);
+            c.IsConnected = true;
+            Assert.Equal(connected, c.LastConnectedText);
+        }
+        finally
+        {
+            Loc.Use(Loc.Fallback);
+        }
     }
 
     [Fact]

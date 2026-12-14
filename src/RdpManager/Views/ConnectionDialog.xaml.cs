@@ -21,7 +21,7 @@ public partial class ConnectionDialog : Window
 
         if (existing is not null)
         {
-            Title = "Bağlantıyı düzenle";
+            Title = Loc.T("Conn.EditTitle");
             NameBox.Text = existing.Name;
             HostBox.Text = existing.Host;
             PortBox.Text = existing.Port.ToString();
@@ -30,13 +30,13 @@ public partial class ConnectionDialog : Window
             FullScreenCheck.IsChecked = existing.FullScreen;
             IgnoreCertCheck.IsChecked = existing.IgnoreCertificateWarning;
             if (existing.SavePassword)
-                PasswordHint.Text = "Şifre kayıtlı. Değiştirmek için yenisini yazın, aynı kalsın istiyorsanız boş bırakın.";
+                PasswordHint.Text = Loc.T("Common.PasswordSavedHint");
         }
 
         Loaded += (_, _) => NameBox.Focus();
     }
 
-    private const string NoProfile = "Bu bağlantıya özel kullanıcı";
+    private static string NoProfile => Loc.T("Conn.NoProfile");
 
     private void LoadProfiles(Guid? selectId)
     {
@@ -78,18 +78,18 @@ public partial class ConnectionDialog : Window
         var savePassword = profile is null && SavePasswordCheck.IsChecked == true;
         var password = PasswordBox.Password;
 
-        if (host.Length == 0) { ShowError("Sunucu adresi gerekli."); return; }
+        if (host.Length == 0) { ShowError(Loc.T("Conn.ErrHostRequired")); return; }
         if (!int.TryParse(PortBox.Text.Trim(), out var port) || port is < 1 or > 65535)
         {
-            ShowError("Port 1 ile 65535 arasında bir sayı olmalı.");
+            ShowError(Loc.T("Conn.ErrPort"));
             return;
         }
-        if (savePassword && user.Length == 0) { ShowError("Şifre saklamak için kullanıcı adı gerekli."); return; }
+        if (savePassword && user.Length == 0) { ShowError(Loc.T("Conn.ErrUserForPassword")); return; }
 
         var passwordAlreadyStored = _existing is { SavePassword: true } && _existing.Host == host && _existing.Username == user;
         if (savePassword && password.Length == 0 && !passwordAlreadyStored)
         {
-            ShowError("Şifreyi girin ya da \"Şifreyi sakla\" seçeneğini kaldırın.");
+            ShowError(Loc.T("Conn.ErrPasswordMissing"));
             return;
         }
 

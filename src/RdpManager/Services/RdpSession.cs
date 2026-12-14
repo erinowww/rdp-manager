@@ -50,7 +50,7 @@ public sealed class RdpSession : IDisposable
         ocx.DesktopHeight = Math.Clamp(heightPx, 480, 8192);
         (_appliedWidth, _appliedHeight) = (widthPx, heightPx);
         ocx.ColorDepth = 32;
-        ocx.ConnectingText = "Bağlanıyor...";
+        ocx.ConnectingText = Loc.T("Session.Connecting");
         ocx.FullScreenTitle = c.Name;
 
         dynamic adv = ocx.AdvancedSettings9;
@@ -152,7 +152,7 @@ public sealed class RdpSession : IDisposable
             {
                 // açıklama alınamazsa kodu göster
             }
-            if (string.IsNullOrWhiteSpace(error)) error = $"Bağlantı kesildi (kod {reason}).";
+            if (string.IsNullOrWhiteSpace(error)) error = Loc.T("Session.Disconnected", reason);
             Logger.Warn($"{Connection.Name}: {error} (kod {reason})");
         }
         Logger.Info($"Bağlantı kapandı: {Connection.Name} (kod {reason})");

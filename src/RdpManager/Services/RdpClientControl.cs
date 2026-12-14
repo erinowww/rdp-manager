@@ -19,7 +19,7 @@ public class RdpClientControl : AxHost
         _sink = new EventSink(this);
     }
 
-    public dynamic Ocx => GetOcx() ?? throw new InvalidOperationException("Uzak Masaüstü bileşeni yüklenemedi.");
+    public dynamic Ocx => GetOcx() ?? throw new InvalidOperationException(Loc.T("Error.RdpControl"));
 
     // Şifre yalnızca betik dışı arayüzden verilebilir; dosyaya ya da komut satırına yazılmaz.
     public void SetPassword(string password) =>

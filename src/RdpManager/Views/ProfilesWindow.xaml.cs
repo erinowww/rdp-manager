@@ -36,8 +36,8 @@ public partial class ProfilesWindow : Window
     {
         if (sender is not Button { Tag: CredentialProfile p }) return;
         if (MessageBox.Show(this,
-                $"\"{p.Name}\" profili silinsin mi?\n\nBu profili kullanan bağlantılar bağlanırken şifre soracak.",
-                "Profili sil", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+                Loc.T("Profiles.DeleteConfirm", p.Name),
+                Loc.T("Profiles.DeleteTitle"), MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
             return;
 
         CredentialService.DeleteTarget(p.CredentialTarget);
