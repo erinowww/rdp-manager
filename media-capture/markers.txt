@@ -1,0 +1,15 @@
+4571 start
+7119 add
+18516 added
+19520 connect1
+24530 wait1
+74544 connected1
+78411 connect2
+84434 wait2
+134442 connected2
+136914 switch
+145964 switched
+148828 tiles
+151281 settings
+158367 turkish
+162661 end
