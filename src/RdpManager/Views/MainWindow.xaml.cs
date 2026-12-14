@@ -555,7 +555,7 @@ public partial class MainWindow : Window
         if (Selected is not { } c) return;
         try
         {
-            RdpLauncher.Launch(c);
+            using (RdpLauncher.Launch(c)) { } // yalnızca süreç tutamacını bırak; mstsc açık kalır
             c.LastConnectedAt = DateTime.Now;
             Persist();
         }

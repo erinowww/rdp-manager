@@ -17,14 +17,14 @@ public class AppSettings
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
     private static string FilePath => Path.Combine(AppPaths.Root, "settings.json");
 
-    public static AppSettings Current { get; private set; } = Load();
+    public static AppSettings Current { get; private set; } = Load(FilePath);
 
-    private static AppSettings Load()
+    internal static AppSettings Load(string path)
     {
         try
         {
-            if (File.Exists(FilePath))
-                return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath), JsonOptions) ?? new();
+            if (File.Exists(path))
+                return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(path), JsonOptions) ?? new();
         }
         catch (Exception ex)
         {
@@ -33,9 +33,11 @@ public class AppSettings
         return new AppSettings();
     }
 
-    public void Save()
+    public void Save() => Save(FilePath);
+
+    internal void Save(string path)
     {
         AppPaths.Ensure();
-        File.WriteAllText(FilePath, JsonSerializer.Serialize(this, JsonOptions));
+        AtomicFile.WriteAllText(path, JsonSerializer.Serialize(this, JsonOptions));
     }
 }
