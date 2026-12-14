@@ -156,6 +156,9 @@ public partial class MainWindow : Window
             password = prompt.Password;
         }
 
+        // Yeni oturumun penceresi eklenmeden önce öndeki oturumun son karesini al; eklendikten sonra
+        // alınan görüntüde yeni (henüz boş) RDP penceresi görünebilir.
+        KeepOutgoingSnapshot(c.Id);
         var session = new RdpSession(c);
         session.Ended += OnSessionEnded;
         session.LoggedIn += OnSessionLoggedIn;
@@ -164,7 +167,7 @@ public partial class MainWindow : Window
         c.IsConnected = true;
         SessionArea.Children.Insert(0, session.Host);
         Logger.Perf($"event=connect sessions={_sessions.Count}");
-        ShowSession(c);
+        ShowSession(c, keepOutgoing: false);
         if (c.FullScreen) EnterFullScreen();
 
         // Bileşen pencereye yerleşince boyutu belli olur; o zaman bağlan.
@@ -239,15 +242,20 @@ public partial class MainWindow : Window
         }
     }
 
-    private void ShowSession(RdpConnection c)
+    // Animasyonsuz geçişte giden oturumun son karesini sakla; yoksa ona geri kaydırırken gösterilecek
+    // görüntü olmaz ve kayma boş (siyah) bir alanla yapılır.
+    private void KeepOutgoingSnapshot(Guid next)
     {
-        if (!_sessions.TryGetValue(c.Id, out var session)) return;
-        // Animasyonsuz geçişte (ör. yeni bağlantı açılınca) giden oturumun son karesini sakla; yoksa ona geri
-        // kaydırırken gösterilecek görüntü olmaz ve kayma boş (siyah) bir alanla yapılır.
-        if (!_animating && _shownId is { } previous && previous != c.Id
+        if (!_animating && _shownId is { } previous && previous != next
             && SessionPanel.Visibility == Visibility.Visible && CurrentSession is { } outgoing
             && outgoing.Host.Visibility == Visibility.Visible && CaptureScreen(SessionArea) is { } last)
             _snapshots[previous] = last;
+    }
+
+    private void ShowSession(RdpConnection c, bool keepOutgoing = true)
+    {
+        if (!_sessions.TryGetValue(c.Id, out var session)) return;
+        if (keepOutgoing) KeepOutgoingSnapshot(c.Id);
         _shownId = c.Id;
         HomeNav.IsChecked = false;
         foreach (var s in _sessions.Values)
