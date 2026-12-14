@@ -139,8 +139,9 @@ function StartApp {
     while ($script:app.MainWindowHandle -eq 0 -and (Get-Date) -lt $end) { Start-Sleep -Milliseconds 300; $script:app.Refresh() }
     Start-Sleep -Seconds 2
     $sb = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-    $x = [Math]::Max(0, [int](($sb.Width - 1000) / 2)); $y = [Math]::Max(0, [int](($sb.Height - 640) / 2) - 20)
-    [Demo.Win]::SetWindowPos($script:app.MainWindowHandle, [IntPtr]::Zero, $x, $y, 1000, 640, 0x0040) | Out-Null
+    $x = [Math]::Max(0, [int](($sb.Width - 1000) / 2)); $y = [Math]::Max(0, [int](($sb.Height - 840) / 2))
+    # Tall enough that the dialogs (centred on the window) stay inside the window's frame.
+    [Demo.Win]::SetWindowPos($script:app.MainWindowHandle, [IntPtr]::Zero, $x, $y, 1000, 840, 0x0040) | Out-Null
     [Demo.Win]::SetForegroundWindow($script:app.MainWindowHandle) | Out-Null
     Start-Sleep -Seconds 1
     $script:main = $A::FromHandle($script:app.MainWindowHandle)
@@ -175,6 +176,20 @@ try {
     Start-Sleep -Seconds 50
     Mark "connected1"
     Start-Sleep -Seconds 3
+
+    # The runner image shows a "temporary paging file" notice at every sign-in; dismiss it in the remote session.
+    $panes = $main.FindAll($TS::Descendants, (New-Object System.Windows.Automation.PropertyCondition($A::FrameworkIdProperty, "WinForm")))
+    $rdp = $panes | Sort-Object { $_.Current.BoundingRectangle.Width * $_.Current.BoundingRectangle.Height } -Descending | Select-Object -First 1
+    if ($rdp) {
+        $b = $rdp.Current.BoundingRectangle
+        Glide ([int]($b.X + $b.Width / 2)) ([int]($b.Y + $b.Height / 2 - 10))
+        [Demo.Win]::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); [Demo.Win]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero)
+        Start-Sleep -Milliseconds 600
+        [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
+        Start-Sleep -Seconds 2
+        Glide ([int]($b.X + $b.Width * 0.8)) ([int]($b.Y + $b.Height * 0.4))
+        Start-Sleep -Seconds 1
+    } else { Write-Host "RDP pane not found" }
 
     # 3. The hosted Windows runner allows only one remote session next to its console,
     #    so the demo shows one live session (a second one stops at "too many users").
