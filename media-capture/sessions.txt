@@ -5,7 +5,7 @@
  31c5ce94259d4006a9e4                            65536  Listen                      
  rdp-tcp                                         65537  Listen                      
 
-TimeCreated : 12/14/2026 8:58:50 PM
+TimeCreated : 12/14/2026 9:02:48 PM
 Id          : 24
 Message     : Remote Desktop Services: Session has been disconnected:
               
@@ -13,11 +13,11 @@ Message     : Remote Desktop Services: Session has been disconnected:
               Session ID: 1
               Source Network Address: 127.0.0.1
 
-TimeCreated : 12/14/2026 8:58:50 PM
+TimeCreated : 12/14/2026 9:02:48 PM
 Id          : 40
 Message     : Session 1 has been disconnected, reason code 2147942464
 
-TimeCreated : 12/14/2026 8:57:58 PM
+TimeCreated : 12/14/2026 9:01:54 PM
 Id          : 22
 Message     : Remote Desktop Services: Shell start notification received:
               
@@ -25,7 +25,23 @@ Message     : Remote Desktop Services: Shell start notification received:
               Session ID: 1
               Source Network Address: 127.0.0.1
 
-TimeCreated : 12/14/2026 8:57:58 PM
+TimeCreated : 12/14/2026 9:01:54 PM
+Id          : 59
+Message     : RpcGetCurrentSessionCapabilities from C:\Windows\system32\svchost.exe -k LocalSystemNetworkRestricted -s ScDeviceEnum( #0x0/0x10072 )
+
+TimeCreated : 12/14/2026 9:01:54 PM
+Id          : 59
+Message     : RpcGetCurrentSessionCapabilities from C:\Windows\system32\svchost.exe -k LocalSystemNetworkRestricted -s ScDeviceEnum( #0x0/0x10072 )
+
+TimeCreated : 12/14/2026 9:01:54 PM
+Id          : 59
+Message     : RpcGetCurrentSessionCapabilities from C:\Windows\system32\svchost.exe -k LocalSystemNetworkRestricted -s ScDeviceEnum( #0x0/0x10072 )
+
+TimeCreated : 12/14/2026 9:01:54 PM
+Id          : 59
+Message     : RpcGetCurrentSessionCapabilities from C:\Windows\system32\svchost.exe -k LocalSystemNetworkRestricted -s ScDeviceEnum( #0x0/0x10072 )
+
+TimeCreated : 12/14/2026 9:01:54 PM
 Id          : 21
 Message     : Remote Desktop Services: Session logon succeeded:
               
@@ -33,49 +49,33 @@ Message     : Remote Desktop Services: Session logon succeeded:
               Session ID: 1
               Source Network Address: 127.0.0.1
 
-TimeCreated : 12/14/2026 8:57:58 PM
-Id          : 59
-Message     : RpcGetCurrentSessionCapabilities from C:\Windows\system32\svchost.exe -k LocalSystemNetworkRestricted -s ScDeviceEnum( #0x0/0x8168 )
-
-TimeCreated : 12/14/2026 8:57:58 PM
-Id          : 59
-Message     : RpcGetCurrentSessionCapabilities from C:\Windows\system32\svchost.exe -k LocalSystemNetworkRestricted -s ScDeviceEnum( #0x0/0x8168 )
-
-TimeCreated : 12/14/2026 8:57:58 PM
-Id          : 59
-Message     : RpcGetCurrentSessionCapabilities from C:\Windows\system32\svchost.exe -k LocalSystemNetworkRestricted -s ScDeviceEnum( #0x0/0x8168 )
-
-TimeCreated : 12/14/2026 8:57:58 PM
-Id          : 59
-Message     : RpcGetCurrentSessionCapabilities from C:\Windows\system32\svchost.exe -k LocalSystemNetworkRestricted -s ScDeviceEnum( #0x0/0x8168 )
-
-TimeCreated : 12/14/2026 8:57:34 PM
+TimeCreated : 12/14/2026 9:01:28 PM
 Id          : 42
 Message     : End session arbitration:
               
               User: runnervm97w80\demo1
               Session ID: 1
 
-TimeCreated : 12/14/2026 8:57:34 PM
+TimeCreated : 12/14/2026 9:01:28 PM
 Id          : 41
 Message     : Begin session arbitration:
               
               User: runnervm97w80\demo1
               Session ID: 1
 
-TimeCreated : 12/14/2026 8:57:06 PM
+TimeCreated : 12/14/2026 9:01:00 PM
 Id          : 59
-Message     : RpcGetCurrentSessionCapabilities from C:\Windows\system32\svchost.exe -k netsvcs -s CertPropSvc( #0x0/0x7852 )
+Message     : RpcGetCurrentSessionCapabilities from C:\Windows\system32\svchost.exe -k netsvcs -s CertPropSvc( #0x0/0x1564 )
 
-TimeCreated : 12/14/2026 8:57:06 PM
+TimeCreated : 12/14/2026 9:01:00 PM
 Id          : 59
-Message     : RpcGetCurrentSessionCapabilities from C:\Windows\system32\svchost.exe -k netsvcs -s CertPropSvc( #0x0/0x7852 )
+Message     : RpcGetCurrentSessionCapabilities from C:\Windows\system32\svchost.exe -k netsvcs -s CertPropSvc( #0x0/0x1564 )
 
-TimeCreated : 12/14/2026 8:57:06 PM
+TimeCreated : 12/14/2026 9:01:00 PM
 Id          : 59
-Message     : RpcGetCurrentSessionCapabilities from C:\Windows\system32\svchost.exe -k netsvcs -s CertPropSvc( #0x0/0x7852 )
+Message     : RpcGetCurrentSessionCapabilities from C:\Windows\system32\svchost.exe -k netsvcs -s CertPropSvc( #0x0/0x1564 )
 
-TimeCreated : 12/14/2026 8:55:06 PM
+TimeCreated : 12/14/2026 8:58:57 PM
 Id          : 22
 Message     : Remote Desktop Services: Shell start notification received:
               
@@ -83,19 +83,7 @@ Message     : Remote Desktop Services: Shell start notification received:
               Session ID: 2
               Source Network Address: LOCAL
 
-TimeCreated : 12/14/2026 8:55:05 PM
-Id          : 59
-Message     : RpcGetCurrentSessionCapabilities from C:\Windows\system32\svchost.exe -k netsvcs -s CertPropSvc( #0x0/0x2216 )
-
-TimeCreated : 12/14/2026 8:55:05 PM
-Id          : 59
-Message     : RpcGetCurrentSessionCapabilities from C:\Windows\system32\svchost.exe -k netsvcs -s CertPropSvc( #0x0/0x2216 )
-
-TimeCreated : 12/14/2026 8:55:05 PM
-Id          : 59
-Message     : RpcGetCurrentSessionCapabilities from C:\Windows\system32\svchost.exe -k netsvcs -s CertPropSvc( #0x0/0x2216 )
-
-TimeCreated : 12/14/2026 8:55:05 PM
+TimeCreated : 12/14/2026 8:58:56 PM
 Id          : 21
 Message     : Remote Desktop Services: Session logon succeeded:
               
@@ -103,29 +91,41 @@ Message     : Remote Desktop Services: Session logon succeeded:
               Session ID: 2
               Source Network Address: LOCAL
 
-TimeCreated : 12/14/2026 8:55:04 PM
+TimeCreated : 12/14/2026 8:58:56 PM
+Id          : 59
+Message     : RpcGetCurrentSessionCapabilities from C:\Windows\system32\svchost.exe -k netsvcs -s CertPropSvc( #0x0/0x2256 )
+
+TimeCreated : 12/14/2026 8:58:56 PM
+Id          : 59
+Message     : RpcGetCurrentSessionCapabilities from C:\Windows\system32\svchost.exe -k netsvcs -s CertPropSvc( #0x0/0x2256 )
+
+TimeCreated : 12/14/2026 8:58:56 PM
+Id          : 59
+Message     : RpcGetCurrentSessionCapabilities from C:\Windows\system32\svchost.exe -k netsvcs -s CertPropSvc( #0x0/0x2256 )
+
+TimeCreated : 12/14/2026 8:58:56 PM
 Id          : 42
 Message     : End session arbitration:
               
               User: runnervm97w80\runneradmin
               Session ID: 2
 
-TimeCreated : 12/14/2026 8:55:04 PM
+TimeCreated : 12/14/2026 8:58:56 PM
 Id          : 41
 Message     : Begin session arbitration:
               
               User: runnervm97w80\runneradmin
               Session ID: 2
 
-TimeCreated : 12/14/2026 8:55:04 PM
+TimeCreated : 12/14/2026 8:58:55 PM
 Id          : 59
-Message     : RpcGetCurrentSessionCapabilities from "LogonUI.exe" /flags:0x2 /state0:0xa39ae055 /state1:0x41c64e6d( #0x2/0x8028 )
+Message     : RpcGetCurrentSessionCapabilities from "LogonUI.exe" /flags:0x2 /state0:0xa39ae055 /state1:0x41c64e6d( #0x2/0x7932 )
 
-TimeCreated : 12/14/2026 8:55:02 PM
+TimeCreated : 12/14/2026 8:58:54 PM
 Id          : 40
 Message     : Session 1 has been disconnected, reason code 12
 
-TimeCreated : 12/14/2026 8:54:27 PM
+TimeCreated : 12/14/2026 8:58:17 PM
 Id          : 32
 Message     : Plugin RDSAppXPlugin has been successfully initialized
 
@@ -198,11 +198,11 @@ Id          : 34
 Message     : Remote Desktop Services is not accepting logons because setup is running.
 
 
-TimeCreated : 12/14/2026 8:57:58 PM
+TimeCreated : 12/14/2026 9:01:54 PM
 Id          : 263
 Message     : WDDM graphics mode is enabled
 
-TimeCreated : 12/14/2026 8:57:33 PM
+TimeCreated : 12/14/2026 9:01:28 PM
 Id          : 1149
 Message     : Remote Desktop Services: User authentication succeeded:
               
@@ -210,107 +210,107 @@ Message     : Remote Desktop Services: User authentication succeeded:
               Domain: 
               Source Network Address: 127.0.0.1
 
-TimeCreated : 12/14/2026 8:57:33 PM
+TimeCreated : 12/14/2026 9:01:27 PM
 Id          : 261
 Message     : Listener RDP-Tcp received a connection
 
-TimeCreated : 12/14/2026 8:57:06 PM
+TimeCreated : 12/14/2026 9:01:00 PM
 Id          : 20524
 Message     : Supplemental Kerberos credentials are not configured
 
-TimeCreated : 12/14/2026 8:57:06 PM
+TimeCreated : 12/14/2026 9:01:00 PM
 Id          : 1136
 Message     : RD Session Host Server role is not installed.
 
-TimeCreated : 12/14/2026 8:57:06 PM
+TimeCreated : 12/14/2026 9:01:00 PM
 Id          : 258
 Message     : Listener 31C5CE94259D4006A9E4 has started listening
 
-TimeCreated : 12/14/2026 8:57:06 PM
+TimeCreated : 12/14/2026 9:01:00 PM
 Id          : 20523
 Message     : Connection from listener 31C5CE94259D4006A9E4 will have terminal class of {d5993eae-8d06-4a05-9cb4-94cea280dc6b}
 
-TimeCreated : 12/14/2026 8:57:06 PM
+TimeCreated : 12/14/2026 9:01:00 PM
 Id          : 258
 Message     : Listener RDP-Tcp has started listening
 
-TimeCreated : 12/14/2026 8:57:06 PM
+TimeCreated : 12/14/2026 9:01:00 PM
 Id          : 20523
 Message     : Connection from listener RDP-Tcp will have terminal class of {5828227c-20cf-4408-b73f-73ab70b8849f}
 
-TimeCreated : 12/14/2026 8:57:06 PM
+TimeCreated : 12/14/2026 9:01:00 PM
 Id          : 263
 Message     : WDDM graphics mode is enabled
 
-TimeCreated : 12/14/2026 8:57:05 PM
+TimeCreated : 12/14/2026 9:01:00 PM
 Id          : 1143
 Message     : The "Limit the size of the entire roaming user profile cache" Group Policy setting has been disabled.
 
-TimeCreated : 12/14/2026 8:57:04 PM
+TimeCreated : 12/14/2026 9:00:59 PM
 Id          : 263
 Message     : WDDM graphics mode is enabled
 
-TimeCreated : 12/14/2026 8:54:37 PM
+TimeCreated : 12/14/2026 8:58:27 PM
 Id          : 263
 Message     : WDDM graphics mode is enabled
 
-TimeCreated : 12/14/2026 8:54:37 PM
+TimeCreated : 12/14/2026 8:58:27 PM
 Id          : 263
 Message     : WDDM graphics mode is enabled
 
-TimeCreated : 12/14/2026 8:54:29 PM
+TimeCreated : 12/14/2026 8:58:20 PM
 Id          : 263
 Message     : WDDM graphics mode is enabled
 
-TimeCreated : 12/14/2026 8:54:29 PM
+TimeCreated : 12/14/2026 8:58:19 PM
 Id          : 20524
 Message     : Supplemental Kerberos credentials are not configured
 
-TimeCreated : 12/14/2026 8:54:29 PM
+TimeCreated : 12/14/2026 8:58:19 PM
 Id          : 263
 Message     : WDDM graphics mode is enabled
 
-TimeCreated : 12/14/2026 8:54:29 PM
+TimeCreated : 12/14/2026 8:58:19 PM
 Id          : 1136
 Message     : RD Session Host Server role is not installed.
 
-TimeCreated : 12/14/2026 8:54:29 PM
+TimeCreated : 12/14/2026 8:58:19 PM
 Id          : 263
 Message     : WDDM graphics mode is enabled
 
-TimeCreated : 12/14/2026 8:54:29 PM
+TimeCreated : 12/14/2026 8:58:19 PM
 Id          : 263
 Message     : WDDM graphics mode is enabled
 
-TimeCreated : 12/14/2026 8:54:29 PM
+TimeCreated : 12/14/2026 8:58:19 PM
 Id          : 263
 Message     : WDDM graphics mode is enabled
 
-TimeCreated : 12/14/2026 8:54:29 PM
+TimeCreated : 12/14/2026 8:58:19 PM
 Id          : 263
 Message     : WDDM graphics mode is enabled
 
-TimeCreated : 12/14/2026 8:54:29 PM
+TimeCreated : 12/14/2026 8:58:19 PM
 Id          : 263
 Message     : WDDM graphics mode is enabled
 
-TimeCreated : 12/14/2026 8:54:28 PM
+TimeCreated : 12/14/2026 8:58:19 PM
 Id          : 258
 Message     : Listener 31C5CE94259D4006A9E4 has started listening
 
-TimeCreated : 12/14/2026 8:54:28 PM
+TimeCreated : 12/14/2026 8:58:19 PM
 Id          : 20523
 Message     : Connection from listener 31C5CE94259D4006A9E4 will have terminal class of {d5993eae-8d06-4a05-9cb4-94cea280dc6b}
 
-TimeCreated : 12/14/2026 8:54:28 PM
+TimeCreated : 12/14/2026 8:58:19 PM
 Id          : 258
 Message     : Listener RDP-Tcp has started listening
 
-TimeCreated : 12/14/2026 8:54:28 PM
+TimeCreated : 12/14/2026 8:58:19 PM
 Id          : 20523
 Message     : Connection from listener RDP-Tcp will have terminal class of {5828227c-20cf-4408-b73f-73ab70b8849f}
 
-TimeCreated : 12/14/2026 8:54:28 PM
+TimeCreated : 12/14/2026 8:58:18 PM
 Id          : 263
 Message     : WDDM graphics mode is enabled
 
