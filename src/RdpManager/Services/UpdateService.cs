@@ -1,10 +1,12 @@
 using System.Diagnostics;
 using System.IO;
+using System.Security.Cryptography;
 using System.Text.Json;
 
 namespace RdpManager.Services;
 
-public record UpdateInfo(Version Version, string Notes, string ExePath);
+// Sha256: release.ps1'in version.json'a yazdığı özet. Eski yayınlarda yoksa null (doğrulama atlanır).
+public record UpdateInfo(Version Version, string Notes, string ExePath, string? Sha256 = null);
 
 // Onaylı güncelleme: yeni sürüm yalnızca yöneticinin yayınladığı paylaşım klasöründen alınır
 // (<klasör>\RDPManager.exe + version.json). İnternete çıkılmaz; klasör ayarlı değilse hiçbir şey yapılmaz.
@@ -32,10 +34,7 @@ public static class UpdateService
                 var json = Path.Combine(folder, "version.json");
                 var exe = Path.Combine(folder, "RDPManager.exe");
                 if (!File.Exists(json) || !File.Exists(exe)) return null;
-                using var doc = JsonDocument.Parse(File.ReadAllText(json));
-                var version = Version.Parse(doc.RootElement.GetProperty("Version").GetString() ?? "0.0");
-                var notes = doc.RootElement.TryGetProperty("Notes", out var n) ? n.GetString() ?? "" : "";
-                return version > CurrentVersion ? new UpdateInfo(version, notes, exe) : null;
+                return Evaluate(File.ReadAllText(json), CurrentVersion, exe);
             }
             catch (Exception ex)
             {
@@ -45,6 +44,28 @@ public static class UpdateService
         });
     }
 
+    // version.json içeriğini değerlendirir: yayınlanan sürüm çalışandan yeniyse güncelleme bilgisini döner.
+    // Geçersiz içerikte istisna fırlatır (çağıran yakalar ve günlüğe yazar).
+    internal static UpdateInfo? Evaluate(string versionJson, Version current, string exePath)
+    {
+        using var doc = JsonDocument.Parse(versionJson);
+        var root = doc.RootElement;
+        var version = Version.Parse(root.GetProperty("Version").GetString() ?? "0.0");
+        var notes = root.TryGetProperty("Notes", out var n) && n.ValueKind == JsonValueKind.String ? n.GetString() ?? "" : "";
+        var sha = root.TryGetProperty("Sha256", out var h) && h.ValueKind == JsonValueKind.String ? h.GetString() : null;
+        return version > current ? new UpdateInfo(version, notes, exePath, string.IsNullOrWhiteSpace(sha) ? null : sha.Trim()) : null;
+    }
+
+    internal static string ComputeSha256(string file)
+    {
+        using var stream = File.OpenRead(file);
+        return Convert.ToHexString(SHA256.HashData(stream));
+    }
+
+    // Kopyalanan exe, yayınlanırken yazılan özetle aynı mı? Özet yoksa (eski yayın) true.
+    internal static bool MatchesSha256(string file, string? expected) =>
+        expected is null || string.Equals(ComputeSha256(file), expected, StringComparison.OrdinalIgnoreCase);
+
     // Çalışan exe silinemez ama yeniden adlandırılabilir: eskisini .old yap, yenisini yerine koy, yenisini başlat.
     public static async Task ApplyAsync(UpdateInfo info)
     {
@@ -53,6 +74,13 @@ public static class UpdateService
         var old = current + ".old";
 
         await Task.Run(() => File.Copy(info.ExePath, incoming, overwrite: true));
+        // Bütünlük: paylaşımdaki exe yayınlandıktan sonra değiştiyse ya da yarım kopyalandıysa uygulama.
+        if (!await Task.Run(() => MatchesSha256(incoming, info.Sha256)))
+        {
+            File.Delete(incoming);
+            throw new InvalidOperationException(
+                "Güncelleme dosyası doğrulanamadı (SHA-256 eşleşmiyor). Yayınlayan kişiye haber verin.");
+        }
         if (File.Exists(old)) File.Delete(old);
         File.Move(current, old);
         try

@@ -25,8 +25,16 @@ public class ConnectionStore
         {
             // Bozuk dosyayı kaybetmemek için yedeğini al.
             var backup = AppPaths.ConnectionsFile + $".bozuk-{DateTime.Now:yyyyMMddHHmmss}";
-            File.Copy(AppPaths.ConnectionsFile, backup, overwrite: true);
-            Logger.Error($"connections.json okunamadı, yedeği alındı: {backup}", ex);
+            try
+            {
+                File.Copy(AppPaths.ConnectionsFile, backup, overwrite: true);
+                Logger.Error($"connections.json okunamadı, yedeği alındı: {backup}", ex);
+            }
+            catch (Exception copyEx)
+            {
+                // Yedek alınamasa da uygulama açılmalı; bozuk dosyaya dokunulmaz.
+                Logger.Error($"connections.json okunamadı ve yedeği alınamadı: {copyEx.Message}", ex);
+            }
             return new List<RdpConnection>();
         }
     }
@@ -37,11 +45,6 @@ public class ConnectionStore
         var json = JsonSerializer.Serialize(connections, JsonOptions);
 
         // Önce geçici dosyaya yaz, sonra değiştir: yazma sırasında kesinti olursa kayıtlar bozulmaz.
-        var temp = AppPaths.ConnectionsFile + ".tmp";
-        File.WriteAllText(temp, json);
-        if (File.Exists(AppPaths.ConnectionsFile))
-            File.Replace(temp, AppPaths.ConnectionsFile, AppPaths.ConnectionsFile + ".bak");
-        else
-            File.Move(temp, AppPaths.ConnectionsFile);
+        AtomicFile.WriteAllText(AppPaths.ConnectionsFile, json, keepBackup: true);
     }
 }

@@ -40,6 +40,6 @@ public static class ProfileStore
     public static void Save()
     {
         AppPaths.Ensure();
-        File.WriteAllText(FilePath, JsonSerializer.Serialize(All, JsonOptions));
+        AtomicFile.WriteAllText(FilePath, JsonSerializer.Serialize(All, JsonOptions));
     }
 }

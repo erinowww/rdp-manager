@@ -9,6 +9,8 @@ public sealed class RdpSession : IDisposable
     // 1: bu bilgisayardan kesildi, 2: uzak tarafta oturum kapatıldı, 3: sunucu kesti — hata sayılmaz.
     private static readonly HashSet<int> NormalReasons = new() { 0, 1, 2, 3, 263, 2308 };
 
+    internal static bool IsNormalDisconnect(int reason) => NormalReasons.Contains(reason);
+
     public RdpConnection Connection { get; }
     public WindowsFormsHost Host { get; }
     private readonly RdpClientControl _client = new() { Dock = System.Windows.Forms.DockStyle.Fill };
@@ -25,8 +27,10 @@ public sealed class RdpSession : IDisposable
         Connection = connection;
         Host = new WindowsFormsHost { Child = _client };
         _client.Disconnected += OnDisconnected;
-        _client.LoginComplete += () => LoggedIn?.Invoke(this);
+        _client.LoginComplete += OnLoginComplete;
     }
+
+    private void OnLoginComplete() => LoggedIn?.Invoke(this);
 
     public void Connect(int widthPx, int heightPx, string? password)
     {
@@ -84,7 +88,7 @@ public sealed class RdpSession : IDisposable
             _client.SetPassword(password);
 
         ocx.Connect();
-        Logger.Info($"Bağlantı başlatıldı (uygulama içi): {c.Name} ({c.Host}:{c.Port}, kullanıcı: {c.Username})");
+        Logger.Info($"Bağlantı başlatıldı (uygulama içi): {c.Name} ({c.Host}:{c.Port}, kullanıcı: {ProfileStore.UsernameFor(c)})");
     }
 
     // Pencere boyutu değişince uzak masaüstünün çözünürlüğünü de uydur.
@@ -138,7 +142,7 @@ public sealed class RdpSession : IDisposable
     private void OnDisconnected(int reason)
     {
         string? error = null;
-        if (!_closing && !NormalReasons.Contains(reason))
+        if (!_closing && !IsNormalDisconnect(reason))
         {
             try
             {
@@ -163,6 +167,10 @@ public sealed class RdpSession : IDisposable
 
     public void Dispose()
     {
+        _client.Disconnected -= OnDisconnected;
+        _client.LoginComplete -= OnLoginComplete;
+        Ended = null;
+        LoggedIn = null;
         Host.Child = null;
         _client.Dispose();
         Host.Dispose();
