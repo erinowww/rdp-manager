@@ -26,6 +26,14 @@ public static class Logger
 
     public static void Info(string message) => Write("INFO ", message);
 
+    // Ölçüm günlüğü (ör. oturum geçiş süresi): yalnızca RDPMANAGER_PERFLOG=1 iken yazılır, normalde diske hiçbir şey yazmaz.
+    public static bool PerfEnabled { get; } = Environment.GetEnvironmentVariable("RDPMANAGER_PERFLOG") == "1";
+
+    public static void Perf(string message)
+    {
+        if (PerfEnabled) Write("PERF ", message);
+    }
+
     public static void Warn(string message) => Write("WARN ", message);
 
     public static void Error(string message, Exception? ex = null) =>

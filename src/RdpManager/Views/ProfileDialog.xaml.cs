@@ -15,10 +15,10 @@ public partial class ProfileDialog : Window
         _existing = existing;
         if (existing is not null)
         {
-            Title = "Profili düzenle";
+            Title = Loc.T("Profile.EditTitle");
             NameBox.Text = existing.Name;
             UserBox.Text = existing.Username;
-            PasswordHint.Text = "Şifre kayıtlı. Değiştirmek için yenisini yazın, aynı kalsın istiyorsanız boş bırakın.";
+            PasswordHint.Text = Loc.T("Common.PasswordSavedHint");
         }
         Loaded += (_, _) => NameBox.Focus();
     }
@@ -29,8 +29,8 @@ public partial class ProfileDialog : Window
         var user = UserBox.Text.Trim();
         var password = PasswordBox.Password;
 
-        if (user.Length == 0) { ShowError("Kullanıcı adı gerekli."); return; }
-        if (_existing is null && password.Length == 0) { ShowError("Şifre gerekli."); return; }
+        if (user.Length == 0) { ShowError(Loc.T("Profile.ErrUser")); return; }
+        if (_existing is null && password.Length == 0) { ShowError(Loc.T("Profile.ErrPassword")); return; }
 
         var profile = _existing ?? new CredentialProfile();
         profile.Name = name.Length > 0 ? name : user;

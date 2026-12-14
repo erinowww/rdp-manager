@@ -1,86 +1,165 @@
-# RDP Manager
+<p align="center">
+  <img src="src/RdpManager/Assets/logo.png" width="104" alt="RDP Manager logo">
+</p>
 
-![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows)
-![.NET 8](https://img.shields.io/badge/.NET-8-512BD4?logo=dotnet)
-![Sürüm](https://img.shields.io/badge/s%C3%BCr%C3%BCm-1.3.2-blue)
-![Lisans: MIT](https://img.shields.io/badge/lisans-MIT-green)
+<h1 align="center">RDP Manager</h1>
 
-Kayıtlı Uzak Masaüstü (RDP) bağlantılarını tek pencerede toplayan, bağlantıları uygulamanın içinde (sekmeli, tam ekran) açan Windows uygulaması. Kurulum gerektirmez: tek exe, kopyala ve çalıştır.
+<p align="center">
+  <b>Many Remote Desktop sessions. One window. No disconnects.</b><br>
+  A lightweight, portable, open-source RDP manager for Windows 10 and 11.
+</p>
 
-![Kare görünüm](docs/screenshots/kare-gorunum.png)
+<p align="center">
+  <a href="https://github.com/erinowww/rdp-manager/releases/latest"><img src="https://img.shields.io/badge/Download-Latest%20Release-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="Download the latest release"></a>
+</p>
 
-## Özellikler
+<p align="center">
+  <a href="https://github.com/erinowww/rdp-manager/releases/latest"><img src="https://img.shields.io/github/v/release/erinowww/rdp-manager?sort=semver&label=release" alt="Latest release"></a>
+  <a href="https://github.com/erinowww/rdp-manager/actions/workflows/build.yml"><img src="https://github.com/erinowww/rdp-manager/actions/workflows/build.yml/badge.svg?branch=main" alt="Build"></a>
+  <a href="https://github.com/erinowww/rdp-manager/actions/workflows/test.yml"><img src="https://github.com/erinowww/rdp-manager/actions/workflows/test.yml/badge.svg?branch=main" alt="Tests"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/erinowww/rdp-manager" alt="MIT License"></a>
+  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0078D4" alt="Windows 10 | 11 x64">
+  <img src="https://img.shields.io/badge/.NET-8-512BD4" alt=".NET 8">
+</p>
 
-- **Uygulama içi bağlantılar:** Windows'un kendi RDP motoruyla, ayrı mstsc penceresi açmadan. Birden fazla oturum aynı anda açık kalır.
-- **Tam ekran ve hızlı geçiş:** Üstteki çubuktan 1-2-3 diye oturumlar arasında kaydırmalı geçiş; tam ekrandan yeni bağlantı açma.
-- **Kare ve liste görünümü:** Kare görünümde her bağlantının son ekran görüntüsü.
-- **Kimlik profilleri:** Kullanıcı adı ve şifreyi bir kez girip birçok sunucuda kullanma; şifreler yalnızca Windows Kimlik Yöneticisi'nde.
-- **Favoriler, arama, açık/koyu tema** (Windows temasını izler).
-- **Pano, yazıcı ve ekran görüntüsü:** Kopyala-yapıştır, yazıcı yönlendirme, yalnızca uzak masaüstünün ekran görüntüsü.
-- **Düşük tüketim:** 10 oturumda uygulamanın kendi yükü ~320 MB bellek, boşta işlemci ~%0.
-- **Onaylı güncelleme:** Yeni sürüm ağ klasörüne yayınlanınca kullanıcılar tek tıkla güncelleme yapar.
+<p align="center">
+  <b>🇬🇧 English</b> &nbsp;|&nbsp; <a href="README.tr.md">🇹🇷 Türkçe</a>
+</p>
 
-| Liste görünümü (koyu tema) | Yeni bağlantı |
+<p align="center">
+  <img src="docs/screenshots/kare-gorunum.png" width="820" alt="RDP Manager tile view with session thumbnails">
+</p>
+
+<!--
+Media area. Add files here once they exist; nothing is linked until then, so there are no broken links.
+  GIF:   docs/media/switching.gif   10-15 s, full screen, 3 sessions, switching with the top bar and a
+         three-finger swipe, about 1280x720, under 8 MB. Use test servers only.
+  Video: a 60-90 s walkthrough (YouTube link or a GitHub-hosted .mp4).
+Then replace this comment with:
+  <p align="center"><img src="docs/media/switching.gif" width="820" alt="Sliding between full-screen sessions"></p>
+-->
+
+| | |
 | --- | --- |
-| ![Liste görünümü, koyu tema](docs/screenshots/liste-koyu.png) | ![Yeni bağlantı penceresi](docs/screenshots/yeni-baglanti.png) |
+| **Lightweight** | Uses the Remote Desktop engine built into Windows. No extra client, no background polling. |
+| **Portable** | One exe. No installation, no .NET install, no administrator rights. |
+| **Multi-session** | Keep many servers connected at once; switching never disconnects anyone. |
+| **Seamless full-screen switching** | Slide between full-screen sessions from the top bar or with a three-finger touchpad swipe. |
+| **Secure** | Passwords only in Windows Credential Manager. Server certificates checked by default. |
+| **No telemetry** | The app makes no internet connections of its own. |
+| **English and Turkish** | Follows the Windows language; switch any time in Settings. |
+| **Open source** | MIT licensed. |
 
-## Kullanıcılara dağıtım
+## Why
 
-`publish\RDPManager.exe` tek başına yeterlidir: kurulum, .NET veya yönetici izni gerekmez. Exe'yi istediğiniz klasöre kopyalayıp çalıştırın, isterseniz masaüstüne kısayol oluşturun.
+If you look after several Windows servers, you know the routine: one `mstsc` window per server, a crowded taskbar and passwords typed again and again. RDP Manager keeps your saved connections in one place and opens them **inside one window**. Every session stays connected in the background, so switching to another server is instant and nothing on the remote side is interrupted.
 
-- Gereksinim: Windows 10 veya 11, 64 bit. Uzak Masaüstü istemcisi Windows'ta zaten vardır.
-- Boyut ~140 MB. Sıkıştırma bilerek kapalı; sıkıştırılmış exe açıkken ~90 MB daha fazla bellek kullanıyor.
-- İlk açılışta exe'nin içindeki birkaç Windows bileşeni kullanıcının geçici klasörüne (`%TEMP%\.net\RDPManager`) açılır; bu normaldir.
-- Her kullanıcının bağlantıları, profilleri ve ayarları kendi hesabındadır (`%APPDATA%\RdpManager`). Exe'yi başka birine vermek kimsenin kayıtlarını ya da şifresini taşımaz.
+## Features
 
-### İlk açılışta görülebilecek uyarılar
+**Sessions that stay connected**
+- In-app sessions with the Windows Remote Desktop control (the same engine as `mstsc`).
+- Several sessions open at once; inactive ones are only hidden.
+- Full screen with an auto-hiding bar at the top: pick a session number and the desktop slides over, like switching desktops on a Mac.
+- **Three-finger swipe** on a Precision Touchpad: left for the next session, right for the previous one.
+- Open another connection, take a remote-only screenshot, disconnect or leave full screen from the same bar.
+- Windows shortcuts (Alt+Tab, Win+R ...) go to the remote computer in full screen. Automatic reconnect after short network drops.
 
-- **"Windows bilgisayarınızı korudu" (SmartScreen):** Exe dijital olarak imzalı olmadığı için, internetten, e-postadan veya Teams'ten indirilen kopyada çıkabilir. "Ek bilgi > Yine de çalıştır" ile açılır ya da dosyanın Özellikler'inde "Engellemeyi kaldır" işaretlenir. Ağ paylaşımından veya USB'den kopyalanınca genelde çıkmaz. Kalıcı çözüm: exe'yi bir kod imzalama sertifikasıyla imzalamak veya BT'nin exe'yi izinli listeye eklemesi.
-- **Uzak sunucunun sertifika uyarısı:** Sunucunun sertifikası tanınmıyorsa çıkar. İç sunucular için bağlantı ayarında "Sunucu sertifikası uyarısını sorma" işaretlenebilir.
+**Organised connections**
+- Tile view with the last screenshot of each server, or a compact list view. Search and favourites.
+- Credential profiles: enter a user name and password once, reuse it on many servers.
+- Clipboard and printer redirection. Open in a separate `mstsc` window when needed.
+- Light and dark theme that follows Windows. English and Turkish interface.
 
-## Güncelleme (onaylı)
+**Built to stay out of the way**
+- Single portable exe, per-user data in `%APPDATA%\RdpManager`. Unknown fields in the data files are preserved, and the data is backed up automatically before an update.
+- Optional team updates from a network folder, verified with SHA-256 before they are installed. Nothing updates without the user clicking **Update**. See [docs/UPDATES.md](docs/UPDATES.md).
 
-1. Değişiklik yapılır, `build.cmd` ile `publish\RDPManager.exe` üretilir ve önce yalnızca kendi bilgisayarınızda denenir.
-2. Uygun bulununca yayınlanır: `powershell -File release.ps1 -Folder \\sunucu\paylasim\RDPManager -Notes "Yenilikler"`. Bu, exe'yi ve `version.json`'u paylaşım klasörüne koyar.
-3. Kullanıcılar uygulamayı açtığında (ya da menüden "Güncellemeleri denetle") üstte "Yeni sürüm hazır" bildirimi görür; **Güncelle**'ye basınca exe kendi yerinde değişir ve uygulama yeniden açılır. Kayıtlar, profiller ve ayarlar korunur.
+## Screenshots
 
-Güncelleme klasörü Ayarlar'dan girilir (boşsa hiç denetlenmez). Uygulama yalnızca bu klasördeki iki dosyayı okur; internete çıkmaz. Exe'nin bulunduğu klasöre kullanıcının yazma izni olmalıdır (Masaüstü, Belgeler vb.; `Program Files` olmaz).
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/kare-gorunum.png" width="400" alt="Tile view"><br><sub>Tile view</sub></td>
+    <td align="center"><img src="docs/screenshots/liste-koyu.png" width="400" alt="List view, dark theme"><br><sub>List view, dark theme</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/yeni-baglanti.png" width="240" alt="New connection dialog"><br><sub>New connection</sub></td>
+    <td><sub>Screenshots show the Turkish interface with made-up test servers. English screenshots will be added with the next update of this page.</sub></td>
+  </tr>
+</table>
 
-## Güvenlik
+## Download and install
 
-- **Şifreler** hiçbir dosyaya yazılmaz; yalnızca Windows Kimlik Yöneticisi'nde, o kullanıcıya ve o bilgisayara özel şifreli olarak tutulur (`TERMSRV/<sunucu>` ve profiller için `RdpManager/Profil/<Id>`). Bağlantı veya profil silinince kaydı da silinir.
-- **Yönetici izni** istenmez (`asInvoker`); uygulama kullanıcının kendi yetkileriyle çalışır.
-- **Ağ:** Uygulama kendisi internete bağlanmaz; arka planda tarama, ping veya veri gönderimi yoktur. Tek istisna: güncelleme klasörü ayarlıysa açılışta o paylaşım klasöründeki `version.json` okunur. RDP bağlantısını Windows'un kendi Uzak Masaüstü bileşeni (mstscax) kurar.
-- **Sertifika denetimi** varsayılan olarak açıktır; yalnızca bağlantı başına kapatılabilir.
-- **Günlükler** (`%APPDATA%\RdpManager\logs`) yalnızca bağlantı adı, sunucu ve kullanıcı adını içerir, şifre içermez; 30 günden eskiler silinir.
-- **Ekran görüntüsü:** Kare görünüm için yalnızca bağlanınca ve bağlantı kapatılırken uygulamanın kendi penceresinden küçük bir önizleme alınır (`%APPDATA%\RdpManager\thumbs`); sürekli görüntü alınmaz, hiçbir yere gönderilmez.
+1. Download `RDPManager-<version>-win-x64.exe` and `SHA256SUMS.txt` from the **[latest release](https://github.com/erinowww/rdp-manager/releases/latest)**.
+2. Optional, recommended: check the file.
+   ```powershell
+   (Get-FileHash .\RDPManager-1.4.0-win-x64.exe -Algorithm SHA256).Hash.ToLower()
+   # compare with the line in SHA256SUMS.txt
+   ```
+3. Put the exe in any folder you can write to and run it.
 
-## Derleme
+The exe is not code-signed yet, so Windows SmartScreen may say "Windows protected your PC". Choose **More info > Run anyway**, or tick **Unblock** in the file's Properties.
 
+**Requirements:** Windows 10 or 11, 64-bit. Nothing else: the .NET runtime is inside the exe and the Remote Desktop client is part of Windows. About 140 MB of disk space. Details: [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
+
+## Quick start
+
+1. Click **New connection**, enter the server, and optionally a user name and password (stored in Windows Credential Manager) or a credential profile.
+2. Double-click the connection. It opens inside the window, in full screen if the connection is set to.
+3. In full screen, move the mouse to the top edge to show the session bar, or swipe left/right with three fingers on the touchpad.
+4. **Disconnect** closes the connection but leaves your session on the server running, just like closing `mstsc`.
+
+Settings (logo menu > **Settings**): language, theme, three-finger swipe, full screen for new connections, confirm before closing, printer redirection, update folder.
+
+> **Three-finger swipe and Windows:** Windows uses three-finger swipes itself (switch apps). Set **Settings > Bluetooth & devices > Touchpad > Three-finger gestures > Swipes** to **Nothing** so only RDP Manager reacts. The swipe works only while RDP Manager is the active window.
+
+## Security and privacy
+
+- Passwords are never written to files, logs or command lines; they live only in Windows Credential Manager and are removed with the connection or profile.
+- Runs as a normal user (`asInvoker`). No telemetry, no analytics, no automatic downloads.
+- Server certificates are verified unless you turn the warning off for a specific internal server.
+- Logs and tile thumbnails stay on your computer in `%APPDATA%\RdpManager`.
+
+Details and how to report a vulnerability: [SECURITY.md](SECURITY.md).
+
+## Performance
+
+Inactive sessions are hidden rather than redrawn, resolution changes are sent only when the size really changes, the switch animation slides two half-resolution snapshots, and nothing runs in the background while idle. How it is measured, and the results once they are measured: [docs/PERFORMANCE.md](docs/PERFORMANCE.md). No performance numbers are claimed that have not been measured with that procedure.
+
+## Documentation
+
+| Document | Contents |
+| --- | --- |
+| [CHANGELOG.md](CHANGELOG.md) | What changed in each version, including 1.3.2 vs 1.4.0 |
+| [ROADMAP.md](ROADMAP.md) | What is planned next |
+| [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) | Windows versions, data files, upgrades |
+| [docs/PERFORMANCE.md](docs/PERFORMANCE.md) | Design choices and the measurement procedure ([Turkish guide](docs/OLCUM-REHBERI.md)) |
+| [docs/TESTING.md](docs/TESTING.md) | Automated tests and the manual test plan |
+| [docs/UPDATES.md](docs/UPDATES.md) | Team updates from a network folder |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Building from source, adding a language, pull requests |
+
+## Building from source
+
+Windows 10/11 and the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0):
+
+```powershell
+git clone https://github.com/erinowww/rdp-manager.git
+cd rdp-manager
+dotnet test                               # unit tests
+build.cmd                                 # -> publish\RDPManager.exe (self-contained, single file)
 ```
-build.cmd
-```
 
-Çıktı: `publish\RDPManager.exe` (self-contained, tek dosya). Geliştirme sırasında: `dotnet run --project src\RdpManager`. .NET 8 SDK gerekir.
+Set `RDPMANAGER_DATA` to a temporary folder to develop without touching your real connections. More in [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Dosya yapısı
+## Contributing
 
-```
-src/RdpManager/
-  Models/                  RdpConnection, CredentialProfile
-  Services/
-    RdpClientControl.cs    Windows'un RDP bileşeni (ActiveX)
-    RdpSession.cs          Uygulama içi oturum: bağlan, kes, çözünürlük
-    RdpLauncher.cs         "Ayrı pencerede aç (mstsc)" için .rdp dosyası
-    CredentialService.cs   Windows Kimlik Yöneticisi
-    ProfileStore.cs        Kimlik bilgisi profilleri
-    ConnectionStore.cs     connections.json
-    AppSettings.cs         settings.json
-    ThemeService.cs        Açık / koyu tema
-    Logger.cs              Günlükler
-  Views/                   Pencereler (ana pencere, açılış, ayarlar, profiller, geçiş çubuğu)
-```
+Bug reports, translations, ideas and pull requests are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first. **Never include real server addresses, user names or passwords in issues or screenshots.**
 
-## Lisans
+[Report a bug](https://github.com/erinowww/rdp-manager/issues/new?template=bug_report.yml) · [Request a feature](https://github.com/erinowww/rdp-manager/issues/new?template=feature_request.yml) · [Report a performance problem](https://github.com/erinowww/rdp-manager/issues/new?template=performance_issue.yml)
+
+This project follows the [Contributor Covenant](CODE_OF_CONDUCT.md).
+
+## License
 
 [MIT](LICENSE) © 2026 erinowww
+
+RDP Manager uses the Remote Desktop ActiveX control that is part of Microsoft Windows. It is not affiliated with or endorsed by Microsoft.

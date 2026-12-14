@@ -23,17 +23,17 @@
                     <TextBlock x:Name="MessageText" VerticalAlignment="Center" Margin="4,0,8,0" FontSize="12"
                                Foreground="{DynamicResource SuccessBrush}" Visibility="Collapsed"/>
                     <Button x:Name="NewButton" Style="{StaticResource SubtleButton}" Height="32" Margin="0,0,2,0"
-                            ToolTip="Başka bir bağlantı aç" Click="New_Click">
+                            ToolTip="{DynamicResource L.Bar.New}" Click="New_Click">
                         <TextBlock Text="&#xE710;" Style="{StaticResource IconText}" FontSize="14"/>
                     </Button>
                     <Button Style="{StaticResource SubtleButton}" Height="32" Margin="0,0,2,0"
-                            ToolTip="Uzak masaüstünün ekran görüntüsünü al" Click="Screenshot_Click">
+                            ToolTip="{DynamicResource L.Bar.Screenshot}" Click="Screenshot_Click">
                         <TextBlock Text="&#xE722;" Style="{StaticResource IconText}" FontSize="14"/>
                     </Button>
-                    <Button Style="{StaticResource SubtleButton}" Height="32" ToolTip="Tam ekrandan çık" Click="Exit_Click">
+                    <Button Style="{StaticResource SubtleButton}" Height="32" ToolTip="{DynamicResource L.Bar.ExitFullScreen}" Click="Exit_Click">
                         <TextBlock Text="&#xE73F;" Style="{StaticResource IconText}" FontSize="14"/>
                     </Button>
-                    <Button Style="{StaticResource SubtleButton}" Height="32" Margin="2,0,0,0" ToolTip="Bu bağlantıyı kes"
+                    <Button Style="{StaticResource SubtleButton}" Height="32" Margin="2,0,0,0" ToolTip="{DynamicResource L.Bar.Disconnect}"
                             Click="Disconnect_Click">
                         <TextBlock Text="&#xE711;" Style="{StaticResource IconText}" FontSize="14" Foreground="{DynamicResource ErrorBrush}"/>
                     </Button>

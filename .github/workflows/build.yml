@@ -1,0 +1,48 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  build:
+    name: Build portable exe (win-x64)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 8.0.x
+
+      # Same command build.cmd runs, so CI proves the documented local build still works.
+      - name: Publish (Release, self-contained, single file)
+        run: dotnet publish src/RdpManager/RdpManager.csproj -c Release -o publish
+
+      - name: Show version and size
+        shell: pwsh
+        run: |
+          $exe = Get-Item publish/RDPManager.exe
+          "Version: $($exe.VersionInfo.FileVersion)"
+          "Size:    {0:N1} MB" -f ($exe.Length / 1MB)
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: RDPManager-${{ github.sha }}
+          path: publish/RDPManager.exe
+          retention-days: 7

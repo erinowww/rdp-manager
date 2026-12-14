@@ -13,8 +13,8 @@ public static class RdpLauncher
         var path = Path.Combine(AppPaths.RdpFilesDir, $"{c.Id}.rdp");
 
         var sb = new StringBuilder();
-        sb.AppendLine($"full address:s:{c.Host}:{c.Port}");
-        var username = ProfileStore.UsernameFor(c);
+        sb.AppendLine($"full address:s:{SingleLine(c.Host)}:{c.Port}");
+        var username = SingleLine(ProfileStore.UsernameFor(c));
         if (!string.IsNullOrWhiteSpace(username))
             sb.AppendLine($"username:s:{username}");
 
@@ -57,6 +57,10 @@ public static class RdpLauncher
         return path;
     }
 
+    // .rdp dosyası satır tabanlıdır: elle düzenlenmiş bir kayıttaki satır sonu, dosyaya başka bir ayar ekleyemesin.
+    internal static string SingleLine(string value) =>
+        string.Concat(value.Where(ch => !char.IsControl(ch)));
+
     public static Process Launch(RdpConnection c)
     {
         var rdpFile = WriteRdpFile(c);
@@ -67,7 +71,7 @@ public static class RdpLauncher
             FileName = mstsc,
             Arguments = $"\"{rdpFile}\"",
             UseShellExecute = false
-        }) ?? throw new InvalidOperationException("mstsc.exe başlatılamadı.");
+        }) ?? throw new InvalidOperationException(Loc.T("Error.MstscStart"));
         Logger.Info($"Bağlantı başlatıldı: {c.Name} ({c.Host}:{c.Port}, kullanıcı: {ProfileStore.UsernameFor(c)})");
         return process;
     }

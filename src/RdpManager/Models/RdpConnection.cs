@@ -28,8 +28,8 @@ public class RdpConnection : INotifyPropertyChanged
 
     [JsonIgnore]
     public string LastConnectedText =>
-        IsConnected ? "Bağlı"
-        : LastConnectedAt is { } t ? $"Son bağlantı: {t:dd.MM.yyyy HH:mm}" : "Henüz bağlanılmadı";
+        IsConnected ? Services.Loc.T("Conn.Connected")
+        : LastConnectedAt is { } t ? Services.Loc.T("Conn.LastConnected", t) : Services.Loc.T("Conn.NeverConnected");
 
     // Bu uygulamanın açtığı Uzak Masaüstü penceresi hâlâ açık mı (kaydedilmez).
     private bool _isConnected;
@@ -87,5 +87,13 @@ public class RdpConnection : INotifyPropertyChanged
         }
     }
 
+    // Bu sürümün tanımadığı alanlar (ör. daha yeni bir sürümün eklediği klasör bilgisi) okunur ve
+    // kaydederken aynen geri yazılır; eski sürümle açıp kaydetmek veri kaybettirmez.
+    [JsonExtensionData]
+    public Dictionary<string, System.Text.Json.JsonElement>? ExtensionData { get; set; }
+
     public event PropertyChangedEventHandler? PropertyChanged;
+
+    // Dil değişince listede görünen hesaplanmış metni yeniden okut.
+    public void RefreshTexts() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(LastConnectedText)));
 }

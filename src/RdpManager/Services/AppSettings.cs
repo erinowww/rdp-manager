@@ -13,18 +13,24 @@ public class AppSettings
     public bool TileView { get; set; } = true; // varsayılan: kare görünüm
     public string UpdateFolder { get; set; } = "";
     public bool RedirectPrinters { get; set; } = true;
+    public string Language { get; set; } = "";
+    public bool TouchpadSwipe { get; set; } = true; // üç parmakla oturumlar arası geçiş // "" = Windows diline göre (Türkçe ise tr, değilse en)
+
+    // Bilinmeyen ayarlar korunur: daha yeni bir sürümün ayarları bu sürümde kaydedince silinmez.
+    [System.Text.Json.Serialization.JsonExtensionData]
+    public Dictionary<string, JsonElement>? ExtensionData { get; set; }
 
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
     private static string FilePath => Path.Combine(AppPaths.Root, "settings.json");
 
-    public static AppSettings Current { get; private set; } = Load();
+    public static AppSettings Current { get; private set; } = Load(FilePath);
 
-    private static AppSettings Load()
+    internal static AppSettings Load(string path)
     {
         try
         {
-            if (File.Exists(FilePath))
-                return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath), JsonOptions) ?? new();
+            if (File.Exists(path))
+                return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(path), JsonOptions) ?? new();
         }
         catch (Exception ex)
         {
@@ -33,9 +39,11 @@ public class AppSettings
         return new AppSettings();
     }
 
-    public void Save()
+    public void Save() => Save(FilePath);
+
+    internal void Save(string path)
     {
         AppPaths.Ensure();
-        File.WriteAllText(FilePath, JsonSerializer.Serialize(this, JsonOptions));
+        AtomicFile.WriteAllText(path, JsonSerializer.Serialize(this, JsonOptions));
     }
 }

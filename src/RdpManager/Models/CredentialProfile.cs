@@ -10,5 +10,9 @@ public class CredentialProfile
 
     public string CredentialTarget => $"RdpManager/Profil/{Id}";
 
+    // Bilinmeyen alanlar korunur (bkz. RdpConnection.ExtensionData).
+    [System.Text.Json.Serialization.JsonExtensionData]
+    public Dictionary<string, System.Text.Json.JsonElement>? ExtensionData { get; set; }
+
     public override string ToString() => Name;
 }

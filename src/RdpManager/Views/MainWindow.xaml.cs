@@ -36,6 +36,47 @@ public partial class MainWindow : Window
         Refresh();
         Logger.Info($"{_all.Count} kayıtlı bağlantı yüklendi.");
         Loaded += async (_, _) => await CheckForUpdateAsync(silent: true);
+        Loc.LanguageChanged += OnLanguageChanged;
+        Closed += (_, _) => Loc.LanguageChanged -= OnLanguageChanged;
+    }
+
+    // Dokunmatik yüzeyde üç parmakla yatay kaydırma: Mac'teki masaüstü geçişi gibi sonraki/önceki oturum.
+    private TouchpadInput? _touchpad;
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+        _touchpad = TouchpadInput.TryRegister(hwnd);
+        if (_touchpad is null) return;
+        _touchpad.Swiped += SwipeSessions;
+        System.Windows.Interop.HwndSource.FromHwnd(hwnd)?.AddHook(WndProc);
+    }
+
+    private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        // handled false kalır: WM_INPUT'u Windows da işlemeli.
+        if (msg == TouchpadInput.WM_INPUT) _touchpad?.Handle(lParam);
+        return IntPtr.Zero;
+    }
+
+    // +1: sonraki oturum (parmaklar sola), -1: önceki oturum (parmaklar sağa). Uçta durur, başa sarmaz.
+    private void SwipeSessions(int direction)
+    {
+        if (!AppSettings.Current.TouchpadSwipe || _animating || CurrentSession is not { } current) return;
+        var index = _open.IndexOf(current.Connection) + direction;
+        if (index < 0 || index >= _open.Count) return;
+        Logger.Perf($"swipe direction={(direction > 0 ? "next" : "previous")} sessions={_sessions.Count}");
+        SwitchTo(_open[index]);
+    }
+
+    // XAML metinleri DynamicResource ile kendiliğinden değişir; koddan yazılanlar burada yenilenir.
+    private void OnLanguageChanged()
+    {
+        foreach (var c in _all) c.RefreshTexts();
+        StatusText.Text = Loc.T("Main.Status", _all.Count, AppPaths.Root);
+        if (_pendingUpdate is { } info)
+            UpdateTitle.Text = Loc.T("Main.UpdateReady", info.Version.ToString(3), UpdateService.CurrentVersion.ToString(3));
     }
 
     private void Refresh()
@@ -56,7 +97,7 @@ public partial class MainWindow : Window
         }
 
         EmptyText.Visibility = _all.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        StatusText.Text = $"{_all.Count} bağlantı · Kayıtlar: {AppPaths.Root}";
+        StatusText.Text = Loc.T("Main.Status", _all.Count, AppPaths.Root);
     }
 
     private void Persist()
@@ -85,7 +126,7 @@ public partial class MainWindow : Window
 
     private void Delete(RdpConnection c)
     {
-        if (MessageBox.Show($"\"{c.Name}\" bağlantısı silinsin mi?", "Sil",
+        if (MessageBox.Show(Loc.T("Main.DeleteConfirm", c.Name), Loc.T("Common.Delete"),
                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
             return;
 
@@ -115,6 +156,9 @@ public partial class MainWindow : Window
             password = prompt.Password;
         }
 
+        // Yeni oturumun penceresi eklenmeden önce öndeki oturumun son karesini al; eklendikten sonra
+        // alınan görüntüde yeni (henüz boş) RDP penceresi görünebilir.
+        KeepOutgoingSnapshot(c.Id);
         var session = new RdpSession(c);
         session.Ended += OnSessionEnded;
         session.LoggedIn += OnSessionLoggedIn;
@@ -122,7 +166,8 @@ public partial class MainWindow : Window
         _open.Add(c);
         c.IsConnected = true;
         SessionArea.Children.Insert(0, session.Host);
-        ShowSession(c);
+        Logger.Perf($"event=connect sessions={_sessions.Count}");
+        ShowSession(c, keepOutgoing: false);
         if (c.FullScreen) EnterFullScreen();
 
         // Bileşen pencereye yerleşince boyutu belli olur; o zaman bağlan.
@@ -138,7 +183,7 @@ public partial class MainWindow : Window
             catch (Exception ex)
             {
                 Logger.Error($"Uzak Masaüstü başlatılamadı: {c.Name}", ex);
-                MessageBox.Show(this, $"Uzak Masaüstü başlatılamadı:\n{ex.Message}", "Hata",
+                MessageBox.Show(this, Loc.T("Main.LaunchFailed", ex.Message), Loc.T("Common.Error"),
                     MessageBoxButton.OK, MessageBoxImage.Error);
                 CloseSession(session);
             }
@@ -183,7 +228,8 @@ public partial class MainWindow : Window
         c.IsConnected = false;
         c.IsShown = false;
         session.Dispose();
-        StatusText.Text = $"{c.Name} bağlantısı kapandı.";
+        Logger.Perf($"event=close sessions={_sessions.Count}");
+        StatusText.Text = Loc.T("Main.SessionClosed", c.Name);
         if (!wasShown) return;
 
         // Tam ekranda başka oturum varsa ona geç; yoksa listeye dön.
@@ -196,9 +242,20 @@ public partial class MainWindow : Window
         }
     }
 
-    private void ShowSession(RdpConnection c)
+    // Animasyonsuz geçişte giden oturumun son karesini sakla; yoksa ona geri kaydırırken gösterilecek
+    // görüntü olmaz ve kayma boş (siyah) bir alanla yapılır.
+    private void KeepOutgoingSnapshot(Guid next)
+    {
+        if (!_animating && _shownId is { } previous && previous != next
+            && SessionPanel.Visibility == Visibility.Visible && CurrentSession is { } outgoing
+            && outgoing.Host.Visibility == Visibility.Visible && CaptureScreen(SessionArea) is { } last)
+            _snapshots[previous] = last;
+    }
+
+    private void ShowSession(RdpConnection c, bool keepOutgoing = true)
     {
         if (!_sessions.TryGetValue(c.Id, out var session)) return;
+        if (keepOutgoing) KeepOutgoingSnapshot(c.Id);
         _shownId = c.Id;
         HomeNav.IsChecked = false;
         foreach (var s in _sessions.Values)
@@ -261,9 +318,18 @@ public partial class MainWindow : Window
             return;
         }
         _snapshots[current.Connection.Id] = from; // yalnızca bellekte, geçiş animasyonu için
-        _snapshots.TryGetValue(target.Id, out var to);
+        // Hedefin görüntüsü yoksa kare görünüm önizlemesi kullanılır; o da yoksa boş alan kaydırmak yerine
+        // animasyonsuz geçilir (siyah kare görünmesin).
+        var to = _snapshots.TryGetValue(target.Id, out var snap) ? snap : target.Thumbnail;
+        if (to is null)
+        {
+            ShowSession(target);
+            RepaintNow(target);
+            return;
+        }
 
         _animating = true;
+        var switchTimer = System.Diagnostics.Stopwatch.StartNew();
         var dir = _open.IndexOf(target) > _open.IndexOf(current.Connection) ? 1 : -1;
         foreach (var img in new[] { SlideFrom, SlideTo })
         {
@@ -286,15 +352,28 @@ public partial class MainWindow : Window
         inAnim.Completed += async (_, _) =>
         {
             ShowSession(target);
+            RepaintNow(target);
             // RDP penceresi ekrana gelip çizilene kadar son kareyi altta tut; aksi halde arada boş (siyah) bir kare görünüyor.
             await Task.Delay(250);
             AnimationLayer.Visibility = Visibility.Collapsed;
             SlideFrom.Source = SlideTo.Source = null;
             _animating = false;
+            Logger.Perf($"switch_ms={switchTimer.ElapsedMilliseconds} sessions={_sessions.Count}");
         };
         ((TranslateTransform)SlideFrom.RenderTransform).BeginAnimation(TranslateTransform.XProperty, outAnim);
         ((TranslateTransform)SlideTo.RenderTransform).BeginAnimation(TranslateTransform.XProperty, inAnim);
     }
+
+    // Gizliden görünür olan RDP penceresine hemen çizdir: bileşen kendi önbelleğinden çizer, bekleme süresi kısalır.
+    private void RepaintNow(RdpConnection c)
+    {
+        if (!_sessions.TryGetValue(c.Id, out var session) || session.Host.Handle == IntPtr.Zero) return;
+        const uint RDW_INVALIDATE = 0x1, RDW_UPDATENOW = 0x100, RDW_ALLCHILDREN = 0x80;
+        RedrawWindow(session.Host.Handle, IntPtr.Zero, IntPtr.Zero, RDW_INVALIDATE | RDW_UPDATENOW | RDW_ALLCHILDREN);
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool RedrawWindow(IntPtr hwnd, IntPtr rect, IntPtr region, uint flags);
 
     // Yalnızca bu uygulamanın penceresindeki oturum alanının görüntüsünü alır.
     private static BitmapSource? CaptureScreen(FrameworkElement area, bool half = true)
@@ -471,9 +550,9 @@ public partial class MainWindow : Window
             menu.Items.Add(item);
         }
         if (menu.Items.Count == 0)
-            menu.Items.Add(new MenuItem { Header = "Açılmamış kayıtlı bağlantı yok", IsEnabled = false });
+            menu.Items.Add(new MenuItem { Header = Loc.T("Main.NoOtherConnections"), IsEnabled = false });
         menu.Items.Add(new Separator());
-        var home = new MenuItem { Header = "Bağlantı listesine dön", Icon = new TextBlock { Text = "" } };
+        var home = new MenuItem { Header = Loc.T("Main.BackToList"), Icon = new TextBlock { Text = "" } };
         home.Click += (_, _) =>
         {
             ExitFullScreen();
@@ -500,7 +579,7 @@ public partial class MainWindow : Window
         if (CurrentSession is not { } session || _animating) return;
         if (CaptureScreen(SessionArea, half: false) is not { } shot)
         {
-            ShowToast("Ekran görüntüsü alınamadı.");
+            ShowToast(Loc.T("Main.ScreenshotFailed"));
             return;
         }
         try
@@ -514,20 +593,21 @@ public partial class MainWindow : Window
             using (var fs = System.IO.File.Create(file)) encoder.Save(fs);
             Clipboard.SetImage(shot);
             Logger.Info($"Ekran görüntüsü: {file}");
-            ShowToast("Ekran görüntüsü panoya kopyalandı ve Resimler\\RDP Manager klasörüne kaydedildi.");
+            ShowToast(Loc.T("Main.ScreenshotSaved"), Loc.T("Main.ScreenshotSavedShort"));
         }
         catch (Exception ex)
         {
             Logger.Error("Ekran görüntüsü kaydedilemedi", ex);
-            ShowToast("Ekran görüntüsü kaydedilemedi.");
+            ShowToast(Loc.T("Main.ScreenshotSaveFailed"));
         }
     }
 
-    private void ShowToast(string text)
+    // shortText: tam ekrandaki dar çubuk için kısa hali (verilmezse aynı metin).
+    private void ShowToast(string text, string? shortText = null)
     {
         if (_isFullScreen && _bar is not null)
         {
-            _bar.ShowMessage(text.Split(" ve ")[0].Replace(" panoya kopyalandı", " alındı"));
+            _bar.ShowMessage(shortText ?? text);
             return;
         }
         ToastText.Text = text;
@@ -555,21 +635,21 @@ public partial class MainWindow : Window
         if (Selected is not { } c) return;
         try
         {
-            RdpLauncher.Launch(c);
+            using (RdpLauncher.Launch(c)) { } // yalnızca süreç tutamacını bırak; mstsc açık kalır
             c.LastConnectedAt = DateTime.Now;
             Persist();
         }
         catch (Exception ex)
         {
             Logger.Error($"mstsc başlatılamadı: {c.Name}", ex);
-            MessageBox.Show(this, $"Uzak Masaüstü başlatılamadı:\n{ex.Message}", "Hata",
+            MessageBox.Show(this, Loc.T("Main.LaunchFailed", ex.Message), Loc.T("Common.Error"),
                 MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
     private void LogoButton_Click(object sender, RoutedEventArgs e)
     {
-        VersionItem.Header = $"RDP Manager · Sürüm {GetType().Assembly.GetName().Version?.ToString(3)}";
+        VersionItem.Header = Loc.T("Main.Version", GetType().Assembly.GetName().Version?.ToString(3));
         AppMenu.PlacementTarget = LogoButton;
         AppMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
         AppMenu.IsOpen = true;
@@ -615,7 +695,7 @@ public partial class MainWindow : Window
         if (info is not null)
         {
             _pendingUpdate = info;
-            UpdateTitle.Text = $"Yeni sürüm hazır: {info.Version.ToString(3)} (şu an {UpdateService.CurrentVersion.ToString(3)})";
+            UpdateTitle.Text = Loc.T("Main.UpdateReady", info.Version.ToString(3), UpdateService.CurrentVersion.ToString(3));
             UpdateNotes.Text = info.Notes;
             UpdateNotes.Visibility = string.IsNullOrWhiteSpace(info.Notes) ? Visibility.Collapsed : Visibility.Visible;
             UpdateBar.Visibility = Visibility.Visible;
@@ -625,9 +705,9 @@ public partial class MainWindow : Window
         if (silent) return;
         MessageBox.Show(this,
             UpdateService.Folder.Length == 0
-                ? "Güncelleme klasörü ayarlı değil. Ayarlar'dan güncelleme klasörünü girin."
-                : $"Güncel sürümü kullanıyorsunuz ({UpdateService.CurrentVersion.ToString(3)}).",
-            "Güncelleme", MessageBoxButton.OK, MessageBoxImage.Information);
+                ? Loc.T("Main.UpdateNoFolder")
+                : Loc.T("Main.UpToDate", UpdateService.CurrentVersion.ToString(3)),
+            Loc.T("Main.UpdateTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     private async void CheckUpdatesMenu_Click(object sender, RoutedEventArgs e) => await CheckForUpdateAsync(silent: false);
@@ -642,12 +722,12 @@ public partial class MainWindow : Window
     {
         if (_pendingUpdate is not { } info) return;
         if (_sessions.Count > 0 && MessageBox.Show(this,
-                $"Güncelleme için uygulama yeniden açılacak ve {_sessions.Count} açık bağlantı kesilecek (sunucudaki oturumlar açık kalır). Devam edilsin mi?",
-                "Güncelleme", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+                Loc.T("Main.UpdateConfirm", _sessions.Count),
+                Loc.T("Main.UpdateTitle"), MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
             return;
 
         UpdateButton.IsEnabled = false;
-        UpdateButton.Content = "Güncelleniyor...";
+        UpdateButton.SetResourceReference(ContentProperty, "L.Main.UpdateApplying");
         try
         {
             await UpdateService.ApplyAsync(info);
@@ -658,17 +738,17 @@ public partial class MainWindow : Window
         {
             Logger.Error("Güncelleme uygulanamadı", ex);
             MessageBox.Show(this,
-                $"Güncelleme yapılamadı:\n{ex.Message}\n\nExe'nin bulunduğu klasöre yazma izniniz olduğundan emin olun.",
-                "Güncelleme", MessageBoxButton.OK, MessageBoxImage.Error);
+                Loc.T("Main.UpdateFailed", ex.Message),
+                Loc.T("Main.UpdateTitle"), MessageBoxButton.OK, MessageBoxImage.Error);
             UpdateButton.IsEnabled = true;
-            UpdateButton.Content = "Güncelle";
+            UpdateButton.SetResourceReference(ContentProperty, "L.Main.UpdateApply");
         }
     }
 
     protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
     {
         if (!_closingForUpdate && _sessions.Count > 0 && AppSettings.Current.ConfirmCloseWithOpenSessions
-            && MessageBox.Show(this, $"{_sessions.Count} açık bağlantı var. Kapatırsanız bağlantılar kesilir (sunucudaki oturumlar açık kalır). Kapatılsın mı?",
+            && MessageBox.Show(this, Loc.T("Main.CloseConfirm", _sessions.Count),
                 "RDP Manager", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
         {
             e.Cancel = true;

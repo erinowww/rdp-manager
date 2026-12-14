@@ -13,7 +13,7 @@ public partial class PasswordPrompt : Window
     {
         InitializeComponent();
         WindowTheme.Apply(this);
-        HeaderText.Text = $"{c.Name} bağlantısı";
+        HeaderText.Text = Loc.T("Password.Header", c.Name);
         var user = ProfileStore.UsernameFor(c);
         UserText.Text = string.IsNullOrWhiteSpace(user) ? c.Address : $"{user} · {c.Address}";
         Loaded += (_, _) => PasswordBox.Focus();

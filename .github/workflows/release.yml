@@ -1,0 +1,93 @@
+name: Release
+
+# Runs when a GitHub Release is published (tag must be v<Version from RdpManager.csproj>, e.g. v1.4.0).
+# It can also be started by hand to produce the files without attaching them to a release.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  build:
+    name: Build release files
+    runs-on: windows-latest
+    timeout-minutes: 30
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Read version from project file
+        id: version
+        shell: pwsh
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          $version = ([xml](Get-Content src/RdpManager/RdpManager.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          if (-not $version) { throw "No <Version> in RdpManager.csproj" }
+          $manifest = ([xml](Get-Content src/RdpManager/app.manifest)).assembly.assemblyIdentity.version
+          if ($manifest -ne "$version.0") { throw "app.manifest version ($manifest) does not match csproj version ($version.0)" }
+          if ($env:EVENT_NAME -eq "release" -and $env:TAG -ne "v$version") {
+            throw "Release tag '$($env:TAG)' does not match project version 'v$version'"
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Test
+        run: dotnet test tests/RdpManager.Tests/RdpManager.Tests.csproj -c Debug
+
+      - name: Publish (Release, self-contained, single file)
+        run: dotnet publish src/RdpManager/RdpManager.csproj -c Release -o publish
+
+      - name: Name files and write checksums
+        shell: pwsh
+        run: |
+          $v = "${{ steps.version.outputs.version }}"
+          $exe = Get-Item publish/RDPManager.exe
+          if ($exe.VersionInfo.FileVersion -ne "$v.0") { throw "Exe file version $($exe.VersionInfo.FileVersion) != $v.0" }
+          # ProductVersion may carry a "+<commit>" suffix added by the SDK.
+          if (-not "$($exe.VersionInfo.ProductVersion)".StartsWith($v)) { throw "Exe product version $($exe.VersionInfo.ProductVersion) does not start with $v" }
+          New-Item -ItemType Directory dist | Out-Null
+          $name = "RDPManager-$v-win-x64.exe"
+          Copy-Item $exe "dist/$name"
+          $hash = (Get-FileHash "dist/$name" -Algorithm SHA256).Hash.ToLowerInvariant()
+          # sha256sum-compatible format: "<hash>  <file>"
+          "$hash  $name" | Set-Content dist/SHA256SUMS.txt -Encoding ascii
+          Get-Content dist/SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-files
+          path: dist/*
+          retention-days: 30
+
+  upload:
+    name: Attach files to the GitHub Release
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # only this job may change the release
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-files
+          path: dist
+
+      - name: Upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY"

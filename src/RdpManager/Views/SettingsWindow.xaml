@@ -2,11 +2,11 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Style="{StaticResource {x:Type Window}}" Icon="/Assets/app.ico"
-        Title="Ayarlar" Width="480" SizeToContent="Height"
+        Title="{DynamicResource L.Settings.Title}" Width="480" SizeToContent="Height"
         ResizeMode="NoResize" WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
     <StackPanel>
         <StackPanel Margin="24,8,24,24">
-            <TextBlock Text="Ayarlar" FontFamily="{StaticResource DisplayFont}" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,16"/>
+            <TextBlock Text="{DynamicResource L.Settings.Title}" FontFamily="{StaticResource DisplayFont}" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,16"/>
 
             <!-- Windows Ayarlar uygulamasındaki gibi kart satırları -->
             <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="1"
@@ -16,52 +16,75 @@
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="150"/>
                     </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                        <TextBlock Text="{DynamicResource L.Settings.Language}"/>
+                        <TextBlock Text="{DynamicResource L.Settings.LanguageHint}" FontSize="12" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource MutedBrush}"/>
+                    </StackPanel>
+                    <ComboBox x:Name="LanguageBox" Grid.Column="1" SelectionChanged="LanguageBox_SelectionChanged"/>
+                </Grid>
+            </Border>
+            <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="1"
+                    CornerRadius="6" Padding="16,10" Margin="0,0,0,4">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="150"/>
+                    </Grid.ColumnDefinitions>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="Tema"/>
-                        <TextBlock Text="Sistem: Windows'un açık/koyu ayarını izler." FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
+                        <TextBlock Text="{DynamicResource L.Settings.Theme}"/>
+                        <TextBlock Text="{DynamicResource L.Settings.ThemeHint}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
                     </StackPanel>
                     <ComboBox x:Name="ThemeBox" Grid.Column="1" SelectionChanged="ThemeBox_SelectionChanged">
-                        <ComboBoxItem Content="Sistem"/>
-                        <ComboBoxItem Content="Açık"/>
-                        <ComboBoxItem Content="Koyu"/>
+                        <ComboBoxItem Content="{DynamicResource L.Settings.ThemeSystem}"/>
+                        <ComboBoxItem Content="{DynamicResource L.Settings.ThemeLight}"/>
+                        <ComboBoxItem Content="{DynamicResource L.Settings.ThemeDark}"/>
                     </ComboBox>
                 </Grid>
             </Border>
             <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="1"
                     CornerRadius="6" Padding="16,12" Margin="0,0,0,4">
                 <StackPanel>
-                    <CheckBox x:Name="FullScreenCheck" Content="Yeni bağlantılar tam ekran açılsın"/>
-                    <TextBlock Text="Her bağlantı kendi ayarında ayrıca değiştirilebilir." FontSize="12"
-                               Foreground="{DynamicResource MutedBrush}" Margin="30,2,0,0"/>
+                    <CheckBox x:Name="SwipeCheck" Content="{DynamicResource L.Settings.Swipe}"/>
+                    <TextBlock Text="{DynamicResource L.Settings.SwipeHint}" FontSize="12"
+                               Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="30,2,0,0"/>
                 </StackPanel>
             </Border>
             <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="1"
                     CornerRadius="6" Padding="16,12" Margin="0,0,0,4">
                 <StackPanel>
-                    <CheckBox x:Name="ConfirmCloseCheck" Content="Açık bağlantı varken kapatırken sor"/>
-                    <TextBlock Text="Yanlışlıkla kapatıp tüm oturumların kesilmesini önler." FontSize="12"
-                               Foreground="{DynamicResource MutedBrush}" Margin="30,2,0,0"/>
+                    <CheckBox x:Name="FullScreenCheck" Content="{DynamicResource L.Settings.FullScreen}"/>
+                    <TextBlock Text="{DynamicResource L.Settings.FullScreenHint}" FontSize="12"
+                               Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="30,2,0,0"/>
                 </StackPanel>
             </Border>
             <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="1"
                     CornerRadius="6" Padding="16,12" Margin="0,0,0,4">
                 <StackPanel>
-                    <CheckBox x:Name="PrintersCheck" Content="Yazıcılarımı uzak bilgisayarda göster"/>
-                    <TextBlock Text="Uzak bilgisayardan bu bilgisayarın yazıcılarına çıktı alınabilir. Yeni bağlantılarda geçerli olur."
+                    <CheckBox x:Name="ConfirmCloseCheck" Content="{DynamicResource L.Settings.ConfirmClose}"/>
+                    <TextBlock Text="{DynamicResource L.Settings.ConfirmCloseHint}" FontSize="12"
+                               Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="30,2,0,0"/>
+                </StackPanel>
+            </Border>
+            <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="1"
+                    CornerRadius="6" Padding="16,12" Margin="0,0,0,4">
+                <StackPanel>
+                    <CheckBox x:Name="PrintersCheck" Content="{DynamicResource L.Settings.Printers}"/>
+                    <TextBlock Text="{DynamicResource L.Settings.PrintersHint}"
                                FontSize="12" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="30,2,0,0"/>
                 </StackPanel>
             </Border>
             <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="1"
                     CornerRadius="6" Padding="16,12" Margin="0,0,0,4">
-                <CheckBox x:Name="SplashCheck" Content="Açılışta logoyu göster"/>
+                <CheckBox x:Name="SplashCheck" Content="{DynamicResource L.Settings.Splash}"/>
             </Border>
             <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="1"
                     CornerRadius="6" Padding="16,12">
                 <StackPanel>
-                    <TextBlock Text="Güncelleme klasörü"/>
-                    <TextBlock Text="Yeni sürümlerin yayınlandığı paylaşım klasörü. Boş bırakılırsa güncelleme denetlenmez."
+                    <TextBlock Text="{DynamicResource L.Settings.UpdateFolder}"/>
+                    <TextBlock Text="{DynamicResource L.Settings.UpdateFolderHint}"
                                FontSize="12" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,2,0,8"/>
-                    <TextBox x:Name="UpdateFolderBox" Tag="\\sunucu\paylasim\RDPManager"/>
+                    <TextBox x:Name="UpdateFolderBox" Tag="{DynamicResource L.Settings.UpdateFolderPlaceholder}"/>
                 </StackPanel>
             </Border>
         </StackPanel>
@@ -74,8 +97,8 @@
                     <ColumnDefinition Width="8"/>
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
-                <Button Content="Kaydet" Style="{StaticResource PrimaryButton}" IsDefault="True" Click="Save_Click"/>
-                <Button Grid.Column="2" Content="İptal" IsCancel="True"/>
+                <Button Content="{DynamicResource L.Common.Save}" Style="{StaticResource PrimaryButton}" IsDefault="True" Click="Save_Click"/>
+                <Button Grid.Column="2" Content="{DynamicResource L.Common.Cancel}" IsCancel="True"/>
             </Grid>
         </Border>
     </StackPanel>

@@ -43,7 +43,7 @@
                             <Button Tag="{Binding}" Click="Favorite_Click" Margin="6,-4,0,-4" Height="26" MinWidth="26" Padding="4,0">
                                 <Button.Style>
                                     <Style TargetType="Button" BasedOn="{StaticResource SubtleButton}">
-                                        <Setter Property="ToolTip" Value="Favorilere ekle"/>
+                                        <Setter Property="ToolTip" Value="{DynamicResource L.Main.FavoriteAdd}"/>
                                         <Setter Property="Content">
                                             <Setter.Value>
                                                 <TextBlock Text="&#xE734;" Style="{StaticResource IconText}" FontSize="13"
@@ -52,7 +52,7 @@
                                         </Setter>
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding IsFavorite}" Value="True">
-                                                <Setter Property="ToolTip" Value="Favorilerden çıkar"/>
+                                                <Setter Property="ToolTip" Value="{DynamicResource L.Main.FavoriteRemove}"/>
                                                 <Setter Property="Content">
                                                     <Setter.Value>
                                                         <TextBlock Text="&#xE735;" Style="{StaticResource IconText}" FontSize="13"
@@ -92,10 +92,10 @@
                             Tag="{Binding}" Click="ConnectButton_Click">
                         <Button.Style>
                             <Style TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
-                                <Setter Property="Content" Value="Bağlan"/>
+                                <Setter Property="Content" Value="{DynamicResource L.Main.Connect}"/>
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsConnected}" Value="True">
-                                        <Setter Property="Content" Value="Bağlantıyı kes"/>
+                                        <Setter Property="Content" Value="{DynamicResource L.Main.Disconnect}"/>
                                         <Setter Property="Background" Value="{DynamicResource ErrorBrush}"/>
                                     </DataTrigger>
                                 </Style.Triggers>
@@ -104,7 +104,7 @@
                     </Button>
 
                     <Button Grid.Column="4" Style="{StaticResource SubtleButton}" Margin="4,0,0,0" Height="32"
-                            ToolTip="Diğer seçenekler" Tag="{Binding}" Click="MoreButton_Click">
+                            ToolTip="{DynamicResource L.Main.MoreOptions}" Tag="{Binding}" Click="MoreButton_Click">
                         <TextBlock Text="&#xE712;" Style="{StaticResource IconText}" FontSize="14"/>
                     </Button>
                 </Grid>
@@ -157,7 +157,7 @@
                         </Border.Style>
                         <StackPanel Orientation="Horizontal">
                             <Ellipse Width="7" Height="7" Fill="#6CCB5F" VerticalAlignment="Center"/>
-                            <TextBlock Text="Bağlı" Foreground="White" FontSize="11" Margin="6,0,0,0"/>
+                            <TextBlock Text="{DynamicResource L.Conn.Connected}" Foreground="White" FontSize="11" Margin="6,0,0,0"/>
                         </StackPanel>
                     </Border>
 
@@ -184,7 +184,7 @@
                         <TextBlock Grid.Column="1" Text="{Binding Name}" Foreground="White" FontWeight="SemiBold"
                                    VerticalAlignment="Center" Margin="12,0,8,0" TextTrimming="CharacterEllipsis"/>
                         <Button Grid.Column="2" Style="{StaticResource SubtleButton}" Height="28" Margin="0,0,4,0"
-                                ToolTip="Diğer seçenekler" Tag="{Binding}" Click="MoreButton_Click">
+                                ToolTip="{DynamicResource L.Main.MoreOptions}" Tag="{Binding}" Click="MoreButton_Click">
                             <TextBlock Text="&#xE712;" Style="{StaticResource IconText}" FontSize="14" Foreground="White"/>
                         </Button>
                     </Grid>
@@ -238,23 +238,23 @@
         <StackPanel Grid.Column="0" Margin="8,8,8,0">
             <!-- Logo = uygulama menüsü -->
             <Button x:Name="LogoButton" Style="{StaticResource SubtleButton}" HorizontalAlignment="Left"
-                    Width="40" Height="40" Padding="0" Margin="4,2,0,14" ToolTip="Menü" Click="LogoButton_Click">
+                    Width="40" Height="40" Padding="0" Margin="4,2,0,14" ToolTip="{DynamicResource L.Main.Menu}" Click="LogoButton_Click">
                 <Image Source="/Assets/logo.png" Width="24" Height="24" RenderOptions.BitmapScalingMode="HighQuality"/>
                 <Button.ContextMenu>
                     <ContextMenu x:Name="AppMenu">
-                        <MenuItem Header="Kimlik bilgisi profilleri" Click="ProfilesMenu_Click">
+                        <MenuItem Header="{DynamicResource L.Main.MenuProfiles}" Click="ProfilesMenu_Click">
                             <MenuItem.Icon><TextBlock Text="&#xE77B;"/></MenuItem.Icon>
                         </MenuItem>
-                        <MenuItem Header="Güncellemeleri denetle" Click="CheckUpdatesMenu_Click">
+                        <MenuItem Header="{DynamicResource L.Main.MenuCheckUpdates}" Click="CheckUpdatesMenu_Click">
                             <MenuItem.Icon><TextBlock Text="&#xE895;"/></MenuItem.Icon>
                         </MenuItem>
-                        <MenuItem Header="Ayarlar" Click="SettingsMenu_Click">
+                        <MenuItem Header="{DynamicResource L.Main.MenuSettings}" Click="SettingsMenu_Click">
                             <MenuItem.Icon><TextBlock Text="&#xE713;"/></MenuItem.Icon>
                         </MenuItem>
-                        <MenuItem Header="Kayıt klasörünü aç" Click="OpenDataFolder_Click">
+                        <MenuItem Header="{DynamicResource L.Main.MenuDataFolder}" Click="OpenDataFolder_Click">
                             <MenuItem.Icon><TextBlock Text="&#xE838;"/></MenuItem.Icon>
                         </MenuItem>
-                        <MenuItem Header="Günlük kayıtlarını aç" Click="OpenLogsFolder_Click">
+                        <MenuItem Header="{DynamicResource L.Main.MenuLogs}" Click="OpenLogsFolder_Click">
                             <MenuItem.Icon><TextBlock Text="&#xE9F9;"/></MenuItem.Icon>
                         </MenuItem>
                         <Separator/>
@@ -269,7 +269,7 @@
                          IsChecked="True" Checked="HomeNav_Checked"/>
 
             <!-- Uygulama içinde açık olan bağlantılar -->
-            <TextBlock x:Name="OpenHeader" Text="Açık bağlantılar" FontSize="12" Foreground="{DynamicResource MutedBrush}"
+            <TextBlock x:Name="OpenHeader" Text="{DynamicResource L.Main.OpenConnections}" FontSize="12" Foreground="{DynamicResource MutedBrush}"
                        Margin="14,18,0,6" Visibility="Collapsed"/>
             <ItemsControl x:Name="OpenList">
                 <ItemsControl.ItemTemplate>
@@ -284,7 +284,7 @@
                             <!-- Bağlantıyı kes (oturum sunucuda açık kalır) -->
                             <Button Style="{StaticResource SubtleButton}" HorizontalAlignment="Right" VerticalAlignment="Center"
                                     Width="28" Height="28" MinWidth="0" Padding="0" Margin="0,0,4,2"
-                                    ToolTip="Bağlantıyı kes" Tag="{Binding}" Click="SessionNavClose_Click">
+                                    ToolTip="{DynamicResource L.Main.Disconnect}" Tag="{Binding}" Click="SessionNavClose_Click">
                                 <TextBlock Text="&#xE711;" Style="{StaticResource IconText}" FontSize="11"/>
                             </Button>
                         </Grid>
@@ -318,22 +318,22 @@
                     <TextBlock x:Name="ToastText" VerticalAlignment="Center" Margin="0,0,10,0" FontSize="12"
                                Foreground="{DynamicResource SuccessBrush}"/>
                     <Button Style="{StaticResource SubtleButton}" Height="32" Margin="0,0,6,0"
-                            ToolTip="Yalnızca uzak masaüstünün ekran görüntüsünü al (panoya kopyalanır ve Resimler klasörüne kaydedilir)"
+                            ToolTip="{DynamicResource L.Main.ScreenshotTip}"
                             Click="Screenshot_Click">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE722;" Style="{StaticResource IconText}" FontSize="14"/>
-                            <TextBlock Text="Ekran görüntüsü" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource L.Main.Screenshot}" Margin="8,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
                     <Button Style="{StaticResource SubtleButton}" Height="32" Margin="0,0,6,0"
-                            ToolTip="Tam ekran" Click="FullScreen_Click">
+                            ToolTip="{DynamicResource L.Main.FullScreen}" Click="FullScreen_Click">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE740;" Style="{StaticResource IconText}" FontSize="14"/>
-                            <TextBlock Text="Tam ekran" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource L.Main.FullScreen}" Margin="8,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
                     </StackPanel>
-                    <Button Grid.Column="2" Content="Bağlantıyı kes" Style="{StaticResource PrimaryButton}"
+                    <Button Grid.Column="2" Content="{DynamicResource L.Main.Disconnect}" Style="{StaticResource PrimaryButton}"
                             Background="{DynamicResource ErrorBrush}" Click="SessionDisconnect_Click"/>
                 </Grid>
                 <!-- Tüm açık oturumlar burada üst üste durur; yalnızca gösterilen görünür.
@@ -375,10 +375,10 @@
                             <TextBlock x:Name="UpdateNotes" FontSize="12" Foreground="{DynamicResource MutedBrush}"
                                        TextTrimming="CharacterEllipsis"/>
                         </StackPanel>
-                        <Button Grid.Column="2" x:Name="UpdateButton" Content="Güncelle" Style="{StaticResource PrimaryButton}"
+                        <Button Grid.Column="2" x:Name="UpdateButton" Content="{DynamicResource L.Main.UpdateApply}" Style="{StaticResource PrimaryButton}"
                                 Click="UpdateButton_Click"/>
                         <Button Grid.Column="3" Style="{StaticResource SubtleButton}" Height="32" Margin="6,0,0,0"
-                                ToolTip="Sonra" Click="UpdateLater_Click">
+                                ToolTip="{DynamicResource L.Main.UpdateLater}" Click="UpdateLater_Click">
                             <TextBlock Text="&#xE711;" Style="{StaticResource IconText}" FontSize="12"/>
                         </Button>
                     </Grid>
@@ -393,12 +393,12 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
-                    <TextBlock Text="Bağlantılar" FontFamily="{StaticResource DisplayFont}" FontSize="28"
+                    <TextBlock Text="{DynamicResource L.Main.Connections}" FontFamily="{StaticResource DisplayFont}" FontSize="28"
                                FontWeight="SemiBold" VerticalAlignment="Center"/>
 
                     <Grid Grid.Column="1" Width="260" Margin="0,0,8,0" VerticalAlignment="Center">
-                        <TextBox x:Name="SearchBox" Tag="Ara" Padding="10,0,34,0"
-                                 TextChanged="SearchBox_TextChanged" ToolTip="Ad veya sunucuya göre ara"/>
+                        <TextBox x:Name="SearchBox" Tag="{DynamicResource L.Main.Search}" Padding="10,0,34,0"
+                                 TextChanged="SearchBox_TextChanged" ToolTip="{DynamicResource L.Main.SearchTip}"/>
                         <TextBlock Text="&#xE721;" Style="{StaticResource IconText}" FontSize="13"
                                    Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Right"
                                    Margin="0,0,12,0" IsHitTestVisible="False"/>
@@ -408,17 +408,17 @@
                             BorderBrush="{DynamicResource ControlStrokeBrush}" Background="{DynamicResource CardBrush}">
                         <StackPanel Orientation="Horizontal">
                             <RadioButton x:Name="ListViewToggle" Style="{StaticResource ViewToggle}" Tag="&#xE8FD;"
-                                         ToolTip="Liste görünümü" Checked="ViewToggle_Checked"/>
+                                         ToolTip="{DynamicResource L.Main.ListView}" Checked="ViewToggle_Checked"/>
                             <RadioButton x:Name="TileViewToggle" Style="{StaticResource ViewToggle}" Tag="&#xE80A;"
-                                         ToolTip="Kare görünüm (son ekran görüntüleriyle)" Checked="ViewToggle_Checked"/>
+                                         ToolTip="{DynamicResource L.Main.TileView}" Checked="ViewToggle_Checked"/>
                         </StackPanel>
                     </Border>
 
                     <Button Grid.Column="3" x:Name="AddButton" Style="{StaticResource PrimaryButton}"
-                            ToolTip="Yeni RDP bağlantısı ekle" Click="AddButton_Click" VerticalAlignment="Center">
+                            ToolTip="{DynamicResource L.Main.AddTip}" Click="AddButton_Click" VerticalAlignment="Center">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE710;" Style="{StaticResource IconText}" FontSize="12"/>
-                            <TextBlock Text="Yeni bağlantı" Margin="8,0,0,0"/>
+                            <TextBlock Text="{DynamicResource L.Main.Add}" Margin="8,0,0,0"/>
                         </StackPanel>
                     </Button>
                 </Grid>
@@ -429,17 +429,17 @@
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled" Margin="0,0,-12,0" Padding="0,0,12,0">
                     <ListBox.ContextMenu>
                         <ContextMenu>
-                            <MenuItem Header="Bağlan" Click="ConnectMenu_Click">
+                            <MenuItem Header="{DynamicResource L.Main.Connect}" Click="ConnectMenu_Click">
                                 <MenuItem.Icon><TextBlock Text="&#xE768;"/></MenuItem.Icon>
                             </MenuItem>
-                            <MenuItem Header="Ayrı pencerede aç (mstsc)" Click="MstscMenu_Click">
+                            <MenuItem Header="{DynamicResource L.Main.OpenMstsc}" Click="MstscMenu_Click">
                                 <MenuItem.Icon><TextBlock Text="&#xE8A7;"/></MenuItem.Icon>
                             </MenuItem>
-                            <MenuItem Header="Düzenle" Click="EditMenu_Click">
+                            <MenuItem Header="{DynamicResource L.Common.Edit}" Click="EditMenu_Click">
                                 <MenuItem.Icon><TextBlock Text="&#xE70F;"/></MenuItem.Icon>
                             </MenuItem>
                             <Separator/>
-                            <MenuItem Header="Sil" Click="DeleteMenu_Click">
+                            <MenuItem Header="{DynamicResource L.Common.Delete}" Click="DeleteMenu_Click">
                                 <MenuItem.Icon><TextBlock Text="&#xE74D;"/></MenuItem.Icon>
                             </MenuItem>
                         </ContextMenu>
@@ -462,15 +462,15 @@
                 <StackPanel x:Name="EmptyText" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center">
                     <TextBlock Text="&#xE7F4;" Style="{StaticResource IconText}" FontSize="44"
                                Foreground="{DynamicResource DisabledBrush}" HorizontalAlignment="Center"/>
-                    <TextBlock Text="Henüz kayıtlı bağlantı yok" FontSize="18" FontWeight="SemiBold"
+                    <TextBlock Text="{DynamicResource L.Main.EmptyTitle}" FontSize="18" FontWeight="SemiBold"
                                FontFamily="{StaticResource DisplayFont}" HorizontalAlignment="Center" Margin="0,16,0,4"/>
-                    <TextBlock Text="Sağ üstteki &quot;Yeni bağlantı&quot; ile ilk RDP bağlantınızı ekleyin."
+                    <TextBlock Text="{DynamicResource L.Main.EmptyHint}"
                                Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center"/>
                 </StackPanel>
 
                 <!-- Durum satırı -->
                 <TextBlock x:Name="StatusText" Grid.Row="2" Margin="0,10,0,0" FontSize="12"
-                           Foreground="{DynamicResource MutedBrush}" Text="Hazır" TextTrimming="CharacterEllipsis"/>
+                           Foreground="{DynamicResource MutedBrush}" Text="{DynamicResource L.Main.Ready}" TextTrimming="CharacterEllipsis"/>
             </Grid>
             </Grid>
         </Border>
