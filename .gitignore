@@ -5,3 +5,5 @@ publish/
 .vs/
 build-log.txt
 *.rar
+TestResults/
+dist/
