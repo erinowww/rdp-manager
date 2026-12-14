@@ -61,8 +61,6 @@ jobs:
           foreach ($u in "demo1", "demo2") {
             net user $u $pw /add /y | Out-Null
             net localgroup "Remote Desktop Users" $u /add | Out-Null
-            # Throwaway VM: admins may use both admin-mode sessions.
-            net localgroup Administrators $u /add | Out-Null
           }
           $data = "$env:RUNNER_TEMP\rdpdata"
           New-Item -ItemType Directory -Force $data | Out-Null
@@ -102,7 +100,7 @@ jobs:
             "file '$($frames[$i].FullName -replace '\\','/')'"; "duration $dur"
           }
           $lines | Set-Content "$d\list.txt" -Encoding ascii
-          ffmpeg -hide_banner -loglevel warning -f concat -safe 0 -i "$d\list.txt" -fps_mode vfr -c:v libx264 -crf 20 -pix_fmt yuv420p "$out\recording.mp4"
+          ffmpeg -y -hide_banner -loglevel warning -f concat -safe 0 -i "$d\list.txt" -fps_mode vfr -c:v libx264 -crf 20 -pix_fmt yuv420p "$out\recording.mp4"
           Copy-Item "$d\stills\*.png", "$d\markers.txt" $out -ErrorAction SilentlyContinue
           Copy-Item "$d\*.log" $out -ErrorAction SilentlyContinue
           # Session diagnostics (why a session ended), synthetic machine only.

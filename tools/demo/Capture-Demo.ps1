@@ -176,27 +176,10 @@ try {
     Mark "connected1"
     Start-Sleep -Seconds 3
 
-    # 3. Back to the list, connect to the second server
-    Click (Find $main "HomeNav")
-    Mark "connect2"
-    Start-Sleep -Seconds 1
-    Click (FindByName (Find $main "ConnectionList") "Test VM") -Double
-    Start-Sleep -Seconds 4
-    Mark "wait2"
-    Start-Sleep -Seconds 50
-    Mark "connected2"
-    Start-Sleep -Seconds 2
+    # 3. The hosted Windows runner allows only one remote session next to its console,
+    #    so the demo shows one live session (a second one stops at "too many users").
     Still "session" $main
-
-    # 4. Slide between the open sessions
-    Mark "switch"
-    $open = (Find $main "OpenList").FindAll($TS::Descendants,
-        (New-Object System.Windows.Automation.PropertyCondition($A::ControlTypeProperty, [System.Windows.Automation.ControlType]::RadioButton)))
-    for ($k = 0; $k -lt 2; $k++) {
-        Click $open[0]; Start-Sleep -Milliseconds 1400
-        Click $open[1]; Start-Sleep -Milliseconds 1400
-    }
-    Mark "switched"
+    Start-Sleep -Seconds 2
 
     # 5. Back to the list: thumbnails
     Click (Find $main "HomeNav")
