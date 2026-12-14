@@ -138,7 +138,9 @@ function StartApp {
     $end = (Get-Date).AddSeconds(60)
     while ($script:app.MainWindowHandle -eq 0 -and (Get-Date) -lt $end) { Start-Sleep -Milliseconds 300; $script:app.Refresh() }
     Start-Sleep -Seconds 2
-    [Demo.Win]::SetWindowPos($script:app.MainWindowHandle, [IntPtr]::Zero, 12, 12, 1000, 640, 0x0040) | Out-Null
+    $sb = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+    $x = [Math]::Max(0, [int](($sb.Width - 1000) / 2)); $y = [Math]::Max(0, [int](($sb.Height - 640) / 2) - 20)
+    [Demo.Win]::SetWindowPos($script:app.MainWindowHandle, [IntPtr]::Zero, $x, $y, 1000, 640, 0x0040) | Out-Null
     [Demo.Win]::SetForegroundWindow($script:app.MainWindowHandle) | Out-Null
     Start-Sleep -Seconds 1
     $script:main = $A::FromHandle($script:app.MainWindowHandle)

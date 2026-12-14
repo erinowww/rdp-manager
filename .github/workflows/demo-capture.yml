@@ -27,7 +27,37 @@ jobs:
           "DEMO_PW=$pw" >> $env:GITHUB_ENV
           Set-ItemProperty "HKLM:\System\CurrentControlSet\Control\Terminal Server" fDenyTSConnections 0
           Enable-NetFirewallRule -DisplayGroup "Remote Desktop" -ErrorAction SilentlyContinue
-          Set-Service TermService -StartupType Automatic; Start-Service TermService
+          # Allow two remote sessions next to the runner's own console session.
+          $ts = "HKLM:\System\CurrentControlSet\Control\Terminal Server"
+          $pol = "HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services"
+          New-Item -Force $pol | Out-Null
+          Set-ItemProperty $pol MaxInstanceCount 999999 -Type DWord
+          Set-ItemProperty $pol fSingleSessionPerUser 1 -Type DWord
+          Set-ItemProperty "$ts\WinStations\RDP-Tcp" MaxInstanceCount 999999 -Type DWord
+          Get-ItemProperty "$ts\WinStations\RDP-Tcp" | Select-Object MaxInstanceCount, fInheritMaxSessionTime | Format-List
+          Set-Service TermService -StartupType Automatic
+          Restart-Service TermService -Force -ErrorAction Continue
+          Get-Service TermService
+          # A taller screen so the Settings dialog fits.
+          Add-Type -Namespace Demo -Name Disp -MemberDefinition @'
+          [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Ansi)] public struct DEVMODE {
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string dmDeviceName;
+            public short dmSpecVersion, dmDriverVersion, dmSize, dmDriverExtra; public int dmFields, dmPositionX, dmPositionY, dmDisplayOrientation, dmDisplayFixedOutput;
+            public short dmColor, dmDuplex, dmYResolution, dmTTOption, dmCollate;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string dmFormName;
+            public short dmLogPixels; public int dmBitsPerPel, dmPelsWidth, dmPelsHeight, dmDisplayFlags, dmDisplayFrequency;
+            public int dmICMMethod, dmICMIntent, dmMediaType, dmDitherType, dmReserved1, dmReserved2, dmPanningWidth, dmPanningHeight; }
+          [DllImport("user32.dll")] public static extern int EnumDisplaySettings(string d, int m, ref DEVMODE dm);
+          [DllImport("user32.dll")] public static extern int ChangeDisplaySettings(ref DEVMODE dm, int f);
+          '@
+          $dm = New-Object Demo.Disp+DEVMODE; $dm.dmSize = [Runtime.InteropServices.Marshal]::SizeOf($dm)
+          [void][Demo.Disp]::EnumDisplaySettings($null, -1, [ref]$dm)
+          foreach ($r in @(@(1440, 900), @(1280, 1024), @(1280, 960), @(1280, 800))) {
+            $dm.dmPelsWidth = $r[0]; $dm.dmPelsHeight = $r[1]; $dm.dmFields = 0x180000
+            $res = [Demo.Disp]::ChangeDisplaySettings([ref]$dm, 0)
+            "ChangeDisplaySettings $($r[0])x$($r[1]) -> $res"
+            if ($res -eq 0) { break }
+          }
           foreach ($u in "demo1", "demo2") {
             net user $u $pw /add /y | Out-Null
             net localgroup "Remote Desktop Users" $u /add | Out-Null
