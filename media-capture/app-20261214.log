@@ -1,8 +1,6 @@
-2026-12-14 20:46:58 [INFO ] Uygulama başlatıldı (sürüm 1.4.0).
-2026-12-14 20:46:59 [INFO ] 2 kayıtlı bağlantı yüklendi.
-2026-12-14 20:47:16 [INFO ] Bağlantı eklendi: Test VM (127.0.0.3:3389)
-2026-12-14 20:47:19 [INFO ] Bağlantı başlatıldı (uygulama içi): File Server (127.0.0.2:3389, kullanıcı: demo1)
-2026-12-14 20:48:18 [INFO ] Bağlantı başlatıldı (uygulama içi): Test VM (127.0.0.3:3389, kullanıcı: demo2)
-2026-12-14 20:48:50 [INFO ] Bağlantı kapandı: Test VM (kod 2)
-2026-12-14 20:49:43 [INFO ] Uygulama başlatıldı (sürüm 1.4.0).
-2026-12-14 20:49:44 [INFO ] 3 kayıtlı bağlantı yüklendi.
+2026-12-14 20:52:39 [INFO ] Uygulama başlatıldı (sürüm 1.4.0).
+2026-12-14 20:52:40 [INFO ] 2 kayıtlı bağlantı yüklendi.
+2026-12-14 20:52:58 [INFO ] Bağlantı eklendi: Test VM (127.0.0.3:3389)
+2026-12-14 20:53:02 [INFO ] Bağlantı başlatıldı (uygulama içi): File Server (127.0.0.2:3389, kullanıcı: demo1)
+2026-12-14 20:54:19 [INFO ] Uygulama başlatıldı (sürüm 1.4.0).
+2026-12-14 20:54:20 [INFO ] 3 kayıtlı bağlantı yüklendi.
