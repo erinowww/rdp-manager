@@ -264,6 +264,7 @@ public partial class MainWindow : Window
         _snapshots.TryGetValue(target.Id, out var to);
 
         _animating = true;
+        var switchTimer = System.Diagnostics.Stopwatch.StartNew();
         var dir = _open.IndexOf(target) > _open.IndexOf(current.Connection) ? 1 : -1;
         foreach (var img in new[] { SlideFrom, SlideTo })
         {
@@ -291,6 +292,7 @@ public partial class MainWindow : Window
             AnimationLayer.Visibility = Visibility.Collapsed;
             SlideFrom.Source = SlideTo.Source = null;
             _animating = false;
+            Logger.Perf($"Oturum geçişi: {switchTimer.ElapsedMilliseconds} ms ({_sessions.Count} açık oturum)");
         };
         ((TranslateTransform)SlideFrom.RenderTransform).BeginAnimation(TranslateTransform.XProperty, outAnim);
         ((TranslateTransform)SlideTo.RenderTransform).BeginAnimation(TranslateTransform.XProperty, inAnim);

@@ -9,6 +9,7 @@ param(
 $ErrorActionPreference = "Stop"
 if (-not (Test-Path $exe)) { throw "Önce build.cmd ile derleyin: $exe yok." }
 $version = (Get-Item $exe).VersionInfo.FileVersion
+if (-not $version) { throw "Exe sürüm bilgisi okunamadı: $exe" }
 if (-not (Test-Path $Folder)) { New-Item -ItemType Directory -Path $Folder | Out-Null }
 
 # Önce exe, sonra version.json: kullanıcı yarım kopyalanmış exe'yi asla görmez.

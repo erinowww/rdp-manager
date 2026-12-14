@@ -40,3 +40,17 @@ public class LoggerTests
         Assert.True(File.Exists(other));
     }
 }
+
+public class PerfLogTests
+{
+    [Fact]
+    public void Perf_log_is_off_unless_explicitly_enabled()
+    {
+        // The test process does not set RDPMANAGER_PERFLOG, so nothing may be written.
+        Assert.False(Logger.PerfEnabled);
+        var marker = Guid.NewGuid().ToString("N");
+        Logger.Perf(marker);
+        var log = Path.Combine(AppPaths.LogsDir, $"app-{DateTime.Now:yyyyMMdd}.log");
+        Assert.False(File.Exists(log) && File.ReadAllText(log).Contains(marker));
+    }
+}
