@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Documentation
+- README: English screenshots and a 20-second demo GIF, recorded with the real app and made-up test data.
+
 ## [1.4.0] - 2026-12-14
 
 First release prepared for public distribution on GitHub.

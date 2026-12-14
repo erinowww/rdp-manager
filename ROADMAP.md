@@ -13,7 +13,6 @@ These are in the app today and are not planned again: in-app sessions with sever
 | Item | Status | Notes |
 | ---- | ------ | ----- |
 | More interface languages | Planned | The mechanism is in place (`Localization/<language>.json`); translations are welcome, see CONTRIBUTING.md. |
-| English screenshots in the README | Planned | Current screenshots show the Turkish interface. |
 | Option to turn off session thumbnails | Planned | Privacy: thumbnails are stored as JPEG files and may show remote screen content. |
 | Remote display scaling follows local DPI | Planned | Today the remote scale factor is fixed at 100 %. |
 | Folders for connections | Planned | Basic folders, including drag and drop into folders, exist in a development build and will be brought into this repository after review. Sub-folders later. |

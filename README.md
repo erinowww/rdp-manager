@@ -27,17 +27,9 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/kare-gorunum.png" width="820" alt="RDP Manager tile view with session thumbnails">
+  <img src="docs/media/demo.gif" width="760" alt="20-second demo: adding a server, connecting inside the app, live thumbnails and switching the interface language">
+  <br><sub>Recorded with the real app on a disposable Windows machine, using made-up servers and local test users. The machine allowed only one remote session at a time, so switching between sessions (sidebar, full-screen bar or three-finger swipe) is not shown here.</sub>
 </p>
-
-<!--
-Media area. Add files here once they exist; nothing is linked until then, so there are no broken links.
-  GIF:   docs/media/switching.gif   10-15 s, full screen, 3 sessions, switching with the top bar and a
-         three-finger swipe, about 1280x720, under 8 MB. Use test servers only.
-  Video: a 60-90 s walkthrough (YouTube link or a GitHub-hosted .mp4).
-Then replace this comment with:
-  <p align="center"><img src="docs/media/switching.gif" width="820" alt="Sliding between full-screen sessions"></p>
--->
 
 | | |
 | --- | --- |
@@ -78,14 +70,16 @@ If you look after several Windows servers, you know the routine: one `mstsc` win
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/kare-gorunum.png" width="400" alt="Tile view"><br><sub>Tile view</sub></td>
-    <td align="center"><img src="docs/screenshots/liste-koyu.png" width="400" alt="List view, dark theme"><br><sub>List view, dark theme</sub></td>
+    <td align="center"><img src="docs/screenshots/en/tile-view.png" width="400" alt="Tile view with a live session thumbnail"><br><sub>Tile view with the last picture of each session</sub></td>
+    <td align="center"><img src="docs/screenshots/en/session.png" width="400" alt="A remote desktop session inside the app"><br><sub>A session inside the app</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/yeni-baglanti.png" width="240" alt="New connection dialog"><br><sub>New connection</sub></td>
-    <td><sub>Screenshots show the Turkish interface with made-up test servers. English screenshots will be added with the next update of this page.</sub></td>
+    <td align="center"><img src="docs/screenshots/en/list-dark.png" width="400" alt="List view, dark theme"><br><sub>List view, dark theme</sub></td>
+    <td align="center"><img src="docs/screenshots/en/new-connection.png" width="190" alt="New connection dialog"> <img src="docs/screenshots/en/settings.png" width="190" alt="Settings dialog"><br><sub>New connection and Settings</sub></td>
   </tr>
 </table>
+
+<sub>All servers, user names and dates in the screenshots are made up. The Turkish interface is shown in <a href="README.tr.md">README.tr.md</a>.</sub>
 
 ## Download and install
 

@@ -27,10 +27,9 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/kare-gorunum.png" width="820" alt="RDP Manager kare görünüm">
+  <img src="docs/media/demo.gif" width="760" alt="20 saniyelik tanıtım: sunucu ekleme, uygulama içinde bağlanma, canlı küçük resimler ve dil değiştirme">
+  <br><sub>Gerçek uygulama, tek kullanımlık bir Windows makinesinde, uydurma sunucular ve yerel test kullanıcılarıyla kaydedildi (arayüz İngilizce, sonda Türkçeye geçiyor). O makine aynı anda yalnızca bir uzak oturuma izin verdiği için oturumlar arası geçiş (kenar çubuğu, tam ekran çubuğu veya üç parmakla kaydırma) burada görünmüyor.</sub>
 </p>
-
-<!-- Tanıtım GIF'i ve video alanı: dosyalar hazır olunca eklenecek (bkz. README.md içindeki açıklama). -->
 
 | | |
 | --- | --- |
@@ -76,7 +75,7 @@ Birden fazla Windows sunucusu yönetiyorsanız her sunucu için ayrı bir `mstsc
   </tr>
   <tr>
     <td align="center"><img src="docs/screenshots/yeni-baglanti.png" width="240" alt="Yeni bağlantı penceresi"><br><sub>Yeni bağlantı</sub></td>
-    <td><sub>Görüntülerde örnek test sunucuları kullanılmıştır, gerçek veri yoktur.</sub></td>
+    <td><sub>Görüntülerde örnek test sunucuları kullanılmıştır, gerçek veri yoktur. İngilizce arayüz görüntüleri <a href="README.md#screenshots">README.md</a> içinde.</sub></td>
   </tr>
 </table>
 
