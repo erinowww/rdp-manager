@@ -33,7 +33,7 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="{DynamicResource L.Settings.Theme}"/>
-                        <TextBlock Text="{DynamicResource L.Settings.ThemeHint}" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
+                        <TextBlock Text="{DynamicResource L.Settings.ThemeHint}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
                     </StackPanel>
                     <ComboBox x:Name="ThemeBox" Grid.Column="1" SelectionChanged="ThemeBox_SelectionChanged">
                         <ComboBoxItem Content="{DynamicResource L.Settings.ThemeSystem}"/>
@@ -45,9 +45,17 @@
             <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="1"
                     CornerRadius="6" Padding="16,12" Margin="0,0,0,4">
                 <StackPanel>
+                    <CheckBox x:Name="SwipeCheck" Content="{DynamicResource L.Settings.Swipe}"/>
+                    <TextBlock Text="{DynamicResource L.Settings.SwipeHint}" FontSize="12"
+                               Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="30,2,0,0"/>
+                </StackPanel>
+            </Border>
+            <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="1"
+                    CornerRadius="6" Padding="16,12" Margin="0,0,0,4">
+                <StackPanel>
                     <CheckBox x:Name="FullScreenCheck" Content="{DynamicResource L.Settings.FullScreen}"/>
                     <TextBlock Text="{DynamicResource L.Settings.FullScreenHint}" FontSize="12"
-                               Foreground="{DynamicResource MutedBrush}" Margin="30,2,0,0"/>
+                               Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="30,2,0,0"/>
                 </StackPanel>
             </Border>
             <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="1"
@@ -55,7 +63,7 @@
                 <StackPanel>
                     <CheckBox x:Name="ConfirmCloseCheck" Content="{DynamicResource L.Settings.ConfirmClose}"/>
                     <TextBlock Text="{DynamicResource L.Settings.ConfirmCloseHint}" FontSize="12"
-                               Foreground="{DynamicResource MutedBrush}" Margin="30,2,0,0"/>
+                               Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="30,2,0,0"/>
                 </StackPanel>
             </Border>
             <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="1"

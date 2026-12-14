@@ -26,6 +26,7 @@ public partial class SettingsWindow : Window
         foreach (var code in Loc.Supported)
             LanguageBox.Items.Add(new ComboBoxItem { Content = Loc.NativeNames.GetValueOrDefault(code, code) });
         LanguageBox.SelectedIndex = Math.Max(0, Array.IndexOf(LanguageCodes, s.Language ?? ""));
+        SwipeCheck.IsChecked = s.TouchpadSwipe;
         FullScreenCheck.IsChecked = s.FullScreenByDefault;
         ConfirmCloseCheck.IsChecked = s.ConfirmCloseWithOpenSessions;
         SplashCheck.IsChecked = s.ShowSplash;
@@ -67,6 +68,7 @@ public partial class SettingsWindow : Window
         var s = AppSettings.Current;
         s.Theme = (ThemeMode)ThemeBox.SelectedIndex;
         s.Language = SelectedLanguageSetting;
+        s.TouchpadSwipe = SwipeCheck.IsChecked == true;
         s.FullScreenByDefault = FullScreenCheck.IsChecked == true;
         s.ConfirmCloseWithOpenSessions = ConfirmCloseCheck.IsChecked == true;
         s.ShowSplash = SplashCheck.IsChecked == true;

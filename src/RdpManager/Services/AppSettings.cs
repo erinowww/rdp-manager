@@ -13,7 +13,8 @@ public class AppSettings
     public bool TileView { get; set; } = true; // varsayılan: kare görünüm
     public string UpdateFolder { get; set; } = "";
     public bool RedirectPrinters { get; set; } = true;
-    public string Language { get; set; } = ""; // "" = Windows diline göre (Türkçe ise tr, değilse en)
+    public string Language { get; set; } = "";
+    public bool TouchpadSwipe { get; set; } = true; // üç parmakla oturumlar arası geçiş // "" = Windows diline göre (Türkçe ise tr, değilse en)
 
     // Bilinmeyen ayarlar korunur: daha yeni bir sürümün ayarları bu sürümde kaydedince silinmez.
     [System.Text.Json.Serialization.JsonExtensionData]

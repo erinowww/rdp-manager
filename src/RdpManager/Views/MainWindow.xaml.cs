@@ -40,6 +40,36 @@ public partial class MainWindow : Window
         Closed += (_, _) => Loc.LanguageChanged -= OnLanguageChanged;
     }
 
+    // Dokunmatik yüzeyde üç parmakla yatay kaydırma: Mac'teki masaüstü geçişi gibi sonraki/önceki oturum.
+    private TouchpadInput? _touchpad;
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+        _touchpad = TouchpadInput.TryRegister(hwnd);
+        if (_touchpad is null) return;
+        _touchpad.Swiped += SwipeSessions;
+        System.Windows.Interop.HwndSource.FromHwnd(hwnd)?.AddHook(WndProc);
+    }
+
+    private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        // handled false kalır: WM_INPUT'u Windows da işlemeli.
+        if (msg == TouchpadInput.WM_INPUT) _touchpad?.Handle(lParam);
+        return IntPtr.Zero;
+    }
+
+    // +1: sonraki oturum (parmaklar sola), -1: önceki oturum (parmaklar sağa). Uçta durur, başa sarmaz.
+    private void SwipeSessions(int direction)
+    {
+        if (!AppSettings.Current.TouchpadSwipe || _animating || CurrentSession is not { } current) return;
+        var index = _open.IndexOf(current.Connection) + direction;
+        if (index < 0 || index >= _open.Count) return;
+        Logger.Perf($"Üç parmak kaydırma: {(direction > 0 ? "sonraki" : "önceki")} oturum");
+        SwitchTo(_open[index]);
+    }
+
     // XAML metinleri DynamicResource ile kendiliğinden değişir; koddan yazılanlar burada yenilenir.
     private void OnLanguageChanged()
     {
@@ -210,6 +240,12 @@ public partial class MainWindow : Window
     private void ShowSession(RdpConnection c)
     {
         if (!_sessions.TryGetValue(c.Id, out var session)) return;
+        // Animasyonsuz geçişte (ör. yeni bağlantı açılınca) giden oturumun son karesini sakla; yoksa ona geri
+        // kaydırırken gösterilecek görüntü olmaz ve kayma boş (siyah) bir alanla yapılır.
+        if (!_animating && _shownId is { } previous && previous != c.Id
+            && SessionPanel.Visibility == Visibility.Visible && CurrentSession is { } outgoing
+            && outgoing.Host.Visibility == Visibility.Visible && CaptureScreen(SessionArea) is { } last)
+            _snapshots[previous] = last;
         _shownId = c.Id;
         HomeNav.IsChecked = false;
         foreach (var s in _sessions.Values)
@@ -272,7 +308,15 @@ public partial class MainWindow : Window
             return;
         }
         _snapshots[current.Connection.Id] = from; // yalnızca bellekte, geçiş animasyonu için
-        _snapshots.TryGetValue(target.Id, out var to);
+        // Hedefin görüntüsü yoksa kare görünüm önizlemesi kullanılır; o da yoksa boş alan kaydırmak yerine
+        // animasyonsuz geçilir (siyah kare görünmesin).
+        var to = _snapshots.TryGetValue(target.Id, out var snap) ? snap : target.Thumbnail;
+        if (to is null)
+        {
+            ShowSession(target);
+            RepaintNow(target);
+            return;
+        }
 
         _animating = true;
         var switchTimer = System.Diagnostics.Stopwatch.StartNew();
@@ -298,6 +342,7 @@ public partial class MainWindow : Window
         inAnim.Completed += async (_, _) =>
         {
             ShowSession(target);
+            RepaintNow(target);
             // RDP penceresi ekrana gelip çizilene kadar son kareyi altta tut; aksi halde arada boş (siyah) bir kare görünüyor.
             await Task.Delay(250);
             AnimationLayer.Visibility = Visibility.Collapsed;
@@ -308,6 +353,17 @@ public partial class MainWindow : Window
         ((TranslateTransform)SlideFrom.RenderTransform).BeginAnimation(TranslateTransform.XProperty, outAnim);
         ((TranslateTransform)SlideTo.RenderTransform).BeginAnimation(TranslateTransform.XProperty, inAnim);
     }
+
+    // Gizliden görünür olan RDP penceresine hemen çizdir: bileşen kendi önbelleğinden çizer, bekleme süresi kısalır.
+    private void RepaintNow(RdpConnection c)
+    {
+        if (!_sessions.TryGetValue(c.Id, out var session) || session.Host.Handle == IntPtr.Zero) return;
+        const uint RDW_INVALIDATE = 0x1, RDW_UPDATENOW = 0x100, RDW_ALLCHILDREN = 0x80;
+        RedrawWindow(session.Host.Handle, IntPtr.Zero, IntPtr.Zero, RDW_INVALIDATE | RDW_UPDATENOW | RDW_ALLCHILDREN);
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool RedrawWindow(IntPtr hwnd, IntPtr rect, IntPtr region, uint flags);
 
     // Yalnızca bu uygulamanın penceresindeki oturum alanının görüntüsünü alır.
     private static BitmapSource? CaptureScreen(FrameworkElement area, bool half = true)
