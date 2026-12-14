@@ -23,12 +23,14 @@ public static class ProfileStore
         : c.SavePassword ? CredentialService.Read(c.Host)
         : null;
 
-    private static List<CredentialProfile> Load()
+    private static List<CredentialProfile> Load() => Load(FilePath);
+
+    internal static List<CredentialProfile> Load(string path)
     {
         try
         {
-            if (File.Exists(FilePath))
-                return JsonSerializer.Deserialize<List<CredentialProfile>>(File.ReadAllText(FilePath), JsonOptions) ?? new();
+            if (File.Exists(path))
+                return JsonSerializer.Deserialize<List<CredentialProfile>>(File.ReadAllText(path), JsonOptions) ?? new();
         }
         catch (Exception ex)
         {
@@ -40,6 +42,9 @@ public static class ProfileStore
     public static void Save()
     {
         AppPaths.Ensure();
-        AtomicFile.WriteAllText(FilePath, JsonSerializer.Serialize(All, JsonOptions));
+        Save(All, FilePath);
     }
+
+    internal static void Save(IEnumerable<CredentialProfile> profiles, string path) =>
+        AtomicFile.WriteAllText(path, JsonSerializer.Serialize(profiles, JsonOptions));
 }

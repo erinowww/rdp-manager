@@ -87,5 +87,10 @@ public class RdpConnection : INotifyPropertyChanged
         }
     }
 
+    // Bu sürümün tanımadığı alanlar (ör. daha yeni bir sürümün eklediği klasör bilgisi) okunur ve
+    // kaydederken aynen geri yazılır; eski sürümle açıp kaydetmek veri kaybettirmez.
+    [JsonExtensionData]
+    public Dictionary<string, System.Text.Json.JsonElement>? ExtensionData { get; set; }
+
     public event PropertyChangedEventHandler? PropertyChanged;
 }

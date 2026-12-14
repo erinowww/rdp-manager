@@ -14,6 +14,10 @@ public class AppSettings
     public string UpdateFolder { get; set; } = "";
     public bool RedirectPrinters { get; set; } = true;
 
+    // Bilinmeyen ayarlar korunur: daha yeni bir sürümün ayarları bu sürümde kaydedince silinmez.
+    [System.Text.Json.Serialization.JsonExtensionData]
+    public Dictionary<string, JsonElement>? ExtensionData { get; set; }
+
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
     private static string FilePath => Path.Combine(AppPaths.Root, "settings.json");
 

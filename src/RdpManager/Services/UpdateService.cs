@@ -67,6 +67,13 @@ public static class UpdateService
         expected is null || string.Equals(ComputeSha256(file), expected, StringComparison.OrdinalIgnoreCase);
 
     // Çalışan exe silinemez ama yeniden adlandırılabilir: eskisini .old yap, yenisini yerine koy, yenisini başlat.
+    // Güncelleme öncesi veri yedeği. Yedek alınamazsa güncelleme durmaz, yalnızca log'a yazılır.
+    internal static string? BackupBeforeUpdate(Version target)
+    {
+        try { return DataBackup.Create($"before-{target.ToString(3)}"); }
+        catch (Exception ex) { Logger.Warn($"Güncelleme öncesi yedek alınamadı: {ex.Message}"); return null; }
+    }
+
     public static async Task ApplyAsync(UpdateInfo info)
     {
         var current = CurrentExe;
@@ -81,6 +88,8 @@ public static class UpdateService
             throw new InvalidOperationException(
                 "Güncelleme dosyası doğrulanamadı (SHA-256 eşleşmiyor). Yayınlayan kişiye haber verin.");
         }
+        // Yeni sürüm açılmadan önce kayıtların bir kopyası alınır; sorun olursa geri dönülebilir.
+        BackupBeforeUpdate(info.Version);
         if (File.Exists(old)) File.Delete(old);
         File.Move(current, old);
         try
