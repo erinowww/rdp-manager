@@ -61,6 +61,8 @@ jobs:
           foreach ($u in "demo1", "demo2") {
             net user $u $pw /add /y | Out-Null
             net localgroup "Remote Desktop Users" $u /add | Out-Null
+            # Throwaway VM: admins may use both admin-mode sessions.
+            net localgroup Administrators $u /add | Out-Null
           }
           $data = "$env:RUNNER_TEMP\rdpdata"
           New-Item -ItemType Directory -Force $data | Out-Null
