@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <AssemblyName>RDPManager</AssemblyName>
+    <RootNamespace>RdpManager</RootNamespace>
+    <Version>1.3.2</Version>
+    <Product>RDP Manager</Product>
+    <AssemblyTitle>RDP Manager</AssemblyTitle>
+    <Description>Uzak Masaüstü bağlantılarını kaydedip açan yönetici</Description>
+    <Copyright>erinowww</Copyright>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+  <!-- Dağıtım: tek exe, kurulum ve .NET gerektirmez; kopyala-çalıştır.
+       WPF'in yerel dosyaları da exe'nin içindedir (ilk açılışta kullanıcının geçici klasörüne açılır). -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <!-- Sıkıştırma kapalı: exe büyük (~140 MB) ama açıkken ~90 MB daha az bellek kullanır. -->
+    <EnableCompressionInSingleFile>false</EnableCompressionInSingleFile>
+    <DebugType>none</DebugType>
+    <SatelliteResourceLanguages>tr;en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- WinForms yalnızca RDP bileşenini barındırmak için; WPF adlarıyla çakışmasın -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\logo.png" />
+    <Resource Include="Assets\app.ico" />
+  </ItemGroup>
+
+</Project>

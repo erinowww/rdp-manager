@@ -1,0 +1,170 @@
+using System.Windows.Forms.Integration;
+using RdpManager.Models;
+
+namespace RdpManager.Services;
+
+// Uygulama içinde açılan tek bir Uzak Masaüstü oturumu.
+public sealed class RdpSession : IDisposable
+{
+    // 1: bu bilgisayardan kesildi, 2: uzak tarafta oturum kapatıldı, 3: sunucu kesti — hata sayılmaz.
+    private static readonly HashSet<int> NormalReasons = new() { 0, 1, 2, 3, 263, 2308 };
+
+    public RdpConnection Connection { get; }
+    public WindowsFormsHost Host { get; }
+    private readonly RdpClientControl _client = new() { Dock = System.Windows.Forms.DockStyle.Fill };
+    private bool _closing;
+
+    // Hata yoksa null; varsa okunabilir açıklama.
+    public event Action<RdpSession, string?>? Ended;
+
+    // Oturum açıldı; çözünürlük ancak bundan sonra değiştirilebilir.
+    public event Action<RdpSession>? LoggedIn;
+
+    public RdpSession(RdpConnection connection)
+    {
+        Connection = connection;
+        Host = new WindowsFormsHost { Child = _client };
+        _client.Disconnected += OnDisconnected;
+        _client.LoginComplete += () => LoggedIn?.Invoke(this);
+    }
+
+    public void Connect(int widthPx, int heightPx, string? password)
+    {
+        var c = Connection;
+        dynamic ocx = _client.Ocx;
+
+        ocx.Server = c.Host;
+        var user = ProfileStore.UsernameFor(c);
+        var slash = user.IndexOf('\\');
+        if (slash > 0)
+        {
+            ocx.Domain = user[..slash];
+            user = user[(slash + 1)..];
+        }
+        ocx.UserName = user;
+        ocx.DesktopWidth = Math.Clamp(widthPx, 640, 8192);
+        ocx.DesktopHeight = Math.Clamp(heightPx, 480, 8192);
+        (_appliedWidth, _appliedHeight) = (widthPx, heightPx);
+        ocx.ColorDepth = 32;
+        ocx.ConnectingText = "Bağlanıyor...";
+        ocx.FullScreenTitle = c.Name;
+
+        dynamic adv = ocx.AdvancedSettings9;
+        adv.RDPPort = c.Port;
+        Try("EnableCredSspSupport", () => adv.EnableCredSspSupport = true);
+        // Pano: metin, resim ve dosya kopyala-yapıştır iki yönde de çalışır.
+        Try("RedirectClipboard", () => adv.RedirectClipboard = true);
+        // Yazıcılar: bu bilgisayarın yazıcıları uzak oturumda görünür (Easy Print sürücüsüyle).
+        if (AppSettings.Current.RedirectPrinters)
+            Try("RedirectPrinters", () => adv.RedirectPrinters = true);
+        // Tam ekranda Win, Alt+Tab, Win+Shift+S (ekran alıntısı) gibi kısayollar uzak bilgisayarda çalışsın;
+        // pencere modunda bu bilgisayarda kalsın. (1: hep uzak, 2: yalnızca tam ekranda — bizim tam ekranımız
+        // bileşenin kendi tam ekranı olmadığı için 2 hiç devreye girmez.)
+        var hookMode = c.FullScreen ? 1 : 2;
+        try { ocx.SecuredSettings3.KeyboardHookMode = hookMode; }
+        catch { Try("KeyboardHookMode", () => ocx.SecuredSettings2.KeyboardHookMode = hookMode); }
+        // Pencere boyutu çözünürlükten farklıysa ölçekle; normalde çözünürlük pencereye uydurulur (Resize).
+        Try("SmartSizing", () => adv.SmartSizing = true);
+        Try("EnableAutoReconnect", () => adv.EnableAutoReconnect = true);
+        Try("MaxReconnectAttempts", () => adv.MaxReconnectAttempts = 20);
+        // Düşük tüketim, yüksek görüntü kalitesi:
+        // - ekran görüntüleri diske önbelleklenir (bileşendeki adı gerçekten "Peristence" yazılır), veri sıkıştırılır;
+        // - duvar kağıdı, pencere sürükleme içeriği ve menü animasyonları gönderilmez (ağ ve işlemci tasarrufu);
+        // - yazı yumuşatma (ClearType) ve masaüstü kompozisyonu açık kalır, yani görüntü keskin ve modern görünür.
+        Try("BitmapPeristence", () => adv.BitmapPeristence = 1);
+        Try("Compress", () => adv.Compress = 1);
+        const int disableWallpaper = 0x1, disableFullWindowDrag = 0x2, disableMenuAnimations = 0x4,
+            enableFontSmoothing = 0x80, enableDesktopComposition = 0x100;
+        Try("PerformanceFlags", () => adv.PerformanceFlags = disableWallpaper | disableFullWindowDrag
+            | disableMenuAnimations | enableFontSmoothing | enableDesktopComposition);
+        // 0: sertifika uyarısı gösterme, 2: güvenilmeyen sertifikada sor (mstsc varsayılanı)
+        Try("AuthenticationLevel", () => adv.AuthenticationLevel = c.IgnoreCertificateWarning ? 0 : 2);
+
+        if (!string.IsNullOrEmpty(password))
+            _client.SetPassword(password);
+
+        ocx.Connect();
+        Logger.Info($"Bağlantı başlatıldı (uygulama içi): {c.Name} ({c.Host}:{c.Port}, kullanıcı: {c.Username})");
+    }
+
+    // Pencere boyutu değişince uzak masaüstünün çözünürlüğünü de uydur.
+    public void Resize(int widthPx, int heightPx)
+    {
+        // Aynı boyuta tekrar çözünürlük göndermek uzak ekranı baştan çizdirir (siyah yanıp sönme); atla.
+        if (widthPx == _appliedWidth && heightPx == _appliedHeight) return;
+        try
+        {
+            if ((int)_client.Ocx.Connected != 1) return; // bağlanmadan önce çözünürlük değiştirilemez
+        }
+        catch
+        {
+            return;
+        }
+        try
+        {
+            _client.Ocx.UpdateSessionDisplaySettings(
+                (uint)Math.Clamp(widthPx, 640, 8192), (uint)Math.Clamp(heightPx, 480, 8192),
+                (uint)widthPx, (uint)heightPx, 0u, 100u, 100u);
+            _appliedWidth = widthPx;
+            _appliedHeight = heightPx;
+        }
+        catch (Exception ex)
+        {
+            Logger.Warn($"RDP ayarı uygulanamadı (UpdateSessionDisplaySettings): {ex.Message}");
+        }
+    }
+
+    private int _appliedWidth, _appliedHeight;
+
+    // Sadece bağlantıyı keser; sunucudaki oturum kapanmaz (logoff değil).
+    public void Disconnect()
+    {
+        _closing = true;
+        try
+        {
+            if ((int)_client.Ocx.Connected != 0)
+            {
+                _client.Ocx.Disconnect();
+                return; // OnDisconnected gelince kapanır
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.Warn($"Bağlantı kesilirken: {ex.Message}");
+        }
+        Ended?.Invoke(this, null);
+    }
+
+    private void OnDisconnected(int reason)
+    {
+        string? error = null;
+        if (!_closing && !NormalReasons.Contains(reason))
+        {
+            try
+            {
+                error = (string)_client.Ocx.GetErrorDescription((uint)reason, (uint)_client.Ocx.ExtendedDisconnectReason);
+            }
+            catch
+            {
+                // açıklama alınamazsa kodu göster
+            }
+            if (string.IsNullOrWhiteSpace(error)) error = $"Bağlantı kesildi (kod {reason}).";
+            Logger.Warn($"{Connection.Name}: {error} (kod {reason})");
+        }
+        Logger.Info($"Bağlantı kapandı: {Connection.Name} (kod {reason})");
+        Ended?.Invoke(this, error);
+    }
+
+    private static void Try(string name, Action set)
+    {
+        try { set(); }
+        catch (Exception ex) { Logger.Warn($"RDP ayarı uygulanamadı ({name}): {ex.Message}"); }
+    }
+
+    public void Dispose()
+    {
+        Host.Child = null;
+        _client.Dispose();
+        Host.Dispose();
+    }
+}
