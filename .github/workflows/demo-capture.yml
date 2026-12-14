@@ -6,7 +6,7 @@ on:
     branches: [demo-media]
 
 permissions:
-  contents: read
+  contents: write # only to commit the recorded media back to this temporary branch
 
 jobs:
   capture:
@@ -53,9 +53,26 @@ jobs:
       - name: Capture
         shell: pwsh
         run: ./tools/demo/Capture-Demo.ps1 -Exe "$PWD\publish\RDPManager.exe" -Out "$env:RUNNER_TEMP\demo" -Password $env:DEMO_PW
-      - uses: actions/upload-artifact@v7
+      - name: Encode recording and commit media to this branch
         if: always()
-        with:
-          name: demo-media
-          path: ${{ runner.temp }}/demo
-          retention-days: 3
+        shell: pwsh
+        run: |
+          choco install ffmpeg -y --no-progress | Out-Null
+          $d = "$env:RUNNER_TEMP\demo"
+          $out = "media-capture"
+          New-Item -ItemType Directory -Force $out | Out-Null
+          # Frames are named by milliseconds since start; keep real timing with the concat demuxer.
+          $frames = Get-ChildItem "$d\frames\*.jpg" | Sort-Object Name
+          $lines = for ($i = 0; $i -lt $frames.Count; $i++) {
+            $dur = if ($i + 1 -lt $frames.Count) { ([int]$frames[$i+1].BaseName - [int]$frames[$i].BaseName) / 1000 } else { 0.1 }
+            "file '$($frames[$i].FullName -replace '\\','/')'"; "duration $dur"
+          }
+          $lines | Set-Content "$d\list.txt" -Encoding ascii
+          ffmpeg -hide_banner -loglevel error -f concat -safe 0 -i "$d\list.txt" -vsync vfr -c:v libx264 -crf 20 -pix_fmt yuv420p "$out\recording.mp4"
+          Copy-Item "$d\stills\*.png", "$d\markers.txt" $out -ErrorAction SilentlyContinue
+          Copy-Item "$d\*.log" $out -ErrorAction SilentlyContinue
+          git config user.name erinowww
+          git config user.email erinowww@users.noreply.github.com
+          git add $out
+          git commit -m "Recorded media (temporary)"
+          git push origin HEAD:demo-media

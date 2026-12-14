@@ -63,12 +63,30 @@ function FindByName($root, $name, $timeout = 20) {
 function Window($title, $timeout = 20) {
     $end = (Get-Date).AddSeconds($timeout)
     while ((Get-Date) -lt $end) {
-        foreach ($w in $A::RootElement.FindAll($TS::Children, [System.Windows.Automation.Condition]::TrueCondition)) {
-            if ($w.Current.ProcessId -eq $script:app.Id -and $w.Current.Name -eq $title) { return $w }
-        }
+        foreach ($w in (AppWindows)) { if ($w.Current.Name -eq $title) { return $w } }
         Start-Sleep -Milliseconds 200
     }
     throw "Window '$title' not found"
+}
+# Top-level windows of the app, including dialogs that UI Automation lists under their owner window.
+function AppWindows {
+    $all = @()
+    foreach ($w in $A::RootElement.FindAll($TS::Children, [System.Windows.Automation.Condition]::TrueCondition)) {
+        if ($w.Current.ProcessId -ne $script:app.Id) { continue }
+        $all += $w
+        $wc = New-Object System.Windows.Automation.PropertyCondition($A::ControlTypeProperty, [System.Windows.Automation.ControlType]::Window)
+        foreach ($c in $w.FindAll($TS::Children, $wc)) { $all += $c }
+    }
+    $all
+}
+function FindInApp($name, $timeout = 10) {
+    $cond = New-Object System.Windows.Automation.PropertyCondition($A::NameProperty, $name)
+    $end = (Get-Date).AddSeconds($timeout)
+    while ((Get-Date) -lt $end) {
+        foreach ($w in (AppWindows)) { $e = $w.FindFirst($TS::Descendants, $cond); if ($e) { return $e } }
+        Start-Sleep -Milliseconds 200
+    }
+    throw "Element named '$name' not found in app windows"
 }
 function Glide($x, $y, $steps = 18) {
     $p = [System.Windows.Forms.Cursor]::Position
@@ -177,19 +195,15 @@ try {
     Mark "settings"
     Click (Find $main "LogoButton")
     Start-Sleep -Milliseconds 600
-    $menuItem = $null
-    foreach ($w in $A::RootElement.FindAll($TS::Children, [System.Windows.Automation.Condition]::TrueCondition)) {
-        if ($w.Current.ProcessId -eq $app.Id) { try { $menuItem = FindByName $w "Settings" 1; break } catch { } }
-    }
-    Click $menuItem
+    Click (FindInApp "Settings")
     $set = Window "Settings"
     Still "settings" $set
     $lang = Find $set "LanguageBox"
     Click $lang; Start-Sleep -Milliseconds 500
-    Click (FindByName $A::RootElement "Türkçe" 5); Start-Sleep -Seconds 2
+    Click (FindInApp "Türkçe" 5); Start-Sleep -Seconds 2
     Mark "turkish"
     Click (Find $set "LanguageBox"); Start-Sleep -Milliseconds 500
-    Click (FindByName $A::RootElement "English" 5); Start-Sleep -Seconds 1
+    Click (FindInApp "English" 5); Start-Sleep -Seconds 1
     Click (FindByName $set "Cancel")
     Mark "end"
     Start-Sleep -Seconds 1
