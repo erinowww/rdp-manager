@@ -66,7 +66,7 @@ public partial class MainWindow : Window
         if (!AppSettings.Current.TouchpadSwipe || _animating || CurrentSession is not { } current) return;
         var index = _open.IndexOf(current.Connection) + direction;
         if (index < 0 || index >= _open.Count) return;
-        Logger.Perf($"Üç parmak kaydırma: {(direction > 0 ? "sonraki" : "önceki")} oturum");
+        Logger.Perf($"swipe direction={(direction > 0 ? "next" : "previous")} sessions={_sessions.Count}");
         SwitchTo(_open[index]);
     }
 
@@ -163,6 +163,7 @@ public partial class MainWindow : Window
         _open.Add(c);
         c.IsConnected = true;
         SessionArea.Children.Insert(0, session.Host);
+        Logger.Perf($"event=connect sessions={_sessions.Count}");
         ShowSession(c);
         if (c.FullScreen) EnterFullScreen();
 
@@ -224,6 +225,7 @@ public partial class MainWindow : Window
         c.IsConnected = false;
         c.IsShown = false;
         session.Dispose();
+        Logger.Perf($"event=close sessions={_sessions.Count}");
         StatusText.Text = Loc.T("Main.SessionClosed", c.Name);
         if (!wasShown) return;
 
@@ -348,7 +350,7 @@ public partial class MainWindow : Window
             AnimationLayer.Visibility = Visibility.Collapsed;
             SlideFrom.Source = SlideTo.Source = null;
             _animating = false;
-            Logger.Perf($"Oturum geçişi: {switchTimer.ElapsedMilliseconds} ms ({_sessions.Count} açık oturum)");
+            Logger.Perf($"switch_ms={switchTimer.ElapsedMilliseconds} sessions={_sessions.Count}");
         };
         ((TranslateTransform)SlideFrom.RenderTransform).BeginAnimation(TranslateTransform.XProperty, outAnim);
         ((TranslateTransform)SlideTo.RenderTransform).BeginAnimation(TranslateTransform.XProperty, inAnim);
