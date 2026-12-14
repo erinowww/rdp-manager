@@ -55,6 +55,26 @@ Birden fazla Windows sunucusu yönetiyorsanız her sunucu için ayrı bir `mstsc
 - **Varsayılan olarak güvenli:** Şifreler yalnızca **Windows Kimlik Yöneticisi**'nde, sunucu sertifikası denetimi açık, telemetri yok. Bkz. [Güvenlik](#güvenlik).
 - **Onaylı güncelleme:** Yeni exe bir ağ klasörüne yayınlanır; kullanıcılar "Güncelle" bildirimini görür, exe SHA-256 doğrulamasından sonra kendi yerinde değişir.
 
+## 1.4.0'da neler değişti?
+
+1.4.0 ilk herkese açık sürümdür. Uygulamanın özellikleri, tasarımı ve davranışı 1.3.2 ile aynıdır; bu sürüm güvenlik denetimleri ekler, birkaç uç durum hatasını giderir ve projeyi açık geliştirmek için gerekenleri getirir.
+
+| Konu | 1.3.2 (önce) | 1.4.0 (şimdi) |
+| --- | --- | --- |
+| Güncelleme bütünlüğü | Güncelleme klasöründeki exe denetlenmeden kuruluyordu | `release.ps1` exe'nin SHA-256 özetini `version.json`'a yazar; uygulama eşleşmeyen güncellemeyi reddeder (eski `version.json` dosyaları çalışmaya devam eder) |
+| Ayarların ve profillerin kaydı | `settings.json` ve `profiles.json` yerinde üzerine yazılıyordu; kayıt sırasında çökme dosyayı bozabilirdi | `connections.json` gibi atomik yazılıyor |
+| Bozuk `connections.json` | Dosya bozuk ve yedeği alınamıyorsa uygulama açılmayabiliyordu | Uygulama açılır, sorunu günlüğe yazar, bozuk dosyaya dokunmaz |
+| Kapanan oturumlar | Olay bağlantıları RDP bileşenine bağlı kalıyordu | Oturum kapanınca ayrılıyor |
+| "Ayrı pencerede aç" | Her açılışta bir süreç tutamacı kalıyordu | Tutamaç hemen bırakılıyor; mstsc açık kalır |
+| Oluşturulan `.rdp` dosyaları | Elle düzenlenmiş sunucu/kullanıcı adındaki satır sonu ek ayar ekleyebilirdi | Kontrol karakterleri temizleniyor |
+| `release.ps1` ile yayın | Exe sürümü okunamasa da yayınlıyordu | Hata verip duruyor |
+| Performans ölçümü | Yerleşik yol yoktu | İsteğe bağlı geçiş süresi günlüğü (`RDPMANAGER_PERFLOG=1`) ve `tools/Measure-RdpManager.ps1` |
+| Otomatik testler | Yoktu | 60 birim testi (kayıtlar, JSON bütünlüğü, `.rdp` üretimi, güncelleme mantığı, günlükler) |
+| Derleme ve sürüm | `build.cmd` ile elle | GitHub Actions her değişikliği derleyip test eder; sürümlere exe ve `SHA256SUMS.txt` otomatik eklenir |
+| Dokümantasyon | Türkçe README | İngilizce ve Türkçe README, güvenlik politikası, katkı rehberi, yol haritası, sürüm geçmişi, performans/test/uyumluluk dokümanları, issue ve PR şablonları |
+
+Değişmeyenler: arayüz, kayma animasyonu, tam ekran çubuğu, `%APPDATA%\RdpManager` içindeki verileriniz ve ağ klasöründen güncelleme akışı. Tam liste: [CHANGELOG.md](CHANGELOG.md).
+
 ## Ekran görüntüleri
 
 | Kare görünüm | Liste görünümü (koyu tema) | Yeni bağlantı |

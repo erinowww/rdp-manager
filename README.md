@@ -67,6 +67,26 @@ If you look after several Windows servers, you know the routine: one `mstsc` win
 - **Secure by default:** passwords only in **Windows Credential Manager**, server certificate checks on, no telemetry. See [Security](#security).
 - **Controlled updates** for teams: publish a new exe to a network folder; users get an "Update" banner and the exe replaces itself after a SHA-256 check.
 
+## What's new in 1.4.0
+
+1.4.0 is the first public release. The app's features, design and behaviour are the same as in 1.3.2; this release adds safety checks, fixes a few edge-case bugs and adds everything needed to develop the project in the open.
+
+| Area | 1.3.2 (before) | 1.4.0 (now) |
+| --- | --- | --- |
+| Update integrity | The exe in the update folder was installed without checking it | `release.ps1` stores the exe's SHA-256 in `version.json`; the app refuses an update that doesn't match (older `version.json` files still work) |
+| Saving settings and profiles | `settings.json` and `profiles.json` were overwritten in place; a crash while saving could leave a broken file | Written atomically, like `connections.json` |
+| Corrupt `connections.json` | The app could fail to start if the file was corrupt and its backup couldn't be written | The app starts, logs the problem and leaves the corrupt file untouched |
+| Closed sessions | Event handlers stayed attached to the RDP control | Detached when the session is disposed |
+| "Open in separate window" | Kept a process handle per launch | Handle released immediately; mstsc keeps running |
+| Generated `.rdp` files | A line break in a hand-edited host or user name could add extra settings | Control characters are removed |
+| Publishing with `release.ps1` | Published even if the exe version couldn't be read | Stops with an error |
+| Measuring performance | No built-in way | Opt-in switch timing log (`RDPMANAGER_PERFLOG=1`) and `tools/Measure-RdpManager.ps1` |
+| Automated tests | None | 60 unit tests (storage, JSON integrity, `.rdp` generation, update logic, logging) |
+| Builds and releases | Built by hand with `build.cmd` | GitHub Actions builds and tests every change; releases get the exe and `SHA256SUMS.txt` attached automatically |
+| Documentation | Turkish README | English README, Turkish README, security policy, contribution guide, roadmap, changelog, performance/testing/compatibility docs, issue and PR templates |
+
+Unchanged: the user interface, the slide animation, the full-screen bar, your data in `%APPDATA%\RdpManager` and the network-folder update flow. Full list: [CHANGELOG.md](CHANGELOG.md).
+
 ## Screenshots
 
 | Tile view | List view (dark theme) | New connection |
