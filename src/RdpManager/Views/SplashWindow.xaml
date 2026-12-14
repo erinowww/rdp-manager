@@ -1,0 +1,11 @@
+<Window x:Class="RdpManager.Views.SplashWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize"
+        Topmost="True" ShowInTaskbar="False" ShowActivated="False" SizeToContent="WidthAndHeight"
+        WindowStartupLocation="CenterScreen" Opacity="0">
+    <!-- Açılış: saydam logo -->
+    <StackPanel Margin="20">
+        <Image Source="/Assets/logo.png" Width="200" Height="200" RenderOptions.BitmapScalingMode="HighQuality"/>
+    </StackPanel>
+</Window>

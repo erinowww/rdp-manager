@@ -1,0 +1,66 @@
+<Window x:Class="RdpManager.Views.ProfilesWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Style="{StaticResource {x:Type Window}}" Icon="/Assets/app.ico"
+        Title="Kimlik bilgisi profilleri" Width="520" Height="440" MinHeight="300"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+    <Grid Margin="24,8,24,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <Grid>
+            <TextBlock Text="Profiller" FontFamily="{StaticResource DisplayFont}" FontSize="20" FontWeight="SemiBold"
+                       VerticalAlignment="Center"/>
+            <Button Style="{StaticResource PrimaryButton}" HorizontalAlignment="Right" Click="Add_Click">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE710;" Style="{StaticResource IconText}" FontSize="12"/>
+                    <TextBlock Text="Yeni profil" Margin="8,0,0,0"/>
+                </StackPanel>
+            </Button>
+        </Grid>
+        <TextBlock Grid.Row="1" Margin="0,8,0,16" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" FontSize="12"
+                   Text="Kullanıcı adı ve şifreyi bir kez girin; bağlantı eklerken profili seçin. Şifre değişince yalnızca profili güncellemeniz yeter."/>
+
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+            <Grid>
+                <ItemsControl x:Name="ProfileList">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="1"
+                                    CornerRadius="6" Padding="14,10" Margin="0,0,0,4">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Border Width="36" Height="36" CornerRadius="18" Background="{DynamicResource AccentSoftBrush}">
+                                        <TextBlock Text="&#xE77B;" Style="{StaticResource IconText}" Foreground="{DynamicResource AccentBrush}"
+                                                   HorizontalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Margin="14,0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{Binding Username}" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
+                                    </StackPanel>
+                                    <Button Grid.Column="2" Style="{StaticResource SubtleButton}" Height="32" ToolTip="Düzenle"
+                                            Tag="{Binding}" Click="Edit_Click">
+                                        <TextBlock Text="&#xE70F;" Style="{StaticResource IconText}" FontSize="14"/>
+                                    </Button>
+                                    <Button Grid.Column="3" Style="{StaticResource SubtleButton}" Height="32" ToolTip="Sil"
+                                            Tag="{Binding}" Click="Delete_Click">
+                                        <TextBlock Text="&#xE74D;" Style="{StaticResource IconText}" FontSize="14"/>
+                                    </Button>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock x:Name="EmptyText" Text="Henüz profil yok. &quot;Yeni profil&quot; ile ekleyin."
+                           Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center" Margin="0,40,0,0"/>
+            </Grid>
+        </ScrollViewer>
+    </Grid>
+</Window>

@@ -1,0 +1,73 @@
+<Window x:Class="RdpManager.Views.SessionBar"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        FontFamily="{StaticResource UiFont}" FontSize="13"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize"
+        ShowInTaskbar="False" ShowActivated="False" Width="720" SizeToContent="Height">
+    <!-- Tam ekranda üst kenardaki ince şerit; fare gelince geçiş çubuğu aşağı kayar.
+         Pencere ekran genişliğindedir ama saydam yerleri tıklamayı alttaki uzak masaüstüne geçirir. -->
+    <Grid>
+        <Border x:Name="Strip" Width="600" Height="6" VerticalAlignment="Top" HorizontalAlignment="Center" Background="#01000000"
+                MouseEnter="Bar_MouseEnter" MouseLeave="Bar_MouseLeave"/>
+        <Border x:Name="Panel" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,0,0,12"
+                Background="{DynamicResource FlyoutBrush}" BorderBrush="{DynamicResource FlyoutStrokeBrush}" BorderThickness="1,0,1,1" CornerRadius="0,0,10,10"
+                Padding="6" Visibility="Collapsed" MouseEnter="Bar_MouseEnter" MouseLeave="Bar_MouseLeave">
+            <Border.RenderTransform><TranslateTransform x:Name="PanelShift"/></Border.RenderTransform>
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="14" ShadowDepth="3" Opacity="0.18" Direction="270"/>
+            </Border.Effect>
+            <!-- Sağdaki düğmeler hep görünür; oturum sekmeleri sığmazsa fare tekerleğiyle yana kayar -->
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Border Width="1" Background="{DynamicResource FlyoutStrokeBrush}" Margin="6,6"/>
+                    <TextBlock x:Name="MessageText" VerticalAlignment="Center" Margin="4,0,8,0" FontSize="12"
+                               Foreground="{DynamicResource SuccessBrush}" Visibility="Collapsed"/>
+                    <Button x:Name="NewButton" Style="{StaticResource SubtleButton}" Height="32" Margin="0,0,2,0"
+                            ToolTip="Başka bir bağlantı aç" Click="New_Click">
+                        <TextBlock Text="&#xE710;" Style="{StaticResource IconText}" FontSize="14"/>
+                    </Button>
+                    <Button Style="{StaticResource SubtleButton}" Height="32" Margin="0,0,2,0"
+                            ToolTip="Uzak masaüstünün ekran görüntüsünü al" Click="Screenshot_Click">
+                        <TextBlock Text="&#xE722;" Style="{StaticResource IconText}" FontSize="14"/>
+                    </Button>
+                    <Button Style="{StaticResource SubtleButton}" Height="32" ToolTip="Tam ekrandan çık" Click="Exit_Click">
+                        <TextBlock Text="&#xE73F;" Style="{StaticResource IconText}" FontSize="14"/>
+                    </Button>
+                    <Button Style="{StaticResource SubtleButton}" Height="32" Margin="2,0,0,0" ToolTip="Bu bağlantıyı kes"
+                            Click="Disconnect_Click">
+                        <TextBlock Text="&#xE711;" Style="{StaticResource IconText}" FontSize="14" Foreground="{DynamicResource ErrorBrush}"/>
+                    </Button>
+                </StackPanel>
+                <ScrollViewer x:Name="SessionScroll" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled"
+                              PreviewMouseWheel="SessionScroll_PreviewMouseWheel">
+                    <ItemsControl x:Name="Sessions">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Tag="{Binding}" Click="Session_Click" Margin="2,0" Height="32" ToolTip="{Binding Address}">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource SubtleButton}">
+                                            <Setter Property="Padding" Value="10,0"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsShown}" Value="True">
+                                                    <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
+                                                    <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                    <TextBlock MaxWidth="130" TextTrimming="CharacterEllipsis"
+                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}">
+                                        <Run Text="{Binding SlotNumber, Mode=OneWay}" FontWeight="Bold"/><Run Text="  "/><Run Text="{Binding Name, Mode=OneWay}"/>
+                                    </TextBlock>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>
