@@ -1,16 +1,16 @@
-4568 start
-7078 rect list-empty-thumbs 228,38,984,824
-7081 add
-17714 rect new-connection 497,75,446,696
-18573 added
-19586 connect1
-24592 wait1
-74594 connected1
-82001 rect session 228,38,984,824
-86881 tiles
-87327 rect tile-view 228,38,984,824
-89329 settings
-92135 rect settings 487,15,466,815
-96374 turkish
-100492 end
-109657 rect list-dark 228,38,984,824
+4626 start
+7132 rect list-empty-thumbs 228,38,984,824
+7135 add
+17747 rect new-connection 497,75,446,696
+18623 added
+19626 connect1
+24608 wait1
+74611 connected1
+84632 rect session 228,38,984,824
+89523 tiles
+89975 rect tile-view 228,38,984,824
+91979 settings
+94821 rect settings 487,15,466,815
+99072 turkish
+103270 end
+112454 rect list-dark 228,38,984,824
