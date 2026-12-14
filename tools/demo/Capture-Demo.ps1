@@ -184,6 +184,11 @@ try {
     Start-Sleep -Milliseconds 300
     [Demo.Win]::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); [Demo.Win]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero)
     Start-Sleep -Seconds 2
+    # OK opens the Performance Options sheet; close it with Cancel.
+    Glide ($w.X + 573) ($w.Y + 628)
+    Start-Sleep -Milliseconds 300
+    [Demo.Win]::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); [Demo.Win]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero)
+    Start-Sleep -Seconds 2
     Glide ($w.X + 640) ($w.Y + 300)
     Start-Sleep -Seconds 1
 
