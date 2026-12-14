@@ -60,7 +60,16 @@ docs/                     Performance, testing and compatibility notes
 - Follow the existing style: C# 12, nullable enabled, file-scoped namespaces, small methods.
 - Keep changes focused. A pull request that fixes one thing is reviewed much faster than one that also reformats or refactors unrelated code.
 - Code comments in the existing code are in Turkish. New comments may be in English; please don't mass-translate existing comments in unrelated pull requests.
-- User-facing text is currently Turkish. Localization is on the [roadmap](ROADMAP.md); until then, add new strings in the same style as the surrounding UI.
+- User-facing text is never hard-coded. Add a key to **both** `src/RdpManager/Localization/en.json` and `tr.json`, then use `{DynamicResource L.<Key>}` in XAML or `Loc.T("<Key>", args)` in code. The tests fail if a key is missing, if the two files have different keys or placeholders, or if Turkish text is left in XAML.
+
+### Adding a language
+
+1. Copy `src/RdpManager/Localization/en.json` to `<code>.json` (two-letter ISO code, e.g. `de.json`) and translate the values. Keep `{0}`, `{1}` placeholders and their formats.
+2. Add the code to `Loc.Supported` and its own name to `Loc.NativeNames` in `src/RdpManager/Services/Loc.cs`.
+3. If Windows in that language should pick it automatically, extend `Loc.ResolveLanguage`.
+4. Run `dotnet test`, then open every window in the new language and look for text that is cut off.
+
+Missing keys fall back to English, so a partial translation still works.
 - Dispose COM/ActiveX and GDI objects deterministically and unsubscribe event handlers you add.
 - Anything that can fail at runtime (file I/O, COM calls) should log a warning and keep the app running.
 

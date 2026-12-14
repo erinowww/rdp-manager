@@ -12,6 +12,11 @@ First release prepared for public distribution on GitHub.
 
 | Area | 1.3.2 (before) | 1.4.0 (now) |
 | --- | --- | --- |
+| Interface language | Turkish only | English and Turkish; follows the Windows language (Turkish Windows: Turkish, otherwise English) and can be changed in Settings |
+| Switching sessions | Sidebar and full-screen bar | Also a three-finger swipe on a Precision Touchpad (left: next, right: previous) |
+| Black frames when switching | Sliding back to a session that was covered by a newly opened connection could slide an empty (black) frame | The outgoing session's last frame is kept; without any picture the switch is instant; the RDP window is asked to repaint as soon as it is shown |
+| Data files from other versions | Fields the app did not know were dropped on the next save | Unknown fields in `connections.json`, `profiles.json` and `settings.json` are kept |
+| Before an update | No copy of the data | `connections.json`, `profiles.json` and `settings.json` are backed up to `backups\` (five newest kept) |
 | Update integrity | The exe in the update folder was installed without checking it | `release.ps1` stores the exe's SHA-256 in `version.json`; the app refuses an update that doesn't match (older `version.json` files still work) |
 | Saving settings and profiles | `settings.json` and `profiles.json` were overwritten in place; a crash while saving could leave a broken file | Written atomically, like `connections.json` |
 | Corrupt `connections.json` | The app could fail to start if the file was corrupt and its backup couldn't be written | The app starts, logs the problem and leaves the corrupt file untouched |
@@ -19,29 +24,37 @@ First release prepared for public distribution on GitHub.
 | "Open in separate window" | Kept a process handle per launch | Handle released immediately; mstsc keeps running |
 | Generated `.rdp` files | A line break in a hand-edited host or user name could add extra settings | Control characters are removed |
 | Publishing with `release.ps1` | Published even if the exe version couldn't be read | Stops with an error |
-| Measuring performance | No built-in way | Opt-in switch timing log (`RDPMANAGER_PERFLOG=1`) and `tools/Measure-RdpManager.ps1` |
-| Automated tests | None | 60 unit tests (storage, JSON integrity, `.rdp` generation, update logic, logging) |
+| Measuring performance | No built-in way | Opt-in perf log (`RDPMANAGER_PERFLOG=1`) and `tools/Measure-RdpManager.ps1` with scenarios, CSV and Markdown reports |
+| Automated tests | None | 104 unit tests (storage, JSON compatibility, backups, languages, swipe recognition, `.rdp` generation, update logic, versions, logging) |
 | Builds and releases | Built by hand with `build.cmd` | GitHub Actions builds and tests every change; releases get the exe and `SHA256SUMS.txt` attached automatically |
-| Documentation | Turkish README | English README, Turkish README, security policy, contribution guide, roadmap, changelog, performance/testing/compatibility docs, issue and PR templates |
+| Documentation | Turkish README | English and Turkish README, security policy, contribution guide, roadmap, changelog, performance/testing/compatibility/update docs, issue and PR templates |
+
+Unchanged: the look of the interface, the slide animation, the full-screen bar, your data in `%APPDATA%\RdpManager` and the network-folder update flow.
 
 ### Added
 
+- English interface. All texts live in `src/RdpManager/Localization/<language>.json`; a missing translation falls back to English. Language option in Settings (System, English, Türkçe); the choice is saved in `settings.json`.
+- Three-finger touchpad swipe between open sessions, read through Raw Input only while RDP Manager is the active window. Can be turned off in Settings.
+- Unknown JSON fields are preserved in all three data files.
+- Automatic backup of the data files before an update is installed (`%APPDATA%\RdpManager\backups`).
 - Update integrity check: `release.ps1` writes the SHA-256 of the published exe into `version.json`, and the app refuses to install an update whose hash does not match. Older `version.json` files without a hash keep working.
-- Opt-in performance log: start with `RDPMANAGER_PERFLOG=1` to log how long each session switch takes. Off by default.
-- `tools/Measure-RdpManager.ps1` to record memory, CPU, handle and GDI usage to CSV.
+- Opt-in perf log: start with `RDPMANAGER_PERFLOG=1` to log switch times, swipes and session counts. Off by default.
+- `tools/Measure-RdpManager.ps1`: memory, CPU, handles, GDI/USER objects, threads and session count per sample; switch times from the perf log; scenarios (idle, 1/5/10/20 sessions, max tested, long run, connect/disconnect churn); CSV and Markdown output. Turkish guide in `docs/OLCUM-REHBERI.md`.
 - Unit test project (`tests/RdpManager.Tests`) and GitHub Actions workflows for build, tests and releases (portable exe with `SHA256SUMS.txt`).
 - English documentation, contribution guide, security policy, code of conduct, issue and pull request templates.
 
 ### Changed
 
+- Session switching keeps a picture of every session it leaves and repaints the target right after showing it.
 - `settings.json` and `profiles.json` are now written atomically, like `connections.json`, so a crash during saving cannot leave a truncated file.
 - `.rdp` files generated for "Open in separate window" strip control characters from the host and user name.
 - The in-app session log line shows the effective user name when a credential profile is used.
 - `release.ps1` stops with an error if it cannot read the exe version.
-- Exe description is now in English.
+- Exe description is now in English. GitHub Actions use current major versions of the official actions.
 
 ### Fixed
 
+- Sliding back to a session that had been covered by a newly opened connection showed an empty (black) frame during the slide.
 - The app could fail to start if `connections.json` was corrupt and its backup copy could not be written.
 - Event handlers of closed RDP sessions were not detached from the ActiveX control.
 - A process handle was kept for every "Open in separate window (mstsc)" launch.
@@ -62,5 +75,5 @@ Features in this version:
 - Portable single-file exe, no administrator rights.
 
 [Unreleased]: https://github.com/erinowww/rdp-manager/compare/v1.4.0...HEAD
-[1.4.0]: https://github.com/erinowww/rdp-manager/compare/pre-oss-snapshot...v1.4.0
-[1.3.2]: https://github.com/erinowww/rdp-manager/tree/pre-oss-snapshot
+[1.4.0]: https://github.com/erinowww/rdp-manager/compare/4bed34a...v1.4.0
+[1.3.2]: https://github.com/erinowww/rdp-manager/tree/4bed34a

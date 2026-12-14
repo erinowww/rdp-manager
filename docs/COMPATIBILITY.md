@@ -19,13 +19,20 @@
 | Windows Server as the client OS | Expected to work (same RDP control), untested. |
 | RD Gateway | The app has no gateway settings. Use "Open in separate window (mstsc)" and edit the generated `.rdp` file, or connect over VPN. |
 | Spanning multiple monitors with one session | Not supported (`use multimon:i:0`). See the roadmap. |
-| Touchpad gestures | Not implemented yet. See the roadmap. |
+| Three-finger swipe on touchpads that are not Precision Touchpads | Not supported: the swipe reads Precision Touchpad (HID digitizer) reports. Older touchpads with vendor drivers do not send them. |
+| Three-finger swipe on real hardware | Implemented in 1.4.0 and covered by unit tests with synthetic touchpad data; not yet verified on a range of physical touchpads. Please report results. |
 | Smart card / Windows Hello for the remote login | Untested. |
 | macOS / Linux | Not supported. The project only compiles there. |
 
 ## Interface language
 
-The user interface is currently **Turkish only**. English (and a mechanism for more languages) is the first item on the [roadmap](../ROADMAP.md).
+English and Turkish. On first start the app follows the Windows display language: Turkish Windows gets Turkish, any other language gets English. **Settings > Language** overrides this (System, English, Türkçe) and the choice is saved in `settings.json` as `Language` (`""` = System). Messages that come from Windows itself (for example RDP connection errors and the Yes/No buttons of message boxes) are in the Windows language.
+
+## Three-finger swipe
+
+- Needs a Windows Precision Touchpad (Settings shows "Your PC has a precision touchpad").
+- Windows reacts to three-finger swipes itself (switch apps or desktops). Set Windows 11 **Settings > Bluetooth & devices > Touchpad > Three-finger gestures > Swipes** (Windows 10: **Settings > Devices > Touchpad**) to **Nothing** so that only RDP Manager reacts.
+- The swipe is read only while RDP Manager is the active window. It can be turned off in **Settings**.
 
 ## Display scaling (DPI)
 
@@ -40,7 +47,13 @@ The user interface is currently **Turkish only**. English (and a mechanism for m
 
 ## Data compatibility
 
-User data lives in `%APPDATA%\RdpManager` (`connections.json`, `profiles.json`, `settings.json`, `thumbs\`, `logs\`, `rdp\`). Newer versions read files written by older versions; unknown fields are ignored and missing fields get defaults. Downgrading is not tested.
+User data lives in `%APPDATA%\RdpManager` (`connections.json`, `profiles.json`, `settings.json`, `thumbs\`, `logs\`, `rdp\`, `backups\`).
+
+- Newer versions read files written by older versions (tested with the 1.3.2 format); missing fields get defaults.
+- **Unknown fields are kept.** Since 1.4.0, fields the running version does not know (for example from a newer or a development build) are written back unchanged when the file is saved.
+- **Backups before updates.** Before a network-folder update replaces the exe, the three JSON files are copied to `backups\<time>-before-<version>\`; the five newest backups are kept. See [UPDATES.md](UPDATES.md#restoring-data-from-a-backup).
+- A corrupt `connections.json` is copied aside (`connections.json.bozuk-<time>`) and left untouched; a corrupt `settings.json` or `profiles.json` falls back to defaults.
+- Downgrading is not tested. Thanks to unknown-field preservation an older 1.4.x build does not drop newer fields, but older builds (1.3.2) do.
 
 ## Reporting compatibility results
 

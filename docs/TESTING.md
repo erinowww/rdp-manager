@@ -25,12 +25,20 @@ Project: `tests/RdpManager.Tests` (xUnit). The tests:
 | Version comparison and update logic | Only strictly newer versions, 3- vs 4-part versions, no downgrade, old `version.json` without hash, invalid files, SHA-256 check | `UpdateServiceTests.cs` |
 | Session state | Property-change notifications, status text, address formatting | `RdpConnectionTests.cs` |
 | Error handling | Disconnect reason classification, logging never throws, log retention, perf log off by default | `RdpSessionTests.cs`, `LoggerTests.cs` |
+| Backward compatibility | 1.3.2-format files load, missing fields get defaults, unknown fields survive load and save in all three data files, corrupt profiles file | `DataCompatibilityTests.cs` |
+| Backup and restore | Backup of existing files only, folder name sanitising, only the newest five kept, restore keeps a copy of the current state, backup taken before an update | `DataBackupTests.cs` |
+| Languages | Language selection from setting and Windows culture, preference saved, English/Turkish key parity, same placeholders in both languages, fallback to English then to the key, broken language file, every key used in XAML and code exists, no hard-coded Turkish left in XAML | `LocalizationTests.cs`, `RdpConnectionTests.cs` |
+| Three-finger swipe | Direction, threshold, vertical and short movements ignored, one action per gesture, 2 and 4 fingers ignored, pinch ignored, measurement starts when the third finger lands | `SwipeRecognizerTests.cs` |
+| Version consistency | csproj version, `app.manifest`, assembly/file/product version, CHANGELOG section, release file names | `VersionConsistencyTests.cs` |
 
 **Not covered by unit tests** (would need refactoring the main window or a UI test framework; see the [roadmap](../ROADMAP.md)):
 
-- the session list and switching logic inside `MainWindow`,
+- the session list and switching logic inside `MainWindow` (including the black-frame fix),
 - the RDP ActiveX control itself,
-- touchpad gesture handling (RDP Manager does not have touchpad gesture code at this time).
+- reading real touchpad reports (`TouchpadInput`, Raw Input and HID parsing); the gesture logic on top of it is covered by `SwipeRecognizerTests`,
+- how the interface looks in each language (text length, wrapping).
+
+Note for contributors on Linux or macOS: the project builds there, but tests that load WPF types (`ConnectionStoreTests` and the connection tests in `DataCompatibilityTests`) need Windows. The GitHub Actions test job runs everything on Windows.
 
 ## Manual test checklist
 
@@ -51,6 +59,8 @@ Record: app version, Windows version, monitors (resolution and scaling), input d
 
 - [ ] Open 1, 5 and 10 sessions. Switch between them from the sidebar and from the full-screen top bar. The previous session is still connected (type something, switch away and back).
 - [ ] The slide animation goes left/right according to the session order and shows no black frame.
+- [ ] Open session A, then open session B (A is covered), then switch back to A: the slide shows A's last screen, not a black area.
+- [ ] Switch quickly several times in a row (clicks and swipes): no freeze, each switch completes.
 - [ ] Switching while a remote video or animation is playing stays smooth.
 - [ ] Disconnect the session that is shown; the app switches to another open session, or returns to the list if none.
 - [ ] Log off inside the remote session; the tab closes without an error dialog.
@@ -90,6 +100,22 @@ Record: app version, Windows version, monitors (resolution and scaling), input d
 
 Follow the scenarios in [PERFORMANCE.md](PERFORMANCE.md) (P1 to PLONG) and fill in the results table.
 
-### Touchpad gestures
+### Three-finger swipe
 
-RDP Manager does not currently implement touchpad gestures. When gesture support is added, extend this section with: three-finger swipe left/right switches sessions, the animation follows the swipe, the gesture is not passed to the remote computer, and behaviour with Windows' own three-finger gesture settings.
+Set Windows' own three-finger swipes to **Nothing** first (see [COMPATIBILITY.md](COMPATIBILITY.md#three-finger-swipe)).
+
+- [ ] Precision Touchpad, 3+ sessions in full screen: swipe left goes to the next session, swipe right to the previous one, with the slide animation.
+- [ ] At the first/last session, a swipe further does nothing.
+- [ ] One swipe switches exactly once, even with a long movement.
+- [ ] Two-finger scrolling and four-finger gestures do not switch sessions.
+- [ ] Windowed mode (not full screen): swiping switches between open sessions too.
+- [ ] Another app in the foreground: swiping there does not switch RDP Manager sessions.
+- [ ] Settings > swipe option off: swipes do nothing.
+- [ ] Inside the remote session, two-finger scrolling still works.
+- [ ] Touchpad without Precision Touchpad support: the app starts normally (a warning in the log at most).
+
+### Languages
+
+- [ ] Windows in Turkish, Settings > Language = System: Turkish. Windows in English or another language: English.
+- [ ] Switch to English and to Türkçe in Settings: every open window changes at once; Cancel restores the previous language; Save keeps it after a restart.
+- [ ] Check every dialog, menu, tooltip, error and the full-screen bar in both languages for cut-off text.
