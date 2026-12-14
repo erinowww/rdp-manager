@@ -8,6 +8,22 @@ All notable changes to this project are documented here. The format follows [Kee
 
 First release prepared for public distribution on GitHub.
 
+### 1.3.2 compared with 1.4.0
+
+| Area | 1.3.2 (before) | 1.4.0 (now) |
+| --- | --- | --- |
+| Update integrity | The exe in the update folder was installed without checking it | `release.ps1` stores the exe's SHA-256 in `version.json`; the app refuses an update that doesn't match (older `version.json` files still work) |
+| Saving settings and profiles | `settings.json` and `profiles.json` were overwritten in place; a crash while saving could leave a broken file | Written atomically, like `connections.json` |
+| Corrupt `connections.json` | The app could fail to start if the file was corrupt and its backup couldn't be written | The app starts, logs the problem and leaves the corrupt file untouched |
+| Closed sessions | Event handlers stayed attached to the RDP control | Detached when the session is disposed |
+| "Open in separate window" | Kept a process handle per launch | Handle released immediately; mstsc keeps running |
+| Generated `.rdp` files | A line break in a hand-edited host or user name could add extra settings | Control characters are removed |
+| Publishing with `release.ps1` | Published even if the exe version couldn't be read | Stops with an error |
+| Measuring performance | No built-in way | Opt-in switch timing log (`RDPMANAGER_PERFLOG=1`) and `tools/Measure-RdpManager.ps1` |
+| Automated tests | None | 60 unit tests (storage, JSON integrity, `.rdp` generation, update logic, logging) |
+| Builds and releases | Built by hand with `build.cmd` | GitHub Actions builds and tests every change; releases get the exe and `SHA256SUMS.txt` attached automatically |
+| Documentation | Turkish README | English README, Turkish README, security policy, contribution guide, roadmap, changelog, performance/testing/compatibility docs, issue and PR templates |
+
 ### Added
 
 - Update integrity check: `release.ps1` writes the SHA-256 of the published exe into `version.json`, and the app refuses to install an update whose hash does not match. Older `version.json` files without a hash keep working.
