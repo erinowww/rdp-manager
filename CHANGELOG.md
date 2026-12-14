@@ -25,7 +25,7 @@ First release prepared for public distribution on GitHub.
 | Generated `.rdp` files | A line break in a hand-edited host or user name could add extra settings | Control characters are removed |
 | Publishing with `release.ps1` | Published even if the exe version couldn't be read | Stops with an error |
 | Measuring performance | No built-in way | Opt-in perf log (`RDPMANAGER_PERFLOG=1`) and `tools/Measure-RdpManager.ps1` with scenarios, CSV and Markdown reports |
-| Automated tests | None | 104 unit tests (storage, JSON compatibility, backups, languages, swipe recognition, `.rdp` generation, update logic, versions, logging) |
+| Automated tests | None | 109 unit tests (storage, JSON compatibility, backups, languages, swipe recognition, `.rdp` generation, update logic, versions, logging) |
 | Builds and releases | Built by hand with `build.cmd` | GitHub Actions builds and tests every change; releases get the exe and `SHA256SUMS.txt` attached automatically |
 | Documentation | Turkish README | English and Turkish README, security policy, contribution guide, roadmap, changelog, performance/testing/compatibility/update docs, issue and PR templates |
 

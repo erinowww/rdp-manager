@@ -144,7 +144,7 @@ public class LocalizationTests : IDisposable
             foreach (Match m in Regex.Matches(text, @"Loc\.T\(""([\w.]+)""")) used.Add(m.Groups[1].Value);
         }
         Assert.NotEmpty(used);
-        Assert.Empty(used.Where(k => !en.ContainsKey(k)));
+        Assert.DoesNotContain(used, k => !en.ContainsKey(k));
     }
 
     [Fact]
