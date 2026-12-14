@@ -4,7 +4,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
-## [1.4.0] - not released yet
+## [1.4.0] - 2026-12-14
 
 First release prepared for public distribution on GitHub.
 
