@@ -22,9 +22,9 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 8.0.x
 
@@ -56,6 +56,8 @@ jobs:
           $v = "${{ steps.version.outputs.version }}"
           $exe = Get-Item publish/RDPManager.exe
           if ($exe.VersionInfo.FileVersion -ne "$v.0") { throw "Exe file version $($exe.VersionInfo.FileVersion) != $v.0" }
+          # ProductVersion may carry a "+<commit>" suffix added by the SDK.
+          if (-not "$($exe.VersionInfo.ProductVersion)".StartsWith($v)) { throw "Exe product version $($exe.VersionInfo.ProductVersion) does not start with $v" }
           New-Item -ItemType Directory dist | Out-Null
           $name = "RDPManager-$v-win-x64.exe"
           Copy-Item $exe "dist/$name"
@@ -64,7 +66,7 @@ jobs:
           "$hash  $name" | Set-Content dist/SHA256SUMS.txt -Encoding ascii
           Get-Content dist/SHA256SUMS.txt
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: release-files
           path: dist/*
@@ -79,7 +81,7 @@ jobs:
     permissions:
       contents: write # only this job may change the release
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: release-files
           path: dist
