@@ -1,0 +1,61 @@
+name: Demo capture (temporary)
+
+# Temporary: records README screenshots and demo GIF frames with synthetic data on a disposable runner.
+on:
+  push:
+    branches: [demo-media]
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 8.0.x
+      - name: Publish
+        run: dotnet publish src/RdpManager/RdpManager.csproj -c Release -o publish
+      - name: Prepare synthetic test machine
+        shell: pwsh
+        run: |
+          $pw = "Dm-" + [guid]::NewGuid().ToString("N").Substring(0, 16) + "!a1"
+          "::add-mask::$pw"
+          "DEMO_PW=$pw" >> $env:GITHUB_ENV
+          Set-ItemProperty "HKLM:\System\CurrentControlSet\Control\Terminal Server" fDenyTSConnections 0
+          Enable-NetFirewallRule -DisplayGroup "Remote Desktop" -ErrorAction SilentlyContinue
+          Set-Service TermService -StartupType Automatic; Start-Service TermService
+          foreach ($u in "demo1", "demo2") {
+            net user $u $pw /add /y | Out-Null
+            net localgroup "Remote Desktop Users" $u /add | Out-Null
+          }
+          $data = "$env:RUNNER_TEMP\rdpdata"
+          New-Item -ItemType Directory -Force $data | Out-Null
+          "RDPMANAGER_DATA=$data" >> $env:GITHUB_ENV
+          @'
+          [
+            { "Id": "0f3c6a50-2b1e-4c55-9a51-6d1b7f0a1001", "Name": "File Server", "Host": "127.0.0.2", "Port": 3389,
+              "Username": "demo1", "SavePassword": true, "FullScreen": false, "IgnoreCertificateWarning": true,
+              "IsFavorite": true, "CreatedAt": "2026-11-02T09:00:00", "LastConnectedAt": "2026-12-12T16:40:00" },
+            { "Id": "0f3c6a50-2b1e-4c55-9a51-6d1b7f0a1002", "Name": "Build Agent", "Host": "127.0.0.4", "Port": 3389,
+              "Username": "builder", "SavePassword": false, "FullScreen": false, "IgnoreCertificateWarning": true,
+              "IsFavorite": false, "CreatedAt": "2026-11-05T10:00:00", "LastConnectedAt": "2026-12-10T11:15:00" }
+          ]
+          '@ | Set-Content "$data\connections.json" -Encoding UTF8
+          '{ "Language": "en", "ShowSplash": false, "TileView": true, "FullScreenByDefault": false, "Theme": 1 }' |
+            Set-Content "$data\settings.json" -Encoding UTF8
+          cmdkey /generic:TERMSRV/127.0.0.2 /user:demo1 /pass:$pw | Out-Null
+          Add-Type -AssemblyName System.Windows.Forms
+          "Screen: " + [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+      - name: Capture
+        shell: pwsh
+        run: ./tools/demo/Capture-Demo.ps1 -Exe "$PWD\publish\RDPManager.exe" -Out "$env:RUNNER_TEMP\demo" -Password $env:DEMO_PW
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: demo-media
+          path: ${{ runner.temp }}/demo
+          retention-days: 3
