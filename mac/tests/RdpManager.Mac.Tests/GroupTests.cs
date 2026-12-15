@@ -32,3 +32,18 @@ public class GroupTests
     [Fact]
     public void CleanTrimsName() => Assert.Equal("Ortak klasör", GroupStore.Clean("  Ortak\tklasör \n"));
 }
+
+public class HiddenGroupTests
+{
+    [Fact]
+    public void HiddenWhenAnyGroupHidden()
+    {
+        var hidden = new HashSet<string>(StringComparer.CurrentCultureIgnoreCase) { "Ortak" };
+        var a = new RdpConnection { Name = "A", Host = "a", Groups = new() { "Diğer", "ortak" } };
+        var b = new RdpConnection { Name = "B", Host = "b", Groups = new() { "Diğer" } };
+        var c = new RdpConnection { Name = "C", Host = "c" };
+        Assert.True(GroupStore.IsHidden(a, hidden));
+        Assert.False(GroupStore.IsHidden(b, hidden));
+        Assert.False(GroupStore.IsHidden(c, hidden));
+    }
+}

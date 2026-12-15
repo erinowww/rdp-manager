@@ -37,6 +37,7 @@
 #include <winpr/shell.h>
 #include <winpr/sysinfo.h>
 #include <winpr/file.h>
+#include <winpr/path.h>
 #include <stdio.h>
 #include <sys/stat.h>
 #if defined(_WIN32)
@@ -614,6 +615,12 @@ static UINT start_download(rb_session* s, CliprdrClientContext* clip, const BYTE
 	}
 	rb_mkdir(dir);
 	rb_mkdir(s->rbatch);
+	if (!winpr_PathFileExists(s->rbatch))
+	{
+		report(s, 1, "clipboard: download folder could not be made");
+		finish_download(s, "cannot write file");
+		return CHANNEL_RC_OK;
+	}
 	return next_file(s, clip);
 }
 

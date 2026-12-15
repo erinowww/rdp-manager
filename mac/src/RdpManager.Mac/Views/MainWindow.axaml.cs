@@ -34,6 +34,7 @@ public partial class MainWindow : Window
 
         OpenList.ItemsSource = _open;
         _groups = GroupStore.Load(_all);
+        _hiddenGroups = GroupStore.LoadHidden();
         GroupList.ItemsSource = _groupItems;
         GroupList.AddHandler(DragDrop.DragOverEvent, GroupList_DragOver);
         GroupList.AddHandler(DragDrop.DropEvent, GroupList_Drop);
@@ -64,6 +65,7 @@ public partial class MainWindow : Window
     // ----- Groups -----
 
     private List<string> _groups = new();
+    private HashSet<string> _hiddenGroups = new(StringComparer.CurrentCultureIgnoreCase);
     private readonly ObservableCollection<GroupItem> _groupItems = new();
     private bool _refreshingGroups;
 
@@ -73,7 +75,7 @@ public partial class MainWindow : Window
         _refreshingGroups = true;
         var selected = SelectedGroup;
         // Update in place: rebuilding the list while its selection is changing breaks the ListBox.
-        var fresh = _groups.Select(name => new GroupItem(name, _all.Count(c => c.InGroup(name)))).ToList();
+        var fresh = _groups.Select(name => new GroupItem(name, _all.Count(c => c.InGroup(name)), _hiddenGroups.Contains(name))).ToList();
         for (int i = 0; i < fresh.Count; i++)
         {
             if (i >= _groupItems.Count) _groupItems.Add(fresh[i]);
@@ -115,9 +117,21 @@ public partial class MainWindow : Window
         if (sender is not Control { DataContext: GroupItem g } row) return;
         e.Handled = true;
         var menu = new ContextMenu();
+        menu.Items.Add(Item(MacText.T(g.Hidden ? "Mac.GroupShowInAll" : "Mac.GroupHideFromAll"), () => ToggleHidden(g.Name)));
+        menu.Items.Add(new Separator());
         menu.Items.Add(Item(MacText.T("Mac.GroupRename"), async () => await RenameGroupAsync(g.Name)));
         menu.Items.Add(Item(MacText.T("Mac.GroupDelete"), async () => await DeleteGroupAsync(g.Name)));
         menu.Open(row);
+    }
+
+    private void ToggleHidden(string name)
+    {
+        var hide = !_hiddenGroups.Contains(name);
+        if (hide) _hiddenGroups.Add(name); else _hiddenGroups.Remove(name);
+        GroupStore.Save(_groups, _hiddenGroups);
+        Logger.Info($"Grup {(hide ? "Tüm bağlantılar'da gizlendi" : "Tüm bağlantılar'da gösteriliyor")}: {name}");
+        Refresh();
+        ShowToast(MacText.T(hide ? "Mac.GroupHidden" : "Mac.GroupShown", name));
     }
 
     private async Task RenameGroupAsync(string old)
@@ -127,7 +141,8 @@ public partial class MainWindow : Window
         if (_groups.Any(g => g != old && string.Equals(g, name, StringComparison.CurrentCultureIgnoreCase))) return;
         _groups[_groups.IndexOf(old)] = name;
         foreach (var c in _all.Where(c => c.InGroup(old))) { GroupStore.RemoveFrom(c, old); GroupStore.AddTo(c, name); }
-        GroupStore.Save(_groups);
+        if (_hiddenGroups.Remove(old)) _hiddenGroups.Add(name);
+        GroupStore.Save(_groups, _hiddenGroups);
         Persist();
         GroupList.SelectedItem = _groupItems.FirstOrDefault(i => i.Name == name);
     }
@@ -137,7 +152,8 @@ public partial class MainWindow : Window
         if (!await Dialogs.ConfirmAsync(this, MacText.T("Mac.GroupDelete"), MacText.T("Mac.GroupDeleteConfirm", name))) return;
         _groups.Remove(name);
         foreach (var c in _all) GroupStore.RemoveFrom(c, name);
-        GroupStore.Save(_groups);
+        _hiddenGroups.Remove(name);
+        GroupStore.Save(_groups, _hiddenGroups);
         if (SelectedGroup == name) { GroupList.SelectedItem = null; NavList.SelectedIndex = 0; }
         Persist();
         Logger.Info($"Grup silindi: {name}");
@@ -244,7 +260,9 @@ public partial class MainWindow : Window
             "group" => items.Where(c => group is not null && c.InGroup(group)).OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase),
             "fav" => items.Where(c => c.IsFavorite).OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase),
             "recent" => items.Where(c => c.LastConnectedAt is not null).OrderByDescending(c => c.LastConnectedAt).Take(12),
-            _ => items.OrderByDescending(c => c.IsFavorite)
+            // Hidden groups stay out of "All connections" unless the user searches for them.
+            _ => items.Where(c => q.Length > 0 || !GroupStore.IsHidden(c, _hiddenGroups))
+                .OrderByDescending(c => c.IsFavorite)
                 .ThenByDescending(c => c.LastConnectedAt ?? DateTime.MinValue)
                 .ThenBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase),
         };
@@ -266,6 +284,7 @@ public partial class MainWindow : Window
             : q.Length > 0 ? (MacText.T("Mac.NoMatches"), "")
             : section == "fav" ? (MacText.T("Mac.NavFavorites"), MacText.T("Mac.EmptyFavorites"))
             : section == "group" ? (group ?? "", MacText.T("Mac.EmptyGroup"))
+            : section == "all" ? (MacText.T("Mac.NavAll"), MacText.T("Mac.AllHidden"))
             : (MacText.T("Mac.NavRecent"), MacText.T("Mac.EmptyRecent"));
         EmptyHint.IsVisible = EmptyHint.Text.Length > 0;
         StatusText.Text = MacText.T("Main.Status", _all.Count, AppPaths.Root);

@@ -67,5 +67,11 @@
   "Mac.Groups": "Gruplar",
   "Mac.NewGroupWith": "Yeni grup oluştur ve ekle…",
   "Mac.EmptyGroup": "Bu grup boş. Bir bağlantıyı buraya sürükleyin veya bağlantının ⋯ menüsünden Gruplar'ı seçin.",
-  "Mac.AddedToGroup": "\"{0}\", \"{1}\" grubuna eklendi."
+  "Mac.AddedToGroup": "\"{0}\", \"{1}\" grubuna eklendi.",
+  "Mac.GroupHideFromAll": "Tüm bağlantılarda gizle",
+  "Mac.GroupShowInAll": "Tüm bağlantılarda göster",
+  "Mac.GroupHidden": "\"{0}\" grubundaki sunucular artık Tüm bağlantılar'da görünmüyor.",
+  "Mac.GroupShown": "\"{0}\" grubundaki sunucular yeniden Tüm bağlantılar'da.",
+  "Mac.AllHidden": "Buradaki tüm bağlantılar gizli gruplarda. Görmek için grubu açın veya gruba sağ tıklayıp Tüm bağlantılarda göster'i seçin.",
+  "Mac.HiddenTip": "Tüm bağlantılar'da gizli"
 }

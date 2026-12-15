@@ -48,6 +48,9 @@ public sealed unsafe class RdpSession : IDisposable
         };
         _native = RdpBridge.rb_create(callbacks, GCHandle.ToIntPtr(_self));
         if (_native == IntPtr.Zero) throw new InvalidOperationException("RDP session could not be created.");
+        // The bridge only makes the last folder level, so the parents must exist (~/Library/Caches/RdpManager).
+        try { Directory.CreateDirectory(AppPaths.ClipboardDir); }
+        catch (Exception ex) { Logger.Error("Pano klasörü oluşturulamadı", ex); }
         RdpBridge.rb_set_download_dir(_native, AppPaths.ClipboardDir);
     }
 
@@ -201,6 +204,8 @@ public sealed unsafe class RdpSession : IDisposable
         if (s is null) return;
         var list = Utf8(paths).Split('\n', StringSplitOptions.RemoveEmptyEntries);
         var err = error == null ? null : Utf8(error);
+        if (err is not null) Logger.Info($"Sunucudan dosya kopyalanamadı: {err}");
+        if (err == "replaced by a newer copy") return; // the newer copy follows; not an error for the user
         Dispatcher.UIThread.Post(() => s.RemoteClipboardFiles?.Invoke(list, err));
     }
 

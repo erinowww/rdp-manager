@@ -236,6 +236,8 @@
               <DataTemplate x:DataType="s:GroupItem">
                 <DockPanel Background="Transparent" ContextRequested="Group_ContextRequested">
                   <TextBlock DockPanel.Dock="Right" Classes="muted" Text="{Binding CountText}" VerticalAlignment="Center" />
+                  <TextBlock DockPanel.Dock="Right" Classes="muted" Text="⊘" Margin="0,0,8,0" VerticalAlignment="Center"
+                             IsVisible="{Binding Hidden}" ToolTip.Tip="{DynamicResource L.Mac.HiddenTip}" />
                   <TextBlock Text="📁" Width="18" Margin="0,0,10,0" />
                   <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                 </DockPanel>

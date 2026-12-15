@@ -67,5 +67,11 @@
   "Mac.Groups": "Groups",
   "Mac.NewGroupWith": "New group with this connection…",
   "Mac.EmptyGroup": "This group is empty. Drag a connection here or use Groups in a connection's ⋯ menu.",
-  "Mac.AddedToGroup": "\"{0}\" was added to \"{1}\"."
+  "Mac.AddedToGroup": "\"{0}\" was added to \"{1}\".",
+  "Mac.GroupHideFromAll": "Hide from All connections",
+  "Mac.GroupShowInAll": "Show in All connections",
+  "Mac.GroupHidden": "Servers in \"{0}\" no longer show in All connections.",
+  "Mac.GroupShown": "Servers in \"{0}\" show in All connections again.",
+  "Mac.AllHidden": "Every connection here is in a hidden group. Open the group, or right-click it and choose Show in All connections.",
+  "Mac.HiddenTip": "Hidden from All connections"
 }
