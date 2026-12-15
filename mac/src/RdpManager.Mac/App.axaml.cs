@@ -17,6 +17,7 @@ public partial class App : Application
     {
         Logger.Info($"Uygulama başlatıldı (macOS, sürüm {Version}).");
         Logger.CleanupOldLogs();
+        ClipboardFiles.CleanOld();
         Logger.Info($"RDP motoru: {(RdpBridge.IsAvailable ? "FreeRDP " + RdpBridge.Version() : "bulunamadı")}");
         Dispatcher.UIThread.UnhandledException += (_, e) =>
         {

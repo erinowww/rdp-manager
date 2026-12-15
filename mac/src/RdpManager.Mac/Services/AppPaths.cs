@@ -13,6 +13,13 @@ public static class AppPaths
     public static string RdpFilesDir => Path.Combine(Root, "rdp");
     public static string LogsDir => Path.Combine(Root, "logs");
 
+    // Files copied on a server land here before Finder pastes them (cleaned up after a day).
+    public static string ClipboardDir =>
+        Environment.GetEnvironmentVariable("RDPMANAGER_DATA") is { Length: > 0 }
+            ? Path.Combine(Root, "clipboard")
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                "Library", "Caches", "RdpManager", "Clipboard");
+
     public static void Ensure()
     {
         Directory.CreateDirectory(Root);

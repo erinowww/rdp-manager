@@ -59,6 +59,47 @@ s.Frame?.Save("shot-3-copied.png");
 var roundTrip = remoteClip?.Replace("\r\n", "\n");
 Console.WriteLine($"RESULT mac->win->mac roundtrip ok={roundTrip == macText} got=[{roundTrip}]");
 
+// ---- Files: Mac -> Windows (Explorer paste), then Windows -> Mac (Explorer copy).
+var local = Path.Combine(Path.GetTempPath(), "wintest-files");
+if (Directory.Exists(local)) Directory.Delete(local, true);
+Directory.CreateDirectory(Path.Combine(local, "Klasör ğüş"));
+var rnd = new Random(7);
+var big = new byte[3 * 1024 * 1024 + 123]; rnd.NextBytes(big);
+File.WriteAllBytes(Path.Combine(local, "rapor ğüş.xlsx"), big);
+File.WriteAllText(Path.Combine(local, "Klasör ğüş", "not.txt"), "iç dosya\nikinci satır");
+File.WriteAllBytes(Path.Combine(local, "bos.txt"), Array.Empty<byte>());
+string[] remoteFiles = Array.Empty<string>(); string? remoteError = null; bool filesArrived = false;
+s.RemoteClipboardFiles += (paths, error) => { remoteFiles = paths; remoteError = error; filesArrived = true; Console.WriteLine($"REMOTE FILES: {string.Join(" | ", paths)} error={error}"); };
+s.SetLocalClipboardFiles(new[] { Path.Combine(local, "rapor ğüş.xlsx"), Path.Combine(local, "Klasör ğüş"), Path.Combine(local, "bos.txt") });
+Pump(3);
+s.SendKey(0x15B, true); Key(0x13); s.SendKey(0x15B, false); // Win+R
+Pump(3);
+Type(@"C:\cliptest");
+Key(0x1C);
+Pump(8);
+s.Frame?.Save("shot-5-explorer.png");
+Ctrl(0x2F); // Ctrl+V in Explorer
+Pump(15);
+s.Frame?.Save("shot-6-pasted-files.png");
+static string Hash(string f) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(f)));
+bool Same(string a, string b) => File.Exists(a) && File.Exists(b) && Hash(a) == Hash(b);
+var macToWin = Same(Path.Combine(local, "rapor ğüş.xlsx"), @"C:\cliptest\rapor ğüş.xlsx")
+    && Same(Path.Combine(local, "Klasör ğüş", "not.txt"), @"C:\cliptest\Klasör ğüş\not.txt")
+    && File.Exists(@"C:\cliptest\bos.txt");
+Console.WriteLine("server folder: " + string.Join(", ", Directory.Exists(@"C:\cliptest") ? Directory.EnumerateFileSystemEntries(@"C:\cliptest", "*", SearchOption.AllDirectories) : Array.Empty<string>()));
+Console.WriteLine($"RESULT files mac->win ok={macToWin}");
+
+Ctrl(0x1E); // Ctrl+A in Explorer
+Pump(1);
+Ctrl(0x2E); // Ctrl+C
+Pump(40, () => filesArrived);
+var batch = remoteFiles.Length > 0 ? Path.GetDirectoryName(remoteFiles[0])! : "";
+var winToMac = filesArrived && remoteError is null
+    && Same(Path.Combine(local, "rapor ğüş.xlsx"), Path.Combine(batch, "rapor ğüş.xlsx"))
+    && Same(Path.Combine(local, "Klasör ğüş", "not.txt"), Path.Combine(batch, "Klasör ğüş", "not.txt"))
+    && File.Exists(Path.Combine(batch, "bos.txt"));
+Console.WriteLine($"RESULT files win->mac ok={winToMac} batch={batch}");
+
 // Resize with scale to check the display channel on Windows.
 var resized = s.Resize(1440, 900);
 Pump(8);
@@ -67,4 +108,4 @@ s.Frame?.Save("shot-4-resized.png");
 s.Disconnect();
 Pump(5, () => ended);
 s.Dispose();
-return roundTrip == macText ? 0 : 2;
+return roundTrip == macText && macToWin && winToMac ? 0 : 2;

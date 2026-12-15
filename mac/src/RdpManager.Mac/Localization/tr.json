@@ -52,5 +52,9 @@
   "Mac.AllConnections": "☰ Bağlantılar",
   "Mac.AllConnectionsTip": "Kayıtlı bağlantılar: bağlan veya geç",
   "Mac.LeaveFullScreen": "Tam ekrandan çık",
-  "Mac.SwitchHint": "Üst kenara gelince bağlantılar çubuğu açılır. ⌃⌘← / ⌃⌘→ ile oturumlar arasında geçin."
+  "Mac.SwitchHint": "Üst kenara gelince bağlantılar çubuğu açılır. ⌃⌘← / ⌃⌘→ ile oturumlar arasında geçin.",
+  "Mac.FileCopied": "\"{0}\" Mac'e kopyalandı. Finder'da ⌘V ile yapıştırabilirsiniz.",
+  "Mac.FilesCopied": "{0} öğe Mac'e kopyalandı. Finder'da ⌘V ile yapıştırabilirsiniz.",
+  "Mac.FilesTooLarge": "Kopyalanan dosyalar 2 GB'tan büyük, Mac'e aktarılmadı.",
+  "Mac.FilesFailed": "Sunucudaki dosyalar Mac'e kopyalanamadı."
 }

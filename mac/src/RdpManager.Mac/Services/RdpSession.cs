@@ -24,6 +24,7 @@ public sealed unsafe class RdpSession : IDisposable
     public event Action? Connected;                     // UI thread
     public event Action<uint, string>? Ended;           // error (0 = closed normally), message; UI thread
     public event Action<string>? RemoteClipboardText;   // UI thread
+    public event Action<string[], string?>? RemoteClipboardFiles; // UI thread: copied files (top level), error
     public Func<string, int, string, string, string, bool, Task<int>>? VerifyCertificate; // host, port, subject, issuer, fingerprint, changed
 
     private IntPtr _native;
@@ -43,9 +44,11 @@ public sealed unsafe class RdpSession : IDisposable
             ClipboardText = &OnClipboardText,
             VerifyCertificate = &OnVerifyCertificate,
             Log = &OnLog,
+            ClipboardFiles = &OnClipboardFiles,
         };
         _native = RdpBridge.rb_create(callbacks, GCHandle.ToIntPtr(_self));
         if (_native == IntPtr.Zero) throw new InvalidOperationException("RDP session could not be created.");
+        RdpBridge.rb_set_download_dir(_native, AppPaths.ClipboardDir);
     }
 
     // "DOMAIN\user" is split for the server; "user@domain" is sent as it is.
@@ -71,6 +74,12 @@ public sealed unsafe class RdpSession : IDisposable
     public void SendKey(int scancode, bool down) { if (_native != IntPtr.Zero) RdpBridge.rb_key(_native, scancode, down ? 1 : 0); }
     public void SendUnicode(char ch, bool down) { if (_native != IntPtr.Zero) RdpBridge.rb_unicode(_native, ch, down ? 1 : 0); }
     public void SetLocalClipboardText(string? text) { if (_native != IntPtr.Zero) RdpBridge.rb_set_clipboard_text(_native, text); }
+
+    // Files and folders copied on the Mac (top-level paths); folders are sent with their contents.
+    public void SetLocalClipboardFiles(IReadOnlyList<string> paths)
+    {
+        if (_native != IntPtr.Zero) RdpBridge.rb_set_clipboard_files(_native, ClipboardFiles.Spec(paths));
+    }
     public bool Resize(int width, int height) => _native != IntPtr.Zero && IsConnected && RdpBridge.rb_resize(_native, width, height) == 1;
 
     // Windows text/icon scale in percent; used at connect and sent with every later resize.
@@ -183,6 +192,16 @@ public sealed unsafe class RdpSession : IDisposable
         if (s is null) return;
         var value = Utf8(text);
         Dispatcher.UIThread.Post(() => s.RemoteClipboardText?.Invoke(value));
+    }
+
+    [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
+    private static void OnClipboardFiles(IntPtr user, byte* paths, byte* error)
+    {
+        var s = From(user);
+        if (s is null) return;
+        var list = Utf8(paths).Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        var err = error == null ? null : Utf8(error);
+        Dispatcher.UIThread.Post(() => s.RemoteClipboardFiles?.Invoke(list, err));
     }
 
     // Runs on the session thread, which waits for the answer; the dialog itself is on the UI thread.

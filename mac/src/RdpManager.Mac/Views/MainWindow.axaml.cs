@@ -226,6 +226,7 @@ public partial class MainWindow : Window
         session.Connected += () => { if (_shown == c) UpdateSessionBar(); };
         session.Ended += (error, message) => OnSessionEnded(c, error, message);
         session.RemoteClipboardText += OnRemoteClipboardText;
+        session.RemoteClipboardFiles += OnRemoteClipboardFiles;
         _sessions[c.Id] = (session, view);
         _open.Add(c);
         SessionArea.Children.Add(view);
@@ -541,6 +542,26 @@ public partial class MainWindow : Window
         catch (Exception ex) { Logger.Warn($"Pano yazılamadı: {ex.Message}"); }
     }
 
+    // Files copied on the server have been copied to the Mac: offer them to Finder.
+    private void OnRemoteClipboardFiles(string[] paths, string? error)
+    {
+        if (error is not null)
+        {
+            ShowToast(MacText.T(error == "too large" ? "Mac.FilesTooLarge" : "Mac.FilesFailed"));
+            return;
+        }
+        if (paths.Length == 0) return;
+        if (MacNative.SetPasteboardFiles(paths))
+        {
+            _pasteboardCount = MacNative.PasteboardChangeCount();
+            _clipboardSeen = null;
+            Logger.Info($"Sunucudan {paths.Length} öğe Mac panosuna kondu.");
+            ShowToast(paths.Length == 1
+                ? MacText.T("Mac.FileCopied", Path.GetFileName(paths[0]))
+                : MacText.T("Mac.FilesCopied", paths.Length));
+        }
+    }
+
     // Text copied on the Mac is offered to every open session (they ask for it when pasting).
     // Runs when the window comes to the front and right before ⌘V; the clipboard is only read
     // when macOS says it changed.
@@ -553,6 +574,18 @@ public partial class MainWindow : Window
         try { text = await clipboard.TryGetTextAsync(); }
         catch (Exception ex) { Logger.Warn($"Mac panosu okunamadı: {ex.Message}"); return; }
         _pasteboardCount = count;
+
+        // Files copied in Finder go as files (Windows can paste them in Explorer).
+        var files = MacNative.PasteboardFiles();
+        if (files.Count > 0)
+        {
+            var key = "files:" + string.Join("|", files);
+            if (!force && key == _clipboardSeen) return;
+            _clipboardSeen = key;
+            Logger.Info($"Mac'ten {files.Count} dosya/klasör sunuculara sunuldu.");
+            foreach (var (session, _) in _sessions.Values) session.SetLocalClipboardFiles(files);
+            return;
+        }
         if (!force && text == _clipboardSeen) return;
         _clipboardSeen = text;
         Logger.Info($"Mac panosu sunuculara gönderildi ({text?.Length ?? 0} karakter).");

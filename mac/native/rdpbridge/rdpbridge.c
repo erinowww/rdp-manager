@@ -33,6 +33,23 @@
 #include <freerdp/input.h>
 #include <freerdp/error.h>
 #include <freerdp/log.h>
+#include <freerdp/utils/cliprdr_utils.h>
+#include <winpr/shell.h>
+#include <winpr/sysinfo.h>
+#include <winpr/file.h>
+#include <stdio.h>
+#include <sys/stat.h>
+#if defined(_WIN32)
+#include <direct.h>
+#define rb_mkdir(p) _mkdir(p)
+#define rb_fseek _fseeki64
+#ifndef strtok_r
+#define strtok_r strtok_s
+#endif
+#else
+#define rb_mkdir(p) mkdir((p), 0755)
+#define rb_fseek fseeko
+#endif
 
 #if defined(_WIN32)
 #define RB_API __declspec(dllexport)
@@ -60,7 +77,23 @@ typedef struct
 	int (*verify_certificate)(void* user, const char* host, int port, const char* subject,
 	                          const char* issuer, const char* fingerprint, int changed);
 	void (*log)(void* user, int level, const char* message);
+	/* Files copied on the server arrived: absolute local paths of the top-level items, separated
+	 * by '\n'; error is NULL on success (then the paths may still be empty). */
+	void (*clipboard_files)(void* user, const char* paths, const char* error);
 } rb_callbacks;
+
+/* A file or folder copied on this Mac, offered to the server. */
+typedef struct
+{
+	char* rel;  /* relative name, '/'-separated */
+	char* path; /* absolute local path; NULL for a folder */
+	UINT64 size;
+} rb_local_file;
+
+#define RB_FMT_FILEGROUP 0xC0E0 /* our id for "FileGroupDescriptorW" */
+#define RB_FMT_FILECONTENTS 0xC0E1
+#define RB_FILE_CHUNK (1024u * 1024u)
+#define RB_MAX_DOWNLOAD (2ull * 1024ull * 1024ull * 1024ull) /* 2 GB per copy */
 
 typedef struct rb_session rb_session;
 
@@ -82,6 +115,20 @@ struct rb_session
 	char* local_text;      /* text copied on this Mac, offered to the server */
 	BOOL cliprdr_ready;
 	UINT32 requested_format;
+	/* files: this Mac -> server */
+	rb_local_file* local_files;
+	UINT32 local_file_count;
+	/* files: server -> this Mac */
+	char* download_dir;          /* where copies go; set by the app */
+	UINT32 remote_filegroup_id;  /* format id the server uses for its file list */
+	FILEDESCRIPTORW* rfiles;
+	UINT32 rcount;
+	UINT32 rindex;
+	UINT64 roffset;
+	UINT64 rsize;
+	FILE* rfp;
+	char* rbatch;                /* folder of the current copy */
+	UINT32 rstream;
 	UINT32 scale; /* remote desktop scale in percent (100-500) */
 	BOOL ignore_certificate;
 	volatile LONG stopping;
@@ -174,14 +221,25 @@ static BOOL rb_keyboard_set_ime_status(rdpContext* context, UINT16 imeId, UINT32
 static UINT send_client_format_list(rb_session* s)
 {
 	CliprdrClientContext* clip = s->cliprdr;
-	CLIPRDR_FORMAT formats[1] = { { CF_UNICODETEXT, NULL } };
+	CLIPRDR_FORMAT text_formats[1] = { { CF_UNICODETEXT, NULL } };
+	CLIPRDR_FORMAT file_formats[2] = { { RB_FMT_FILEGROUP, (char*)"FileGroupDescriptorW" },
+		                               { RB_FMT_FILECONTENTS, (char*)"FileContents" } };
 	CLIPRDR_FORMAT_LIST list = { 0 };
 	list.common.msgType = CB_FORMAT_LIST;
 	EnterCriticalSection(&s->lock);
 	const BOOL have_text = s->local_text != NULL;
+	const BOOL have_files = s->local_file_count > 0;
 	LeaveCriticalSection(&s->lock);
-	list.numFormats = have_text ? 1 : 0;
-	list.formats = have_text ? formats : NULL;
+	if (have_files)
+	{
+		list.numFormats = 2;
+		list.formats = file_formats;
+	}
+	else
+	{
+		list.numFormats = have_text ? 1 : 0;
+		list.formats = have_text ? text_formats : NULL;
+	}
 	const UINT rc = clip->ClientFormatList(clip, &list);
 	report(s, 1, "clipboard: announced %u formats to server (rc=%u)", list.numFormats, rc);
 	return rc;
@@ -195,7 +253,8 @@ static UINT rb_cliprdr_monitor_ready(CliprdrClientContext* clip, const CLIPRDR_M
 	general.capabilitySetType = CB_CAPSTYPE_GENERAL;
 	general.capabilitySetLength = 12;
 	general.version = CB_CAPS_VERSION_2;
-	general.generalFlags = CB_USE_LONG_FORMAT_NAMES;
+	general.generalFlags = CB_USE_LONG_FORMAT_NAMES | CB_STREAM_FILECLIP_ENABLED |
+	                       CB_FILECLIP_NO_FILE_PATHS | CB_HUGE_FILE_SUPPORT_ENABLED;
 	CLIPRDR_CAPABILITIES caps = { 0 };
 	caps.cCapabilitiesSets = 1;
 	caps.capabilitySets = (CLIPRDR_CAPABILITY_SET*)&general;
@@ -220,6 +279,337 @@ static UINT rb_cliprdr_server_capabilities(CliprdrClientContext* clip,
 	return CHANNEL_RC_OK;
 }
 
+
+/* ------------------------------------------------------------ file copies */
+
+static void free_local_files(rb_local_file* files, UINT32 count)
+{
+	for (UINT32 i = 0; i < count; i++)
+	{
+		free(files[i].rel);
+		free(files[i].path);
+	}
+	free(files);
+}
+
+/* Our files as the FILEDESCRIPTORW list Windows expects. */
+static BOOL build_file_list(rb_session* s, BYTE** data, UINT32* len)
+{
+	EnterCriticalSection(&s->lock);
+	const UINT32 count = s->local_file_count;
+	FILEDESCRIPTORW* fd = count ? calloc(count, sizeof(FILEDESCRIPTORW)) : NULL;
+	BOOL ok = fd != NULL;
+	FILETIME now = { 0 };
+	GetSystemTimeAsFileTime(&now);
+	for (UINT32 i = 0; ok && i < count; i++)
+	{
+		const rb_local_file* f = &s->local_files[i];
+		fd[i].dwFlags = FD_ATTRIBUTES | FD_FILESIZE | FD_WRITESTIME | FD_PROGRESSUI;
+		fd[i].dwFileAttributes = f->path ? FILE_ATTRIBUTE_NORMAL : FILE_ATTRIBUTE_DIRECTORY;
+		fd[i].ftLastWriteTime = now;
+		fd[i].nFileSizeHigh = (DWORD)(f->size >> 32);
+		fd[i].nFileSizeLow = (DWORD)(f->size & 0xFFFFFFFF);
+		char* name = _strdup(f->rel);
+		if (!name)
+		{
+			ok = FALSE;
+			break;
+		}
+		for (char* p = name; *p; p++)
+			if (*p == '/')
+				*p = '\\';
+		const SSIZE_T n = ConvertUtf8ToWChar(name, fd[i].cFileName, ARRAYSIZE(fd[i].cFileName));
+		free(name);
+		if (n < 0)
+			ok = FALSE;
+	}
+	LeaveCriticalSection(&s->lock);
+	if (ok)
+		ok = cliprdr_serialize_file_list_ex(CB_STREAM_FILECLIP_ENABLED | CB_FILECLIP_NO_FILE_PATHS |
+		                                        CB_HUGE_FILE_SUPPORT_ENABLED,
+		                                    fd, count, data, len) == CHANNEL_RC_OK;
+	free(fd);
+	report(s, 1, "clipboard: sent our file list (%u items, ok=%d)", count, ok);
+	return ok;
+}
+
+/* The server pastes our files: it asks for a size or for a range of one of them. */
+static UINT rb_cliprdr_server_file_contents_request(CliprdrClientContext* clip,
+                                                    const CLIPRDR_FILE_CONTENTS_REQUEST* request)
+{
+	rb_session* s = (rb_session*)clip->custom;
+	CLIPRDR_FILE_CONTENTS_RESPONSE response = { 0 };
+	response.common.msgType = CB_FILECONTENTS_RESPONSE;
+	response.common.msgFlags = CB_RESPONSE_FAIL;
+	response.streamId = request->streamId;
+
+	char* path = NULL;
+	UINT64 size = 0;
+	EnterCriticalSection(&s->lock);
+	if (request->listIndex < s->local_file_count)
+	{
+		const rb_local_file* f = &s->local_files[request->listIndex];
+		path = f->path ? _strdup(f->path) : NULL;
+		size = f->size;
+	}
+	LeaveCriticalSection(&s->lock);
+
+	BYTE sizebuf[8];
+	BYTE* data = NULL;
+	if (request->dwFlags & FILECONTENTS_SIZE)
+	{
+		for (int i = 0; i < 8; i++)
+			sizebuf[i] = (BYTE)(size >> (8 * i));
+		response.common.msgFlags = CB_RESPONSE_OK;
+		response.cbRequested = 8;
+		response.requestedData = sizebuf;
+	}
+	else if ((request->dwFlags & FILECONTENTS_RANGE) && path)
+	{
+		const UINT64 pos = ((UINT64)request->nPositionHigh << 32) | request->nPositionLow;
+		const UINT32 want = request->cbRequested;
+		FILE* fp = fopen(path, "rb");
+		data = want ? malloc(want) : NULL;
+		if (fp && (data || want == 0) && rb_fseek(fp, (INT64)pos, SEEK_SET) == 0)
+		{
+			const size_t got = want ? fread(data, 1, want, fp) : 0;
+			response.common.msgFlags = CB_RESPONSE_OK;
+			response.cbRequested = (UINT32)got;
+			response.requestedData = data;
+		}
+		if (fp)
+			fclose(fp);
+	}
+	const UINT rc = clip->ClientFileContentsResponse(clip, &response);
+	if (request->listIndex == 0 || response.common.msgFlags != CB_RESPONSE_OK)
+		report(s, 1, "clipboard: server read file %u (flags 0x%x, %u bytes, ok=%d)", request->listIndex,
+		       request->dwFlags, response.cbRequested, response.common.msgFlags == CB_RESPONSE_OK);
+	free(data);
+	free(path);
+	return rc;
+}
+
+static void finish_download(rb_session* s, const char* error)
+{
+	if (s->rfp)
+	{
+		fclose(s->rfp);
+		s->rfp = NULL;
+	}
+	char* paths = NULL;
+	if (!error && s->rbatch)
+	{
+		/* Top-level items: names without a separator. */
+		size_t cap = 1;
+		for (UINT32 i = 0; i < s->rcount; i++)
+			cap += strlen(s->rbatch) + 2 + 4 * ARRAYSIZE(s->rfiles[i].cFileName);
+		paths = calloc(cap, 1);
+		for (UINT32 i = 0; paths && i < s->rcount; i++)
+		{
+			char* name = ConvertWCharNToUtf8Alloc(s->rfiles[i].cFileName,
+			                                      ARRAYSIZE(s->rfiles[i].cFileName), NULL);
+			if (name && !strchr(name, '\\') && !strchr(name, '/') && name[0])
+			{
+				if (paths[0])
+					strcat(paths, "\n");
+				strcat(paths, s->rbatch);
+				strcat(paths, "/");
+				strcat(paths, name);
+			}
+			free(name);
+		}
+	}
+	report(s, 1, "clipboard: file copy from server %s", error ? error : "done");
+	if (s->cb.clipboard_files)
+		s->cb.clipboard_files(s->user, paths ? paths : "", error);
+	free(paths);
+	free(s->rfiles);
+	s->rfiles = NULL;
+	s->rcount = 0;
+	free(s->rbatch);
+	s->rbatch = NULL;
+}
+
+/* A server file name made safe as a path below our folder ('/' separated, no "..", no root). */
+static char* safe_relative(const WCHAR* wname, size_t max)
+{
+	char* name = ConvertWCharNToUtf8Alloc(wname, max, NULL);
+	if (!name)
+		return NULL;
+	char* out = calloc(strlen(name) + 1, 1);
+	if (!out)
+	{
+		free(name);
+		return NULL;
+	}
+	char* o = out;
+	char* save = NULL;
+	for (char* p = name; *p; p++)
+		if (*p == '\\')
+			*p = '/';
+	for (char* part = strtok_r(name, "/", &save); part; part = strtok_r(NULL, "/", &save))
+	{
+		if (strcmp(part, ".") == 0 || strcmp(part, "..") == 0 || strchr(part, ':'))
+			continue;
+		if (o != out)
+			*o++ = '/';
+		strcpy(o, part);
+		o += strlen(part);
+	}
+	*o = '\0';
+	free(name);
+	if (!out[0])
+	{
+		free(out);
+		return NULL;
+	}
+	return out;
+}
+
+static UINT request_next_chunk(rb_session* s, CliprdrClientContext* clip);
+
+/* Opens the next file of the copy (creating folders on the way) and asks for its first bytes. */
+static UINT next_file(rb_session* s, CliprdrClientContext* clip)
+{
+	while (s->rindex < s->rcount)
+	{
+		const FILEDESCRIPTORW* fd = &s->rfiles[s->rindex];
+		char* rel = safe_relative(fd->cFileName, ARRAYSIZE(fd->cFileName));
+		if (!rel)
+		{
+			s->rindex++;
+			continue;
+		}
+		char* full = calloc(strlen(s->rbatch) + strlen(rel) + 2, 1);
+		if (!full)
+		{
+			free(rel);
+			finish_download(s, "out of memory");
+			return CHANNEL_RC_OK;
+		}
+		sprintf(full, "%s/%s", s->rbatch, rel);
+		free(rel);
+		/* parent folders */
+		for (char* p = full + strlen(s->rbatch) + 1; *p; p++)
+			if (*p == '/')
+			{
+				*p = '\0';
+				rb_mkdir(full);
+				*p = '/';
+			}
+		if ((fd->dwFlags & FD_ATTRIBUTES) && (fd->dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY))
+		{
+			rb_mkdir(full);
+			free(full);
+			s->rindex++;
+			continue;
+		}
+		s->rfp = fopen(full, "wb");
+		free(full);
+		if (!s->rfp)
+		{
+			finish_download(s, "cannot write file");
+			return CHANNEL_RC_OK;
+		}
+		s->roffset = 0;
+		s->rsize = ((UINT64)fd->nFileSizeHigh << 32) | fd->nFileSizeLow;
+		if (s->rsize == 0)
+		{
+			fclose(s->rfp);
+			s->rfp = NULL;
+			s->rindex++;
+			continue;
+		}
+		return request_next_chunk(s, clip);
+	}
+	finish_download(s, NULL);
+	return CHANNEL_RC_OK;
+}
+
+static UINT request_next_chunk(rb_session* s, CliprdrClientContext* clip)
+{
+	const UINT64 left = s->rsize - s->roffset;
+	CLIPRDR_FILE_CONTENTS_REQUEST request = { 0 };
+	request.common.msgType = CB_FILECONTENTS_REQUEST;
+	request.streamId = ++s->rstream;
+	request.listIndex = s->rindex;
+	request.dwFlags = FILECONTENTS_RANGE;
+	request.nPositionLow = (UINT32)(s->roffset & 0xFFFFFFFF);
+	request.nPositionHigh = (UINT32)(s->roffset >> 32);
+	request.cbRequested = left < RB_FILE_CHUNK ? (UINT32)left : RB_FILE_CHUNK;
+	return clip->ClientFileContentsRequest(clip, &request);
+}
+
+static UINT rb_cliprdr_server_file_contents_response(CliprdrClientContext* clip,
+                                                     const CLIPRDR_FILE_CONTENTS_RESPONSE* response)
+{
+	rb_session* s = (rb_session*)clip->custom;
+	if (!s->rfp || response->streamId != s->rstream)
+		return CHANNEL_RC_OK;
+	if (response->common.msgFlags != CB_RESPONSE_OK)
+	{
+		finish_download(s, "server refused the file");
+		return CHANNEL_RC_OK;
+	}
+	const UINT32 n = response->cbRequested;
+	if (n == 0 || (n && fwrite(response->requestedData, 1, n, s->rfp) != n))
+	{
+		finish_download(s, n ? "cannot write file" : "file ended early");
+		return CHANNEL_RC_OK;
+	}
+	s->roffset += n;
+	if (s->roffset < s->rsize)
+		return request_next_chunk(s, clip);
+	fclose(s->rfp);
+	s->rfp = NULL;
+	s->rindex++;
+	return next_file(s, clip);
+}
+
+/* The server's file list arrived: copy everything into a new folder under download_dir. */
+static UINT start_download(rb_session* s, CliprdrClientContext* clip, const BYTE* data, UINT32 len)
+{
+	if (s->rfp)
+		finish_download(s, "replaced by a newer copy");
+	FILEDESCRIPTORW* files = NULL;
+	UINT32 count = 0;
+	if (cliprdr_parse_file_list(data, len, &files, &count) != CHANNEL_RC_OK || count == 0)
+	{
+		free(files);
+		report(s, 1, "clipboard: server file list could not be read");
+		return CHANNEL_RC_OK;
+	}
+	UINT64 total = 0;
+	for (UINT32 i = 0; i < count; i++)
+		total += ((UINT64)files[i].nFileSizeHigh << 32) | files[i].nFileSizeLow;
+	report(s, 1, "clipboard: server copied %u items, %llu bytes", count, (unsigned long long)total);
+	s->rfiles = files;
+	s->rcount = count;
+	s->rindex = 0;
+	EnterCriticalSection(&s->lock);
+	const char* dir = s->download_dir;
+	if (dir)
+	{
+		s->rbatch = calloc(strlen(dir) + 32, 1);
+		if (s->rbatch)
+			sprintf(s->rbatch, "%s/%llu", dir, (unsigned long long)GetTickCount64());
+	}
+	LeaveCriticalSection(&s->lock);
+	if (!s->rbatch)
+	{
+		finish_download(s, "no download folder");
+		return CHANNEL_RC_OK;
+	}
+	if (total > RB_MAX_DOWNLOAD)
+	{
+		finish_download(s, "too large");
+		return CHANNEL_RC_OK;
+	}
+	rb_mkdir(dir);
+	rb_mkdir(s->rbatch);
+	return next_file(s, clip);
+}
+
 /* The server copied something: if it is text, ask for it. */
 static UINT rb_cliprdr_server_format_list(CliprdrClientContext* clip,
                                           const CLIPRDR_FORMAT_LIST* list)
@@ -237,6 +627,21 @@ static UINT rb_cliprdr_server_format_list(CliprdrClientContext* clip,
 		snprintf(ids + strlen(ids), sizeof(ids) - strlen(ids), "%s%u", i ? "," : "",
 		         list->formats[i].formatId);
 	report(s, 1, "clipboard: server offers %u formats (%s)", list->numFormats, ids);
+	for (UINT32 i = 0; i < list->numFormats; i++)
+	{
+		const char* name = list->formats[i].formatName;
+		if (name && strcmp(name, "FileGroupDescriptorW") == 0)
+		{
+			CLIPRDR_FORMAT_DATA_REQUEST request = { 0 };
+			request.common.msgType = CB_FORMAT_DATA_REQUEST;
+			request.requestedFormatId = list->formats[i].formatId;
+			s->requested_format = request.requestedFormatId;
+			s->remote_filegroup_id = request.requestedFormatId;
+			const UINT req = clip->ClientFormatDataRequest(clip, &request);
+			report(s, 1, "clipboard: asked server for its file list (rc=%u)", req);
+			return req;
+		}
+	}
 	for (UINT32 i = 0; i < list->numFormats; i++)
 	{
 		if (list->formats[i].formatId == CF_UNICODETEXT)
@@ -268,6 +673,9 @@ static UINT rb_cliprdr_server_format_data_response(CliprdrClientContext* clip,
 	rb_session* s = (rb_session*)clip->custom;
 	report(s, 1, "clipboard: server text %u bytes (flags 0x%x)", response->common.dataLen,
 	       response->common.msgFlags);
+	if (response->common.msgFlags == CB_RESPONSE_OK && s->remote_filegroup_id &&
+	    s->requested_format == s->remote_filegroup_id)
+		return start_download(s, clip, response->requestedFormatData, response->common.dataLen);
 	if (response->common.msgFlags != CB_RESPONSE_OK || s->requested_format != CF_UNICODETEXT)
 		return CHANNEL_RC_OK;
 	const size_t chars = response->common.dataLen / sizeof(WCHAR);
@@ -301,7 +709,18 @@ static UINT rb_cliprdr_server_format_data_request(CliprdrClientContext* clip,
 	response.common.msgFlags = CB_RESPONSE_FAIL;
 
 	WCHAR* wide = NULL;
-	if (request->requestedFormatId == CF_UNICODETEXT)
+	BYTE* filelist = NULL;
+	if (request->requestedFormatId == RB_FMT_FILEGROUP)
+	{
+		UINT32 len = 0;
+		if (build_file_list(s, &filelist, &len))
+		{
+			response.common.msgFlags = CB_RESPONSE_OK;
+			response.common.dataLen = len;
+			response.requestedFormatData = filelist;
+		}
+	}
+	else if (request->requestedFormatId == CF_UNICODETEXT)
 	{
 		EnterCriticalSection(&s->lock);
 		char* text = s->local_text ? _strdup(s->local_text) : NULL;
@@ -339,6 +758,7 @@ static UINT rb_cliprdr_server_format_data_request(CliprdrClientContext* clip,
 	report(s, 1, "clipboard: server asked format %u, sent %u bytes", request->requestedFormatId,
 	       response.common.dataLen);
 	free(wide);
+	free(filelist);
 	return rc;
 }
 
@@ -351,6 +771,8 @@ static void setup_cliprdr(rb_session* s, CliprdrClientContext* clip)
 	clip->ServerFormatListResponse = rb_cliprdr_server_format_list_response;
 	clip->ServerFormatDataResponse = rb_cliprdr_server_format_data_response;
 	clip->ServerFormatDataRequest = rb_cliprdr_server_format_data_request;
+	clip->ServerFileContentsRequest = rb_cliprdr_server_file_contents_request;
+	clip->ServerFileContentsResponse = rb_cliprdr_server_file_contents_response;
 	EnterCriticalSection(&s->lock);
 	s->cliprdr = clip;
 	LeaveCriticalSection(&s->lock);
@@ -718,12 +1140,88 @@ RB_API void rb_set_clipboard_text(rb_session* s, const char* utf8)
 	EnterCriticalSection(&s->lock);
 	free(s->local_text);
 	s->local_text = (utf8 && *utf8) ? _strdup(utf8) : NULL;
+	free_local_files(s->local_files, s->local_file_count);
+	s->local_files = NULL;
+	s->local_file_count = 0;
 	const BOOL ready = s->cliprdr_ready && s->cliprdr;
 	LeaveCriticalSection(&s->lock);
 	report(s, 1, "clipboard: local text %s, channel %s", (utf8 && *utf8) ? "set" : "cleared",
 	       ready ? "ready" : "not ready");
 	if (ready)
 		send_client_format_list(s);
+}
+
+/* Files copied on this Mac. spec: one item per line, "D\t<rel>" for a folder or
+ * "F\t<size>\t<rel>\t<absolute path>" for a file; NULL or "" clears them. */
+RB_API void rb_set_clipboard_files(rb_session* s, const char* spec)
+{
+	if (!s)
+		return;
+	rb_local_file* files = NULL;
+	UINT32 count = 0;
+	if (spec && *spec)
+	{
+		char* copy = _strdup(spec);
+		size_t lines = 1;
+		for (const char* p = spec; *p; p++)
+			if (*p == '\n')
+				lines++;
+		files = calloc(lines, sizeof(rb_local_file));
+		char* save = NULL;
+		for (char* line = copy && files ? strtok_r(copy, "\n", &save) : NULL; line;
+		     line = strtok_r(NULL, "\n", &save))
+		{
+			char* f1 = NULL;
+			char* kind = strtok_r(line, "\t", &f1);
+			if (!kind)
+				continue;
+			if (kind[0] == 'D')
+			{
+				char* rel = strtok_r(NULL, "\t", &f1);
+				if (rel)
+					files[count++].rel = _strdup(rel);
+			}
+			else if (kind[0] == 'F')
+			{
+				char* size = strtok_r(NULL, "\t", &f1);
+				char* rel = strtok_r(NULL, "\t", &f1);
+				char* path = strtok_r(NULL, "\t", &f1);
+				if (size && rel && path)
+				{
+					files[count].size = strtoull(size, NULL, 10);
+					files[count].rel = _strdup(rel);
+					files[count].path = _strdup(path);
+					count++;
+				}
+			}
+		}
+		free(copy);
+	}
+	EnterCriticalSection(&s->lock);
+	free_local_files(s->local_files, s->local_file_count);
+	s->local_files = files;
+	s->local_file_count = count;
+	if (count)
+	{
+		free(s->local_text);
+		s->local_text = NULL;
+	}
+	const BOOL ready = s->cliprdr_ready && s->cliprdr;
+	LeaveCriticalSection(&s->lock);
+	report(s, 1, "clipboard: local files set (%u items), channel %s", count, ready ? "ready" : "not ready");
+	if (ready)
+		send_client_format_list(s);
+}
+
+/* Folder where files copied on the server are written (created when needed). */
+RB_API void rb_set_download_dir(rb_session* s, const char* dir)
+{
+	if (!s)
+		return;
+	EnterCriticalSection(&s->lock);
+	free(s->download_dir);
+	s->download_dir = (dir && *dir) ? _strdup(dir) : NULL;
+	LeaveCriticalSection(&s->lock);
 }
 
 /* Ask the server to change the desktop size (needs the display control channel). */
@@ -771,6 +1269,12 @@ RB_API void rb_free(rb_session* s)
 		freerdp_client_context_free(s->context);
 	}
 	free(s->local_text);
+	free_local_files(s->local_files, s->local_file_count);
+	if (s->rfp)
+		fclose(s->rfp);
+	free(s->rfiles);
+	free(s->rbatch);
+	free(s->download_dir);
 	DeleteCriticalSection(&s->lock);
 	free(s);
 }

@@ -26,6 +26,7 @@ public static unsafe class RdpBridge
         public delegate* unmanaged[Cdecl]<IntPtr, byte*, void> ClipboardText;
         public delegate* unmanaged[Cdecl]<IntPtr, byte*, int, byte*, byte*, byte*, int, int> VerifyCertificate;
         public delegate* unmanaged[Cdecl]<IntPtr, int, byte*, void> Log;
+        public delegate* unmanaged[Cdecl]<IntPtr, byte*, byte*, void> ClipboardFiles;
     }
 
     static RdpBridge()
@@ -70,6 +71,8 @@ public static unsafe class RdpBridge
     [DllImport(Lib)] public static extern void rb_set_clipboard_text(IntPtr session, [MarshalAs(UnmanagedType.LPUTF8Str)] string? text);
     [DllImport(Lib)] public static extern int rb_resize(IntPtr session, int width, int height);
     [DllImport(Lib)] public static extern void rb_set_scale(IntPtr session, int percent);
+    [DllImport(Lib)] public static extern void rb_set_clipboard_files(IntPtr session, [MarshalAs(UnmanagedType.LPUTF8Str)] string? spec);
+    [DllImport(Lib)] public static extern void rb_set_download_dir(IntPtr session, [MarshalAs(UnmanagedType.LPUTF8Str)] string? dir);
     [DllImport(Lib)] public static extern void rb_disconnect(IntPtr session);
     [DllImport(Lib)] public static extern void rb_free(IntPtr session);
 

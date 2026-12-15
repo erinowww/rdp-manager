@@ -26,6 +26,8 @@ jobs:
           net user rdptest "Test-Pass-123!" /add
           net localgroup "Remote Desktop Users" rdptest /add
           net localgroup Administrators rdptest /add
+          New-Item -ItemType Directory -Force C:\cliptest | Out-Null
+          icacls C:\cliptest /grant 'Everyone:(OI)(CI)F' | Out-Null
           Get-Service TermService | Select-Object Status
       - uses: actions/cache/restore@v4
         id: frdp
@@ -98,6 +100,6 @@ jobs:
           Set-Location C:\harness
           .\wintest.exe 200
           $code = $LASTEXITCODE
-          Get-Content "$env:TEMP\wintest-data\logs\*.log" | Select-String -Pattern "clipboard|Pano|pano|Bağlan|ölçek"
+          Get-Content "$env:TEMP\wintest-data\logs\*.log" | Select-String -Pattern "clipboard|Pano|pano|Bağlan|ölçek|dosya|öğe"
           foreach ($f in Get-ChildItem shot-*.png) { "PNG $($f.Name) $([Convert]::ToBase64String([IO.File]::ReadAllBytes($f.FullName)))" }
           exit $code
