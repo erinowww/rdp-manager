@@ -60,7 +60,7 @@ Keychain items: service **RDP Manager**, account `TERMSRV/<server>` or `RdpManag
 ## Build
 
 On a Mac with the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0), Xcode command line
-tools and `brew install cmake ninja pkgconf openssl@3`:
+tools and `brew install cmake ninja pkgconf` (OpenSSL is built from source by the script):
 
 ```sh
 mac/native/build-native.sh osx-arm64   # RDP engine: FreeRDP (static) + bridge -> mac/native/out/

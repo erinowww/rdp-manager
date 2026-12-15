@@ -98,12 +98,14 @@ jobs:
           dotnet-version: 8.0.x
 
       - name: Build tools
-        run: brew install ninja pkgconf openssl@3
+        run: brew install ninja pkgconf
 
       # FreeRDP takes a few minutes to compile; keep the result until the script or version changes.
       - uses: actions/cache@v4
         with:
-          path: mac/native/work/prefix-${{ matrix.rid }}
+          path: |
+            mac/native/work/prefix-${{ matrix.rid }}
+            mac/native/work/openssl-${{ matrix.rid }}
           key: freerdp-${{ matrix.rid }}-${{ hashFiles('mac/native/build-native.sh') }}
 
       - name: Build RDP engine (FreeRDP + bridge)

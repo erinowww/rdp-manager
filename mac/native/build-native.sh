@@ -4,13 +4,15 @@
 #
 #   ./build-native.sh osx-arm64 | osx-x64 | linux-x64
 #
-# macOS needs Xcode command line tools, cmake, ninja and OpenSSL 3 (brew install cmake ninja openssl@3).
+# macOS needs Xcode command line tools, cmake, ninja and pkg-config (brew install cmake ninja pkgconf);
+# OpenSSL is built from source by this script.
 # Linux (for development and tests) needs cmake, ninja, a C compiler and libssl-dev.
 # FreeRDP is Apache-2.0 licensed; see THIRD-PARTY-NOTICES.md.
 set -euo pipefail
 
 RID="${1:?runtime: osx-arm64, osx-x64 or linux-x64}"
 FREERDP_VERSION="${FREERDP_VERSION:-3.34.2}"
+OPENSSL_VERSION="${OPENSSL_VERSION:-3.5.10}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 WORK="${NATIVE_WORK:-$HERE/work}"
 SRC="$WORK/FreeRDP-$FREERDP_VERSION"
@@ -22,7 +24,17 @@ EXTRA=()
 case "$RID" in
   osx-arm64|osx-x64)
     ARCH=$([ "$RID" = osx-arm64 ] && echo arm64 || echo x86_64)
-    OPENSSL="${OPENSSL_ROOT_DIR:-$(brew --prefix openssl@3)}"
+    # OpenSSL is built here (static, for macOS 12+) so the app runs on older macOS versions too
+    # and never needs Homebrew. OPENSSL_ROOT_DIR can point to another static build instead.
+    OPENSSL="${OPENSSL_ROOT_DIR:-$WORK/openssl-$RID}"
+    if [ ! -f "$OPENSSL/lib/libcrypto.a" ]; then
+      OSSL_SRC="$WORK/openssl-src-$OPENSSL_VERSION"
+      [ -d "$OSSL_SRC" ] || git clone --quiet --depth 1 --branch "openssl-$OPENSSL_VERSION" https://github.com/openssl/openssl "$OSSL_SRC"
+      OSSL_BUILD="$WORK/openssl-build-$RID"
+      rm -rf "$OSSL_BUILD" && mkdir -p "$OSSL_BUILD"
+      (cd "$OSSL_BUILD" && "$OSSL_SRC/Configure" "darwin64-$ARCH-cc" no-shared no-tests no-docs no-apps \
+         -mmacosx-version-min=12.0 --prefix="$OPENSSL" --libdir=lib && make -j"$(sysctl -n hw.ncpu)" && make install_sw > /dev/null)
+    fi
     EXTRA+=(-DCMAKE_OSX_ARCHITECTURES="$ARCH" -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0
             -DOPENSSL_ROOT_DIR="$OPENSSL" -DOPENSSL_USE_STATIC_LIBS=ON -DWITH_CLIENT_MAC=OFF)
     LIBNAME=librdpbridge.dylib ;;
@@ -71,7 +83,8 @@ case "$RID" in
     cc -arch "$ARCH" -mmacosx-version-min=12.0 -O2 -fvisibility=hidden -dynamiclib \
       -install_name @rpath/librdpbridge.dylib $CFLAGS "$HERE/rdpbridge/rdpbridge.c" -o "$OUT/$LIBNAME" \
       -L"$OPENSSL/lib" $LIBS -framework CoreFoundation -framework Foundation -framework Security -framework IOKit -framework AppKit \
-      -framework AudioToolbox -framework CoreAudio -framework SystemConfiguration -framework CoreServices
+      -framework AudioToolbox -framework CoreAudio -framework AVFoundation -framework Carbon \
+      -framework SystemConfiguration -framework CoreServices
     # Only system libraries may remain as dependencies.
     if otool -L "$OUT/$LIBNAME" | tail -n +2 | grep -vE "^\s*(/usr/lib/|/System/Library/|@rpath/librdpbridge)"; then
       echo "error: librdpbridge depends on non-system libraries (see above)" >&2
