@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:m="using:RdpManager.Models"
+        xmlns:s="using:RdpManager.Services"
         x:Class="RdpManager.Views.MainWindow"
         Title="RDP Manager"
         Width="1100" Height="720" MinWidth="760" MinHeight="460"
@@ -14,6 +15,7 @@
     <!-- Tile: a large preview area like Windows App, name and address under it. -->
     <DataTemplate x:Key="TileTemplate" x:DataType="m:RdpConnection">
       <StackPanel Classes="tile" Width="248" Margin="0,0,18,22" Background="Transparent"
+                  PointerPressed="Tile_PointerPressed" PointerMoved="Tile_PointerMoved" PointerReleased="Tile_PointerReleased"
                   ContextRequested="Card_ContextRequested">
         <Panel Height="148">
           <Border Classes="preview" CornerRadius="12" Background="{Binding PreviewBrush}" ClipToBounds="True">
@@ -45,7 +47,8 @@
 
     <!-- List row -->
     <DataTemplate x:Key="ListTemplate" x:DataType="m:RdpConnection">
-      <Border Classes="row" Padding="10,8" ContextRequested="Card_ContextRequested">
+      <Border Classes="row" Padding="10,8" ContextRequested="Card_ContextRequested"
+              PointerPressed="Tile_PointerPressed" PointerMoved="Tile_PointerMoved" PointerReleased="Tile_PointerReleased">
         <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto">
           <Border Width="52" Height="34" CornerRadius="6" Background="{Binding PreviewBrush}">
             <TextBlock Text="{Binding Initial}" Foreground="White" FontWeight="SemiBold"
@@ -218,6 +221,26 @@
                 <TextBlock Text="{DynamicResource L.Mac.NavRecent}" />
               </StackPanel>
             </ListBoxItem>
+          </ListBox>
+          <!-- The user's own groups -->
+          <DockPanel Margin="0,14,0,0">
+            <Button DockPanel.Dock="Right" Classes="icon" Content="+" FontSize="15" Padding="6,0" MinWidth="22"
+                    ToolTip.Tip="{DynamicResource L.Mac.NewGroup}" Click="NewGroup_Click" />
+            <TextBlock Classes="section" Text="{DynamicResource L.Mac.NavGroups}" VerticalAlignment="Center" />
+          </DockPanel>
+          <TextBlock x:Name="GroupsHint" Classes="muted" FontSize="12" Margin="10,2,4,4" TextWrapping="Wrap"
+                     Text="{DynamicResource L.Mac.GroupsHint}" />
+          <ListBox x:Name="GroupList" Background="Transparent" SelectionMode="Single" SelectionChanged="GroupList_SelectionChanged"
+                   DragDrop.AllowDrop="True">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="s:GroupItem">
+                <DockPanel Background="Transparent" ContextRequested="Group_ContextRequested">
+                  <TextBlock DockPanel.Dock="Right" Classes="muted" Text="{Binding CountText}" VerticalAlignment="Center" />
+                  <TextBlock Text="📁" Width="18" Margin="0,0,10,0" />
+                  <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                </DockPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
           </ListBox>
           <StackPanel x:Name="OpenPanel" IsVisible="False" Margin="0,14,0,0">
             <TextBlock Classes="section" Text="{DynamicResource L.Mac.NavSessions}" />

@@ -56,5 +56,16 @@
   "Mac.FileCopied": "\"{0}\" was copied to the Mac. Paste it in Finder with ⌘V.",
   "Mac.FilesCopied": "{0} items were copied to the Mac. Paste them in Finder with ⌘V.",
   "Mac.FilesTooLarge": "The copied files are larger than 2 GB and were not transferred.",
-  "Mac.FilesFailed": "The files on the server could not be copied to the Mac."
+  "Mac.FilesFailed": "The files on the server could not be copied to the Mac.",
+  "Mac.NavGroups": "Groups",
+  "Mac.NewGroup": "New group",
+  "Mac.GroupsHint": "Press + to make your own groups.",
+  "Mac.GroupNameLabel": "Group name (e.g. Shared)",
+  "Mac.GroupRename": "Rename group",
+  "Mac.GroupDelete": "Delete group",
+  "Mac.GroupDeleteConfirm": "Delete the group \"{0}\"? Its connections are not deleted and stay under All connections.",
+  "Mac.Groups": "Groups",
+  "Mac.NewGroupWith": "New group with this connection…",
+  "Mac.EmptyGroup": "This group is empty. Drag a connection here or use Groups in a connection's ⋯ menu.",
+  "Mac.AddedToGroup": "\"{0}\" was added to \"{1}\"."
 }

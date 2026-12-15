@@ -56,5 +56,16 @@
   "Mac.FileCopied": "\"{0}\" Mac'e kopyalandı. Finder'da ⌘V ile yapıştırabilirsiniz.",
   "Mac.FilesCopied": "{0} öğe Mac'e kopyalandı. Finder'da ⌘V ile yapıştırabilirsiniz.",
   "Mac.FilesTooLarge": "Kopyalanan dosyalar 2 GB'tan büyük, Mac'e aktarılmadı.",
-  "Mac.FilesFailed": "Sunucudaki dosyalar Mac'e kopyalanamadı."
+  "Mac.FilesFailed": "Sunucudaki dosyalar Mac'e kopyalanamadı.",
+  "Mac.NavGroups": "Gruplar",
+  "Mac.NewGroup": "Yeni grup",
+  "Mac.GroupsHint": "Kendi gruplarınızı oluşturmak için + düğmesine basın.",
+  "Mac.GroupNameLabel": "Grup adı (ör. Ortak)",
+  "Mac.GroupRename": "Grubu yeniden adlandır",
+  "Mac.GroupDelete": "Grubu sil",
+  "Mac.GroupDeleteConfirm": "\"{0}\" grubu silinsin mi? İçindeki bağlantılar silinmez, Tüm bağlantılar'da kalır.",
+  "Mac.Groups": "Gruplar",
+  "Mac.NewGroupWith": "Yeni grup oluştur ve ekle…",
+  "Mac.EmptyGroup": "Bu grup boş. Bir bağlantıyı buraya sürükleyin veya bağlantının ⋯ menüsünden Gruplar'ı seçin.",
+  "Mac.AddedToGroup": "\"{0}\", \"{1}\" grubuna eklendi."
 }

@@ -33,6 +33,11 @@ public partial class MainWindow : Window
         Logger.Info($"{_all.Count} kayıtlı bağlantı yüklendi.");
 
         OpenList.ItemsSource = _open;
+        _groups = GroupStore.Load(_all);
+        GroupList.ItemsSource = _groupItems;
+        GroupList.AddHandler(DragDrop.DragOverEvent, GroupList_DragOver);
+        GroupList.AddHandler(DragDrop.DropEvent, GroupList_Drop);
+        RefreshGroups();
         FloatTabs.ItemsSource = _open;
         _floatHideTimer.Tick += (_, _) => { _floatHideTimer.Stop(); HideFloatBar(); };
         Activated += async (_, _) => await PushLocalClipboardAsync();
@@ -51,11 +56,175 @@ public partial class MainWindow : Window
 
     // ----- List -----
 
-    private string Section => (NavList.SelectedItem as ListBoxItem)?.Tag as string ?? "all";
+    private string Section => GroupList.SelectedItem is GroupItem g ? "group"
+        : (NavList.SelectedItem as ListBoxItem)?.Tag as string ?? "all";
+
+    private string? SelectedGroup => (GroupList.SelectedItem as GroupItem)?.Name;
+
+    // ----- Groups -----
+
+    private List<string> _groups = new();
+    private readonly ObservableCollection<GroupItem> _groupItems = new();
+    private bool _refreshingGroups;
+
+    private void RefreshGroups()
+    {
+        if (_refreshingGroups) return;
+        _refreshingGroups = true;
+        var selected = SelectedGroup;
+        // Update in place: rebuilding the list while its selection is changing breaks the ListBox.
+        var fresh = _groups.Select(name => new GroupItem(name, _all.Count(c => c.InGroup(name)))).ToList();
+        for (int i = 0; i < fresh.Count; i++)
+        {
+            if (i >= _groupItems.Count) _groupItems.Add(fresh[i]);
+            else if (_groupItems[i] != fresh[i]) _groupItems[i] = fresh[i];
+        }
+        while (_groupItems.Count > fresh.Count) _groupItems.RemoveAt(_groupItems.Count - 1);
+        var want = selected is null ? null : _groupItems.FirstOrDefault(g => g.Name == selected);
+        if (!Equals(GroupList.SelectedItem, want)) GroupList.SelectedItem = want;
+        GroupsHint.IsVisible = _groups.Count == 0;
+        _refreshingGroups = false;
+    }
+
+    private void GroupList_SelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (_refreshingGroups || _suppressNav || GroupList.SelectedItem is null) return;
+        _suppressNav = true;
+        NavList.SelectedItem = null;
+        _suppressNav = false;
+        if (SessionHost.IsVisible) ShowHome(); else Refresh();
+    }
+
+    private async void NewGroup_Click(object? sender, RoutedEventArgs e) => await NewGroupAsync(null);
+
+    private async Task<string?> NewGroupAsync(RdpConnection? addThis)
+    {
+        var name = GroupStore.Clean(await Dialogs.InputAsync(this, MacText.T("Mac.NewGroup"), MacText.T("Mac.GroupNameLabel"), "", MacText.T("Common.Save")));
+        if (name.Length == 0) return null;
+        if (!_groups.Contains(name, StringComparer.CurrentCultureIgnoreCase)) _groups.Add(name);
+        else name = _groups.First(g => string.Equals(g, name, StringComparison.CurrentCultureIgnoreCase));
+        GroupStore.Save(_groups);
+        if (addThis is not null) GroupStore.AddTo(addThis, name);
+        Logger.Info($"Grup oluşturuldu: {name}");
+        Persist();
+        return name;
+    }
+
+    private void Group_ContextRequested(object? sender, ContextRequestedEventArgs e)
+    {
+        if (sender is not Control { DataContext: GroupItem g } row) return;
+        e.Handled = true;
+        var menu = new ContextMenu();
+        menu.Items.Add(Item(MacText.T("Mac.GroupRename"), async () => await RenameGroupAsync(g.Name)));
+        menu.Items.Add(Item(MacText.T("Mac.GroupDelete"), async () => await DeleteGroupAsync(g.Name)));
+        menu.Open(row);
+    }
+
+    private async Task RenameGroupAsync(string old)
+    {
+        var name = GroupStore.Clean(await Dialogs.InputAsync(this, MacText.T("Mac.GroupRename"), MacText.T("Mac.GroupNameLabel"), old, MacText.T("Common.Save")));
+        if (name.Length == 0 || name == old) return;
+        if (_groups.Any(g => g != old && string.Equals(g, name, StringComparison.CurrentCultureIgnoreCase))) return;
+        _groups[_groups.IndexOf(old)] = name;
+        foreach (var c in _all.Where(c => c.InGroup(old))) { GroupStore.RemoveFrom(c, old); GroupStore.AddTo(c, name); }
+        GroupStore.Save(_groups);
+        Persist();
+        GroupList.SelectedItem = _groupItems.FirstOrDefault(i => i.Name == name);
+    }
+
+    private async Task DeleteGroupAsync(string name)
+    {
+        if (!await Dialogs.ConfirmAsync(this, MacText.T("Mac.GroupDelete"), MacText.T("Mac.GroupDeleteConfirm", name))) return;
+        _groups.Remove(name);
+        foreach (var c in _all) GroupStore.RemoveFrom(c, name);
+        GroupStore.Save(_groups);
+        if (SelectedGroup == name) { GroupList.SelectedItem = null; NavList.SelectedIndex = 0; }
+        Persist();
+        Logger.Info($"Grup silindi: {name}");
+    }
+
+    // "Groups" submenu of a connection: tick to add or remove, or make a new group with it.
+    private MenuItem GroupsMenu(RdpConnection c)
+    {
+        var root = new MenuItem { Header = MacText.T("Mac.Groups") };
+        foreach (var name in _groups)
+        {
+            var group = name;
+            var item = new MenuItem { Header = group, Icon = c.InGroup(group) ? new TextBlock { Text = "✓" } : null };
+            item.Click += (_, _) =>
+            {
+                if (c.InGroup(group)) GroupStore.RemoveFrom(c, group); else GroupStore.AddTo(c, group);
+                Persist();
+            };
+            root.Items.Add(item);
+        }
+        if (_groups.Count > 0) root.Items.Add(new Separator());
+        root.Items.Add(Item(MacText.T("Mac.NewGroupWith"), async () => await NewGroupAsync(c)));
+        return root;
+    }
+
+    // Dragging a connection onto a group adds it there.
+    private const string DragFormat = "application/x-rdpmanager-connection";
+    private Avalonia.Point? _dragStart;
+    private RdpConnection? _dragItem;
+
+    private void Tile_PointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (sender is Control { DataContext: RdpConnection c } && e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+        {
+            _dragStart = e.GetPosition(this);
+            _dragItem = c;
+        }
+    }
+
+    private async void Tile_PointerMoved(object? sender, PointerEventArgs e)
+    {
+        if (_dragStart is not { } start || _dragItem is not { } c || _groups.Count == 0) return;
+        var p = e.GetPosition(this);
+        if (Math.Abs(p.X - start.X) + Math.Abs(p.Y - start.Y) < 8) return;
+        _dragStart = null;
+        _dragItem = null;
+#pragma warning disable CS0618 // DataObject is the drag API that works on every platform in 11.x
+        var data = new DataObject();
+        data.Set(DragFormat, c.Id.ToString());
+        await DragDrop.DoDragDrop(e, data, DragDropEffects.Copy);
+#pragma warning restore CS0618
+    }
+
+    private void Tile_PointerReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        _dragStart = null;
+        _dragItem = null;
+    }
+
+#pragma warning disable CS0618
+    private void GroupList_DragOver(object? sender, DragEventArgs e)
+    {
+        e.DragEffects = e.Data.Contains(DragFormat) && GroupAt(e) is not null ? DragDropEffects.Copy : DragDropEffects.None;
+    }
+
+    private void GroupList_Drop(object? sender, DragEventArgs e)
+    {
+        if (e.Data.Get(DragFormat) is not string id || GroupAt(e) is not { } group) return;
+        if (_all.FirstOrDefault(c => c.Id.ToString() == id) is not { } c) return;
+        GroupStore.AddTo(c, group.Name);
+        Persist();
+        ShowToast(MacText.T("Mac.AddedToGroup", c.Name, group.Name));
+    }
+#pragma warning restore CS0618
+
+    private GroupItem? GroupAt(DragEventArgs e) =>
+        (e.Source as Avalonia.Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true)?.DataContext as GroupItem;
 
     private void NavList_SelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
         if (_suppressNav || ConnectionList is null) return;
+        if (NavList.SelectedItem is not null && GroupList.SelectedItem is not null)
+        {
+            _refreshingGroups = true;
+            GroupList.SelectedItem = null;
+            _refreshingGroups = false;
+        }
         if (NavList.SelectedItem is not null && SessionHost.IsVisible) ShowHome();
         else Refresh();
     }
@@ -69,8 +238,10 @@ public partial class MainWindow : Window
         IEnumerable<RdpConnection> items = _all.Where(c => q.Length == 0
             || c.Name.Contains(q, StringComparison.CurrentCultureIgnoreCase)
             || c.Host.Contains(q, StringComparison.CurrentCultureIgnoreCase));
+        var group = SelectedGroup;
         items = section switch
         {
+            "group" => items.Where(c => group is not null && c.InGroup(group)).OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase),
             "fav" => items.Where(c => c.IsFavorite).OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase),
             "recent" => items.Where(c => c.LastConnectedAt is not null).OrderByDescending(c => c.LastConnectedAt).Take(12),
             _ => items.OrderByDescending(c => c.IsFavorite)
@@ -85,13 +256,16 @@ public partial class MainWindow : Window
         }
         if (selected is not null && _visible.Contains(selected)) ConnectionList.SelectedItem = selected;
 
-        SectionTitle.Text = MacText.T(section switch { "fav" => "Mac.NavFavorites", "recent" => "Mac.NavRecent", _ => "Mac.NavAll" });
+        SectionTitle.Text = section == "group" ? group ?? ""
+            : MacText.T(section switch { "fav" => "Mac.NavFavorites", "recent" => "Mac.NavRecent", _ => "Mac.NavAll" });
+        RefreshGroups();
         EmptyPanel.IsVisible = _visible.Count == 0;
         EmptyAddButton.IsVisible = _all.Count == 0;
         (EmptyTitle.Text, EmptyHint.Text) =
             _all.Count == 0 ? (MacText.T("Main.EmptyTitle"), MacText.T("Main.EmptyHint"))
             : q.Length > 0 ? (MacText.T("Mac.NoMatches"), "")
             : section == "fav" ? (MacText.T("Mac.NavFavorites"), MacText.T("Mac.EmptyFavorites"))
+            : section == "group" ? (group ?? "", MacText.T("Mac.EmptyGroup"))
             : (MacText.T("Mac.NavRecent"), MacText.T("Mac.EmptyRecent"));
         EmptyHint.IsVisible = EmptyHint.Text.Length > 0;
         StatusText.Text = MacText.T("Main.Status", _all.Count, AppPaths.Root);
@@ -145,6 +319,7 @@ public partial class MainWindow : Window
     {
         var dlg = new ConnectionDialog();
         if (!await dlg.ShowDialog<bool>(this)) return;
+        if (SelectedGroup is { } group) GroupStore.AddTo(dlg.Result, group); // added while a group is open
         _all.Add(dlg.Result);
         Persist();
         Logger.Info($"Bağlantı eklendi: {dlg.Result.Name} ({dlg.Result.Host}:{dlg.Result.Port})");
@@ -678,6 +853,7 @@ public partial class MainWindow : Window
             c.IsFavorite = !c.IsFavorite;
             Persist();
         }));
+        menu.Items.Add(GroupsMenu(c));
         menu.Items.Add(new Separator());
         menu.Items.Add(Item(MacText.T("Common.Edit"), async () => await EditAsync(c)));
         menu.Items.Add(Item(MacText.T("Common.Delete"), async () => await DeleteAsync(c)));

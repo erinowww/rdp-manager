@@ -21,6 +21,13 @@ public class RdpConnection : INotifyPropertyChanged
     public DateTime CreatedAt { get; set; } = DateTime.Now;
     public DateTime? LastConnectedAt { get; set; }
 
+    // The user's own groups (e.g. "Ortak") this connection is in; it still shows under All connections.
+    // Left out of the file when empty; the Windows app keeps it as an unknown field.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? Groups { get; set; }
+
+    public bool InGroup(string name) => Groups?.Contains(name, StringComparer.CurrentCultureIgnoreCase) == true;
+
     // Fields this version does not know (e.g. folders added by a newer Windows build) are kept and
     // written back unchanged, so saving on the Mac never drops data.
     [JsonExtensionData]
