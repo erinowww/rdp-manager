@@ -57,8 +57,11 @@ jobs:
       - name: Bridge
         shell: pwsh
         run: |
+          Get-ChildItem C:/frdp/lib/cmake | Select-Object Name
           cmake -S .github/wintest/bridge -B C:\bridge-build -G Ninja -DCMAKE_BUILD_TYPE=Release `
-            -DCMAKE_PREFIX_PATH="C:/frdp;C:/vcpkg/installed/x64-windows-static-md" -DOPENSSL_USE_STATIC_LIBS=ON -DZLIB_USE_STATIC_LIBS=ON -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreadedDLL
+            -DWinPR3_DIR=C:/frdp/lib/cmake/WinPR3 -DFreeRDP3_DIR=C:/frdp/lib/cmake/FreeRDP3 `
+            -DFreeRDP-Client3_DIR=C:/frdp/lib/cmake/FreeRDP-Client3 -DOPENSSL_ROOT_DIR=C:/vcpkg/installed/x64-windows-static-md `
+            -DZLIB_ROOT=C:/vcpkg/installed/x64-windows-static-md -DOPENSSL_USE_STATIC_LIBS=ON -DZLIB_USE_STATIC_LIBS=ON -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreadedDLL
           if ($LASTEXITCODE) { exit 1 }
           cmake --build C:\bridge-build
           if ($LASTEXITCODE) { exit 1 }
