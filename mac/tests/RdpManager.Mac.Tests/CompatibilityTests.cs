@@ -68,7 +68,7 @@ public class CompatibilityTests : IDisposable
         Assert.Equal("f-123", obj.GetProperty("FolderId").GetString());
         var names = obj.EnumerateObject().Select(p => p.Name).ToHashSet();
         // Display-only properties are never saved.
-        foreach (var name in new[] { "DisplayUser", "HasUser", "Address", "Initial", "LastConnectedText", "FavoriteGlyph", "FavoriteTip" })
+        foreach (var name in new[] { "DisplayUser", "HasUser", "Address", "Initial", "LastConnectedText", "FavoriteGlyph", "FavoriteTip", "PreviewBrush" })
             Assert.DoesNotContain(name, names);
     }
 

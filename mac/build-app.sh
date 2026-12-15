@@ -2,6 +2,7 @@
 # Builds "RDP Manager.app" for macOS and zips it.
 #   ./build-app.sh            -> Apple silicon (osx-arm64)
 #   ./build-app.sh osx-x64    -> Intel Macs
+# Run native/build-native.sh <rid> first (builds the RDP engine; needs a Mac).
 # Output: mac/dist/RDPManager-<version>-<rid>.zip  (contains "RDP Manager.app")
 # Needs the .NET 8 SDK. Runs on macOS or Linux. The app is ad-hoc signed (required on Apple
 # silicon) with codesign on macOS, or with rcodesign on Linux if it is installed. It is not notarized, see README.md for the first launch.
@@ -29,6 +30,18 @@ dotnet publish "$PROJECT" -c Release -r "$RID" --self-contained true -o "$PUBLIS
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp -R "$PUBLISH/." "$APP/Contents/MacOS/"
 cp "$HERE/src/RdpManager.Mac/Packaging/RDPManager.icns" "$APP/Contents/Resources/"
+
+# Built-in Remote Desktop engine (FreeRDP + bridge), from native/build-native.sh.
+NATIVE="$HERE/native/out/$RID"
+if [ -f "$NATIVE/librdpbridge.dylib" ]; then
+  cp "$NATIVE/librdpbridge.dylib" "$APP/Contents/MacOS/"
+  mkdir -p "$APP/Contents/Resources/Licenses"
+  cp "$NATIVE/licenses/"* "$APP/Contents/Resources/Licenses/"
+  cp "$HERE/THIRD-PARTY-NOTICES.md" "$APP/Contents/Resources/Licenses/"
+else
+  echo "error: $NATIVE/librdpbridge.dylib is missing; run native/build-native.sh $RID first" >&2
+  exit 1
+fi
 sed "s/@VERSION@/$VERSION/g" "$HERE/src/RdpManager.Mac/Packaging/Info.plist" > "$APP/Contents/Info.plist"
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 chmod +x "$APP/Contents/MacOS/RDPManager"

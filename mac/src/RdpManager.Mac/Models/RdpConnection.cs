@@ -48,6 +48,32 @@ public class RdpConnection : INotifyPropertyChanged
     public string LastConnectedText =>
         LastConnectedAt is { } t ? MacText.T("Conn.LastConnected", t) : MacText.T("Conn.NeverConnected");
 
+    // Card background: a calm two-color gradient picked from the connection id, so a card keeps its color.
+    private static readonly (string From, string To)[] Gradients =
+    {
+        ("#3B5BDB", "#1C7ED6"), ("#0B7285", "#1098AD"), ("#5F3DC4", "#7048E8"), ("#2B8A3E", "#37B24D"),
+        ("#C2255C", "#E64980"), ("#D9480F", "#F76707"), ("#364FC7", "#4C6EF5"), ("#495057", "#868E96"),
+    };
+
+    [JsonIgnore]
+    public Avalonia.Media.IBrush PreviewBrush
+    {
+        get
+        {
+            var (from, to) = Gradients[(Id.GetHashCode() & 0x7fffffff) % Gradients.Length];
+            return new Avalonia.Media.LinearGradientBrush
+            {
+                StartPoint = new Avalonia.RelativePoint(0, 0, Avalonia.RelativeUnit.Relative),
+                EndPoint = new Avalonia.RelativePoint(1, 1, Avalonia.RelativeUnit.Relative),
+                GradientStops =
+                {
+                    new Avalonia.Media.GradientStop(Avalonia.Media.Color.Parse(from), 0),
+                    new Avalonia.Media.GradientStop(Avalonia.Media.Color.Parse(to), 1),
+                },
+            };
+        }
+    }
+
     [JsonIgnore]
     public string FavoriteGlyph => IsFavorite ? "★" : "☆";
 

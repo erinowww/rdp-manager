@@ -15,7 +15,6 @@ on:
       - "src/RdpManager/Services/Loc.cs"
       - "src/RdpManager/Services/Logger.cs"
       - "src/RdpManager/Services/ProfileStore.cs"
-      - "src/RdpManager/Services/RdpLauncher.cs"
       - "src/RdpManager/Localization/**"
       - ".github/workflows/mac.yml"
   pull_request:
@@ -30,7 +29,6 @@ on:
       - "src/RdpManager/Services/Loc.cs"
       - "src/RdpManager/Services/Logger.cs"
       - "src/RdpManager/Services/ProfileStore.cs"
-      - "src/RdpManager/Services/RdpLauncher.cs"
       - "src/RdpManager/Localization/**"
       - ".github/workflows/mac.yml"
   workflow_dispatch:
@@ -82,12 +80,16 @@ jobs:
 
   build:
     name: Build app (${{ matrix.rid }})
-    runs-on: macos-latest
-    timeout-minutes: 20
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        rid: [osx-arm64, osx-x64]
+        include:
+          - rid: osx-arm64
+            os: macos-latest
+          - rid: osx-x64
+            os: macos-15-intel
     steps:
       - uses: actions/checkout@v7
 
@@ -95,25 +97,39 @@ jobs:
         with:
           dotnet-version: 8.0.x
 
-      - name: Build and sign (ad-hoc)
+      - name: Build tools
+        run: brew install ninja pkgconf openssl@3
+
+      # FreeRDP takes a few minutes to compile; keep the result until the script or version changes.
+      - uses: actions/cache@v4
+        with:
+          path: mac/native/work/prefix-${{ matrix.rid }}
+          key: freerdp-${{ matrix.rid }}-${{ hashFiles('mac/native/build-native.sh') }}
+
+      - name: Build RDP engine (FreeRDP + bridge)
+        run: mac/native/build-native.sh ${{ matrix.rid }}
+
+      - name: Build and sign app (ad-hoc)
         run: mac/build-app.sh ${{ matrix.rid }}
 
-      # Start the app for a few seconds on the runner (Apple silicon) and check that it stays up and logs its start.
+      # Start the app for a few seconds and check that it stays up, logs its start and finds the RDP engine.
       - name: Smoke test
-        if: matrix.rid == 'osx-arm64'
         run: |
           export RDPMANAGER_DATA="$RUNNER_TEMP/rdpm-data"
-          "mac/dist/osx-arm64/RDP Manager.app/Contents/MacOS/RDPManager" &
+          app="mac/dist/${{ matrix.rid }}/RDP Manager.app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          otool -L "$app/Contents/MacOS/librdpbridge.dylib"
+          "$app/Contents/MacOS/RDPManager" &
           pid=$!
           sleep 10
           kill -0 "$pid"
-          screencapture -x "$RUNNER_TEMP/screen.png" || true
           kill "$pid"
           cat "$RDPMANAGER_DATA"/logs/*.log
           grep -q "Uygulama başlatıldı" "$RDPMANAGER_DATA"/logs/*.log
+          grep -q "RDP motoru: FreeRDP 3" "$RDPMANAGER_DATA"/logs/*.log
 
       - uses: actions/upload-artifact@v7
         with:
           name: RDPManager-mac-${{ matrix.rid }}-${{ github.sha }}
           path: mac/dist/*.zip
-          retention-days: 7
+          retention-days: 14

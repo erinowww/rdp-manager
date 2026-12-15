@@ -8,6 +8,7 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -48,7 +49,6 @@
     <Compile Include="..\..\..\src\RdpManager\Services\Loc.cs" Link="Shared\Loc.cs" />
     <Compile Include="..\..\..\src\RdpManager\Services\Logger.cs" Link="Shared\Logger.cs" />
     <Compile Include="..\..\..\src\RdpManager\Services\ProfileStore.cs" Link="Shared\ProfileStore.cs" />
-    <Compile Include="..\..\..\src\RdpManager\Services\RdpLauncher.cs" Link="Shared\RdpLauncher.cs" />
     <EmbeddedResource Include="..\..\..\src\RdpManager\Localization\*.json" Link="Shared\Localization\%(Filename).json"
                       LogicalName="RdpManager.Localization.%(Filename).json" />
     <AvaloniaResource Include="..\..\..\src\RdpManager\Assets\logo.png" Link="Assets\logo.png" />

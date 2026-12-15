@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
@@ -25,9 +26,15 @@ public partial class MainWindow : Window
         ApplyViewMode(AppSettings.Current.TileView);
         _toastTimer.Tick += (_, _) => { _toastTimer.Stop(); Toast.IsVisible = false; };
         BuildNativeMenu();
+        VersionText.Text = $"RDP Manager {App.Version}";
+        NavList.SelectedIndex = 0;
         Refresh();
         Logger.Info($"{_all.Count} kayıtlı bağlantı yüklendi.");
 
+        OpenList.ItemsSource = _open;
+        _clipboardTimer.Tick += async (_, _) => { if (IsActive) await PushLocalClipboardAsync(); };
+        _clipboardTimer.Start();
+        Activated += async (_, _) => await PushLocalClipboardAsync();
         MacText.Changed += OnLanguageChanged;
         Closed += (_, _) => MacText.Changed -= OnLanguageChanged;
         KeyDown += Window_KeyDown;
@@ -42,18 +49,33 @@ public partial class MainWindow : Window
 
     // ----- List -----
 
+    private string Section => (NavList.SelectedItem as ListBoxItem)?.Tag as string ?? "all";
+
+    private void NavList_SelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressNav || ConnectionList is null) return;
+        if (NavList.SelectedItem is not null && SessionHost.IsVisible) ShowHome();
+        else Refresh();
+    }
+
     private void Refresh()
     {
         var q = (SearchBox.Text ?? "").Trim();
+        var section = Section;
         var selected = Selected;
         _visible.Clear();
-        foreach (var c in _all
-                     .Where(c => q.Length == 0
-                                 || c.Name.Contains(q, StringComparison.CurrentCultureIgnoreCase)
-                                 || c.Host.Contains(q, StringComparison.CurrentCultureIgnoreCase))
-                     .OrderByDescending(c => c.IsFavorite)
-                     .ThenByDescending(c => c.LastConnectedAt ?? DateTime.MinValue)
-                     .ThenBy(c => c.Name))
+        IEnumerable<RdpConnection> items = _all.Where(c => q.Length == 0
+            || c.Name.Contains(q, StringComparison.CurrentCultureIgnoreCase)
+            || c.Host.Contains(q, StringComparison.CurrentCultureIgnoreCase));
+        items = section switch
+        {
+            "fav" => items.Where(c => c.IsFavorite).OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase),
+            "recent" => items.Where(c => c.LastConnectedAt is not null).OrderByDescending(c => c.LastConnectedAt).Take(12),
+            _ => items.OrderByDescending(c => c.IsFavorite)
+                .ThenByDescending(c => c.LastConnectedAt ?? DateTime.MinValue)
+                .ThenBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase),
+        };
+        foreach (var c in items)
         {
             c.DisplayUser = ProfileStore.Find(c.ProfileId)?.Name ?? c.Username;
             c.RefreshTexts();
@@ -61,9 +83,21 @@ public partial class MainWindow : Window
         }
         if (selected is not null && _visible.Contains(selected)) ConnectionList.SelectedItem = selected;
 
-        EmptyPanel.IsVisible = _all.Count == 0;
+        SectionTitle.Text = MacText.T(section switch { "fav" => "Mac.NavFavorites", "recent" => "Mac.NavRecent", _ => "Mac.NavAll" });
+        EmptyPanel.IsVisible = _visible.Count == 0;
+        EmptyAddButton.IsVisible = _all.Count == 0;
+        (EmptyTitle.Text, EmptyHint.Text) =
+            _all.Count == 0 ? (MacText.T("Main.EmptyTitle"), MacText.T("Main.EmptyHint"))
+            : q.Length > 0 ? (MacText.T("Mac.NoMatches"), "")
+            : section == "fav" ? (MacText.T("Mac.NavFavorites"), MacText.T("Mac.EmptyFavorites"))
+            : (MacText.T("Mac.NavRecent"), MacText.T("Mac.EmptyRecent"));
+        EmptyHint.IsVisible = EmptyHint.Text.Length > 0;
         StatusText.Text = MacText.T("Main.Status", _all.Count, AppPaths.Root);
     }
+
+    private async void Profiles_Click(object? sender, RoutedEventArgs e) => await OpenProfilesAsync();
+
+    private async void Settings_Click(object? sender, RoutedEventArgs e) => await OpenSettingsAsync();
 
     private void Persist()
     {
@@ -125,6 +159,7 @@ public partial class MainWindow : Window
     {
         if (!await Dialogs.ConfirmAsync(this, MacText.T("Common.Delete"), MacText.T("Main.DeleteConfirm", c.Name)))
             return;
+        CloseSession(c);
         if (c.SavePassword) CredentialService.Delete(c.Host);
         _all.Remove(c);
         Persist();
@@ -145,41 +180,204 @@ public partial class MainWindow : Window
         if (sender is Button { Tag: RdpConnection c }) await ConnectAsync(c);
     }
 
-    // The app makes no network connections itself (no ping, no port check); Windows App connects.
+    // ----- Built-in sessions -----
+
+    private readonly Dictionary<Guid, (RdpSession Session, SessionView View)> _sessions = new();
+    private readonly ObservableCollection<RdpConnection> _open = new();
+    private RdpConnection? _shown;
+    private string? _clipboardSeen;
+    private readonly DispatcherTimer _clipboardTimer = new() { Interval = TimeSpan.FromSeconds(1) };
+
     private async Task ConnectAsync(RdpConnection c)
     {
+        if (_sessions.ContainsKey(c.Id)) { ShowSession(c); return; }
+        if (!RdpBridge.IsAvailable)
+        {
+            await Dialogs.InfoAsync(this, MacText.T("Common.Error"), MacText.T("Mac.EngineMissing"));
+            return;
+        }
+
+        var username = ProfileStore.UsernameFor(c);
+        var password = ProfileStore.PasswordFor(c);
+        if (string.IsNullOrEmpty(password))
+        {
+            var prompt = new PasswordPrompt(c);
+            if (!await prompt.ShowDialog<bool>(this)) return;
+            username = prompt.Username;
+            password = prompt.Password;
+        }
+
+        RdpSession session;
         try
         {
-            MacLauncher.Launch(c);
-        }
-        catch (ClientMissingException)
-        {
-            if (await Dialogs.ShowAsync(this, MacText.T("Mac.ClientMissingTitle"), MacText.T("Mac.ClientMissingText"),
-                    MacText.T("Mac.GetClient"), MacText.T("Common.Cancel")))
-                MacLauncher.OpenUrl(MacLauncher.AppStoreUrl);
-            return;
+            session = new RdpSession(c);
         }
         catch (Exception ex)
         {
-            Logger.Error($"Bağlantı açılamadı: {c.Name}", ex);
+            Logger.Error($"Oturum oluşturulamadı: {c.Name}", ex);
             await Dialogs.InfoAsync(this, MacText.T("Common.Error"), MacText.T("Main.LaunchFailed", ex.Message));
             return;
         }
 
-        c.LastConnectedAt = DateTime.Now;
-        Persist();
+        var view = new SessionView(session);
+        session.VerifyCertificate = AskCertificateAsync;
+        session.Connected += () => { if (_shown == c) UpdateSessionBar(); };
+        session.Ended += (error, message) => OnSessionEnded(c, error, message);
+        session.RemoteClipboardText += OnRemoteClipboardText;
+        _sessions[c.Id] = (session, view);
+        _open.Add(c);
+        SessionArea.Children.Add(view);
+        ShowSession(c);
+        if (c.FullScreen && WindowState != WindowState.FullScreen) SetFullScreen(true);
 
-        // Windows App asks for the password itself; a saved one is offered on the clipboard for a minute.
-        var password = ProfileStore.PasswordFor(c);
-        if (!string.IsNullOrEmpty(password) && Clipboard is { } clipboard)
+        // Let the view take its size first, then connect at exactly that resolution.
+        await Task.Delay(50);
+        var (w, h) = view.DesktopSize();
+        try
         {
-            await ClipboardGuard.CopyTemporarilyAsync(clipboard, password);
-            ShowToast(MacText.T("Mac.PasswordCopied"));
+            session.Connect(username, password, w, h, redirectClipboard: true);
+            c.LastConnectedAt = DateTime.Now;
+            Persist();
+            await PushLocalClipboardAsync(force: true);
         }
+        catch (Exception ex)
+        {
+            Logger.Error($"Bağlantı başlatılamadı: {c.Name}", ex);
+            CloseSession(c);
+            await Dialogs.InfoAsync(this, MacText.T("Common.Error"), MacText.T("Main.LaunchFailed", ex.Message));
+        }
+    }
+
+    private async Task<int> AskCertificateAsync(string host, int port, string subject, string issuer, string fingerprint, bool changed)
+    {
+        var text = MacText.T(changed ? "Mac.CertChangedText" : "Mac.CertText", $"{host}:{port}", subject, issuer, fingerprint);
+        var ok = await Dialogs.ShowAsync(this, MacText.T("Mac.CertTitle"), text, MacText.T("Mac.CertTrust"), MacText.T("Common.Cancel"));
+        Logger.Info($"Sertifika {(ok ? "kabul edildi" : "reddedildi")}: {host}:{port} {fingerprint}");
+        return ok ? RdpBridge.CertAccept : RdpBridge.CertReject;
+    }
+
+    private async void OnSessionEnded(RdpConnection c, uint error, string message)
+    {
+        var wasShown = _shown == c;
+        CloseSession(c);
+        if (error == 0)
+        {
+            ShowToast(MacText.T("Mac.SessionEnded", c.Name));
+            return;
+        }
+        var text = RdpBridge.ErrorKey(error) is { } key ? MacText.T(key) : MacText.T("Mac.ErrOther", message);
+        if (wasShown || IsActive)
+            await Dialogs.InfoAsync(this, MacText.T("Mac.ConnectFailedTitle"), $"{c.Name}: {text}");
         else
+            ShowToast($"{c.Name}: {text}");
+    }
+
+    private void CloseSession(RdpConnection c)
+    {
+        if (!_sessions.Remove(c.Id, out var entry)) return;
+        SessionArea.Children.Remove(entry.View);
+        _open.Remove(c);
+        entry.Session.Disconnect();
+        entry.Session.Dispose();
+        if (_shown == c)
         {
-            ShowToast(MacText.T("Mac.Opening", c.Name));
+            if (_open.Count > 0) ShowSession(_open[^1]);
+            else ShowHome();
         }
+        OpenPanel.IsVisible = _open.Count > 0;
+    }
+
+    private void ShowSession(RdpConnection c)
+    {
+        if (!_sessions.TryGetValue(c.Id, out var entry)) return;
+        _shown = c;
+        foreach (var (s, v) in _sessions.Values) v.IsVisible = s == entry.Session;
+        HomeView.IsVisible = false;
+        SessionHost.IsVisible = true;
+        OpenPanel.IsVisible = true;
+        _suppressNav = true;
+        NavList.SelectedItem = null;
+        OpenList.SelectedItem = c;
+        _suppressNav = false;
+        UpdateSessionBar();
+        entry.View.Focus();
+    }
+
+    private void ShowHome()
+    {
+        _shown = null;
+        if (WindowState == WindowState.FullScreen) SetFullScreen(false);
+        SessionHost.IsVisible = false;
+        HomeView.IsVisible = true;
+        _suppressNav = true;
+        OpenList.SelectedItem = null;
+        if (NavList.SelectedItem is null) NavList.SelectedIndex = 0;
+        _suppressNav = false;
+        Refresh();
+    }
+
+    private bool _suppressNav;
+
+    private void OpenList_SelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (!_suppressNav && OpenList.SelectedItem is RdpConnection c) ShowSession(c);
+    }
+
+    private void UpdateSessionBar()
+    {
+        if (_shown is not { } c || !_sessions.TryGetValue(c.Id, out var entry)) return;
+        SessionTitle.Text = c.Name;
+        SessionStatus.Text = entry.Session.IsConnected ? c.Address : MacText.T("Mac.Connecting", c.Address);
+        SessionDot.Background = entry.Session.IsConnected
+            ? Avalonia.Media.Brushes.LimeGreen
+            : this.TryFindResource("MutedBrush", ActualThemeVariant, out var muted) && muted is Avalonia.Media.IBrush b
+                ? b : Avalonia.Media.Brushes.Gray;
+    }
+
+    private void CloseSession_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: RdpConnection c }) CloseSession(c);
+        e.Handled = true;
+    }
+
+    private void Disconnect_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_shown is { } c) CloseSession(c);
+    }
+
+    private void FullScreen_Click(object? sender, RoutedEventArgs e) => SetFullScreen(WindowState != WindowState.FullScreen);
+
+    // Full screen: the remote desktop fills the whole screen; ⌃⌘F brings the window back.
+    private void SetFullScreen(bool on)
+    {
+        WindowState = on ? WindowState.FullScreen : WindowState.Normal;
+        var inSession = on && _shown is not null;
+        Sidebar.IsVisible = !inSession;
+        SessionBar.IsVisible = !inSession;
+        RootGrid.ColumnDefinitions[0].Width = inSession ? new GridLength(0) : new GridLength(230);
+        if (inSession) ShowToast(MacText.T("Mac.ExitFullScreenHint"));
+    }
+
+    // ----- Clipboard: both directions, text -----
+
+    private async void OnRemoteClipboardText(string text)
+    {
+        if (Clipboard is not { } clipboard) return;
+        _clipboardSeen = text;
+        try { await clipboard.SetTextAsync(text); }
+        catch (Exception ex) { Logger.Warn($"Pano yazılamadı: {ex.Message}"); }
+    }
+
+    // Text copied on the Mac is offered to every open session (they ask for it when pasting).
+    private async Task PushLocalClipboardAsync(bool force = false)
+    {
+        if (_sessions.Count == 0 || Clipboard is not { } clipboard) return;
+        string? text;
+        try { text = await clipboard.TryGetTextAsync(); }
+        catch { return; }
+        if (!force && text == _clipboardSeen) return;
+        _clipboardSeen = text;
+        foreach (var (session, _) in _sessions.Values) session.SetLocalClipboardText(text);
     }
 
     private async void ConnectionList_DoubleTapped(object? sender, TappedEventArgs e)
@@ -197,6 +395,13 @@ public partial class MainWindow : Window
     // ⌘N new connection, ⌘F search, ⌘, settings.
     private async void Window_KeyDown(object? sender, KeyEventArgs e)
     {
+        if (e.KeyModifiers == (KeyModifiers.Meta | KeyModifiers.Control) && e.Key == Key.F)
+        {
+            e.Handled = true;
+            SetFullScreen(WindowState != WindowState.FullScreen);
+            return;
+        }
+        if (_shown is not null) return; // keys belong to the remote desktop
         if (e.KeyModifiers != KeyModifiers.Meta) return;
         switch (e.Key)
         {
@@ -248,9 +453,6 @@ public partial class MainWindow : Window
     private void Menu_Click(object? sender, RoutedEventArgs e)
     {
         var menu = new ContextMenu();
-        menu.Items.Add(Item(MacText.T("Main.MenuProfiles"), async () => await OpenProfilesAsync()));
-        menu.Items.Add(Item(MacText.T("Main.MenuSettings"), async () => await OpenSettingsAsync()));
-        menu.Items.Add(new Separator());
         menu.Items.Add(Item(MacText.T("Main.MenuImport"), async () => await ImportAsync()));
         menu.Items.Add(Item(MacText.T("Main.MenuDataFolder"), () => MacLauncher.OpenInFinder(AppPaths.Root)));
         menu.Items.Add(Item(MacText.T("Main.MenuLogs"), () => MacLauncher.OpenInFinder(AppPaths.LogsDir)));
@@ -315,6 +517,23 @@ public partial class MainWindow : Window
             Logger.Error("İçe aktarma başarısız", ex);
             await Dialogs.InfoAsync(this, MacText.T("Common.Error"), MacText.T("Mac.ImportFailed", ex.Message));
         }
+    }
+
+    private bool _closeConfirmed;
+
+    protected override async void OnClosing(WindowClosingEventArgs e)
+    {
+        if (_sessions.Count > 0 && !_closeConfirmed && AppSettings.Current.ConfirmCloseWithOpenSessions)
+        {
+            e.Cancel = true;
+            if (!await Dialogs.ConfirmAsync(this, "RDP Manager", MacText.T("Main.CloseConfirm", _sessions.Count))) return;
+            _closeConfirmed = true;
+            Close();
+            return;
+        }
+        foreach (var c in _open.ToList()) CloseSession(c);
+        _clipboardTimer.Stop();
+        base.OnClosing(e);
     }
 
     private void ShowToast(string text)

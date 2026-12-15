@@ -3,128 +3,300 @@
         xmlns:m="using:RdpManager.Models"
         x:Class="RdpManager.Views.MainWindow"
         Title="RDP Manager"
-        Width="1000" Height="680" MinWidth="640" MinHeight="420"
+        Width="1100" Height="720" MinWidth="760" MinHeight="460"
         WindowStartupLocation="CenterScreen"
-        Background="{DynamicResource WindowBrush}">
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaTitleBarHeightHint="52"
+        TransparencyLevelHint="AcrylicBlur, Mica, None"
+        Background="Transparent">
 
   <Window.Resources>
-    <!-- List view row -->
+    <!-- Tile: a large preview area like Windows App, name and address under it. -->
+    <DataTemplate x:Key="TileTemplate" x:DataType="m:RdpConnection">
+      <StackPanel Classes="tile" Width="248" Margin="0,0,18,22" Background="Transparent"
+                  ContextRequested="Card_ContextRequested">
+        <Panel Height="148">
+          <Border Classes="preview" CornerRadius="12" Background="{Binding PreviewBrush}" ClipToBounds="True">
+            <Panel>
+              <TextBlock Text="{Binding Initial}" FontSize="44" FontWeight="Light" Foreground="#E6FFFFFF"
+                         HorizontalAlignment="Center" VerticalAlignment="Center" />
+              <!-- Hover: connect -->
+              <Border Classes="overlay" Background="#55000000" CornerRadius="12">
+                <Button Classes="play" HorizontalAlignment="Center" VerticalAlignment="Center"
+                        Tag="{Binding}" Click="Connect_Click" ToolTip.Tip="{DynamicResource L.Main.Connect}">
+                  <TextBlock Text="▶" FontSize="18" Margin="3,0,0,0" />
+                </Button>
+              </Border>
+            </Panel>
+          </Border>
+          <Button Classes="icon star" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="4"
+                  Content="{Binding FavoriteGlyph}" ToolTip.Tip="{Binding FavoriteTip}" Tag="{Binding}" Click="Favorite_Click" />
+        </Panel>
+        <DockPanel Margin="2,8,0,0">
+          <Button DockPanel.Dock="Right" Classes="icon more" Content="⋯" VerticalAlignment="Top"
+                  ToolTip.Tip="{DynamicResource L.Main.MoreOptions}" Tag="{Binding}" Click="More_Click" />
+          <StackPanel>
+            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13.5" TextTrimming="CharacterEllipsis" />
+            <TextBlock Classes="muted" Text="{Binding Address}" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+        </DockPanel>
+      </StackPanel>
+    </DataTemplate>
+
+    <!-- List row -->
     <DataTemplate x:Key="ListTemplate" x:DataType="m:RdpConnection">
-      <Border Classes="card" Padding="12,10" Margin="0,0,0,6" ContextRequested="Card_ContextRequested">
+      <Border Classes="row" Padding="10,8" ContextRequested="Card_ContextRequested">
         <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto">
-          <Border Width="36" Height="36" CornerRadius="18" Background="{DynamicResource AccentSoftBrush}" VerticalAlignment="Center">
-            <TextBlock Text="{Binding Initial}" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"
+          <Border Width="52" Height="34" CornerRadius="6" Background="{Binding PreviewBrush}">
+            <TextBlock Text="{Binding Initial}" Foreground="White" FontWeight="SemiBold"
                        HorizontalAlignment="Center" VerticalAlignment="Center" />
           </Border>
           <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center">
             <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-            <StackPanel Orientation="Horizontal" Spacing="10">
-              <TextBlock Classes="muted" Text="{Binding Address}" />
-              <TextBlock Classes="muted" Text="{Binding DisplayUser}" IsVisible="{Binding HasUser}" />
-            </StackPanel>
-          </StackPanel>
-          <TextBlock Grid.Column="2" Classes="muted" Margin="0,0,12,0" VerticalAlignment="Center" Text="{Binding LastConnectedText}" />
-          <Button Grid.Column="3" Classes="icon favorite" Content="{Binding FavoriteGlyph}" ToolTip.Tip="{Binding FavoriteTip}"
-                  Tag="{Binding}" Click="Favorite_Click" />
-          <Button Grid.Column="4" Classes="accent" Margin="6,0" Content="{DynamicResource L.Main.Connect}" Tag="{Binding}" Click="Connect_Click" />
-          <Button Grid.Column="5" Classes="icon" Content="⋯" ToolTip.Tip="{DynamicResource L.Main.MoreOptions}" Tag="{Binding}" Click="More_Click" />
-        </Grid>
-      </Border>
-    </DataTemplate>
-
-    <!-- Tile view card -->
-    <DataTemplate x:Key="TileTemplate" x:DataType="m:RdpConnection">
-      <Border Classes="card" Width="230" Height="168" Padding="14" Margin="0,0,10,10" ContextRequested="Card_ContextRequested">
-        <DockPanel>
-          <DockPanel DockPanel.Dock="Top">
-            <Button DockPanel.Dock="Right" Classes="icon favorite" VerticalAlignment="Top" Content="{Binding FavoriteGlyph}"
-                    ToolTip.Tip="{Binding FavoriteTip}" Tag="{Binding}" Click="Favorite_Click" />
-            <Border Width="40" Height="40" CornerRadius="20" HorizontalAlignment="Left" Background="{DynamicResource AccentSoftBrush}">
-              <TextBlock Text="{Binding Initial}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"
-                         HorizontalAlignment="Center" VerticalAlignment="Center" />
-            </Border>
-          </DockPanel>
-          <DockPanel DockPanel.Dock="Bottom">
-            <Button DockPanel.Dock="Right" Classes="icon" Content="⋯" ToolTip.Tip="{DynamicResource L.Main.MoreOptions}" Tag="{Binding}" Click="More_Click" />
-            <Button Classes="accent" Content="{DynamicResource L.Main.Connect}" Tag="{Binding}" Click="Connect_Click" />
-          </DockPanel>
-          <StackPanel Margin="0,8,0,6">
-            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
             <TextBlock Classes="muted" Text="{Binding Address}" TextTrimming="CharacterEllipsis" />
-            <TextBlock Classes="muted" Text="{Binding LastConnectedText}" TextTrimming="CharacterEllipsis" />
           </StackPanel>
-        </DockPanel>
+          <TextBlock Grid.Column="2" Classes="muted" Margin="0,0,16,0" VerticalAlignment="Center" Text="{Binding DisplayUser}" />
+          <TextBlock Grid.Column="3" Classes="muted" Margin="0,0,12,0" VerticalAlignment="Center" Text="{Binding LastConnectedText}" />
+          <Button Grid.Column="4" Classes="icon star" Content="{Binding FavoriteGlyph}" ToolTip.Tip="{Binding FavoriteTip}"
+                  Tag="{Binding}" Click="Favorite_Click" />
+          <Button Grid.Column="5" Classes="icon more" Content="⋯" ToolTip.Tip="{DynamicResource L.Main.MoreOptions}" Tag="{Binding}" Click="More_Click" />
+        </Grid>
       </Border>
     </DataTemplate>
   </Window.Resources>
 
   <Window.Styles>
-    <Style Selector="Border.card">
-      <Setter Property="Background" Value="{DynamicResource CardBrush}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource StrokeBrush}" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="CornerRadius" Value="10" />
+    <Style Selector="StackPanel.tile Border.overlay">
+      <Setter Property="Opacity" Value="0" />
+      <Setter Property="Transitions">
+        <Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.12" /></Transitions>
+      </Setter>
     </Style>
-    <Style Selector="Border.card:pointerover">
-      <Setter Property="Background" Value="{DynamicResource CardHoverBrush}" />
+    <Style Selector="StackPanel.tile:pointerover Border.overlay">
+      <Setter Property="Opacity" Value="1" />
     </Style>
-    <Style Selector="Button.favorite">
+    <Style Selector="StackPanel.tile Border.preview">
+      <Setter Property="BoxShadow" Value="0 1 3 0 #22000000" />
+    </Style>
+    <Style Selector="ListBoxItem:selected StackPanel.tile Border.preview">
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="BorderThickness" Value="3" />
+    </Style>
+    <Style Selector="Button.play">
+      <Setter Property="Width" Value="52" />
+      <Setter Property="Height" Value="52" />
+      <Setter Property="CornerRadius" Value="26" />
+      <Setter Property="Background" Value="#F2FFFFFF" />
+      <Setter Property="Foreground" Value="#1A1A1A" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.star">
       <Setter Property="Foreground" Value="{DynamicResource FavoriteBrush}" />
       <Setter Property="FontSize" Value="16" />
     </Style>
-    <!-- The cards draw their own background; keep the list item plain. -->
+    <Style Selector="StackPanel.tile Button.star">
+      <Setter Property="Foreground" Value="#F2FFFFFF" />
+    </Style>
+    <Style Selector="Border.row">
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Border.row:pointerover">
+      <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+    </Style>
     <Style Selector="ListBox#ConnectionList ListBoxItem">
       <Setter Property="Padding" Value="0" />
+    </Style>
+    <Style Selector="ListBox#ConnectionList ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="Transparent" />
     </Style>
-    <Style Selector="ListBox#ConnectionList ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="Transparent" />
+    <Style Selector="ListBox#ConnectionList ListBoxItem:selected Border.row">
+      <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
     </Style>
-    <Style Selector="ListBox#ConnectionList ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="Transparent" />
+    <!-- Sidebar navigation -->
+    <Style Selector="ListBox#NavList ListBoxItem">
+      <Setter Property="Padding" Value="10,7" />
+      <Setter Property="Margin" Value="0,1" />
+      <Setter Property="CornerRadius" Value="7" />
     </Style>
-    <Style Selector="ListBox#ConnectionList ListBoxItem:selected Border.card">
-      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    <Style Selector="ListBox#NavList ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource NavSelectedBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+    </Style>
+    <Style Selector="ListBox#NavList ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+    </Style>
+    <Style Selector="ListBox#NavList ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource NavSelectedBrush}" />
+    </Style>
+    <Style Selector="Button.sidebar">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Left" />
+      <Setter Property="Padding" Value="10,7" />
+      <Setter Property="CornerRadius" Value="7" />
+    </Style>
+    <Style Selector="ListBox#OpenList ListBoxItem">
+      <Setter Property="Padding" Value="10,6" />
+      <Setter Property="CornerRadius" Value="7" />
+    </Style>
+    <Style Selector="ListBox#OpenList ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource NavSelectedBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+    </Style>
+    <Style Selector="Button.close">
+      <Setter Property="Opacity" Value="0.6" />
+      <Setter Property="FontSize" Value="11" />
+    </Style>
+    <Style Selector="TextBox.search">
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="MinHeight" Value="30" />
+    </Style>
+    <Style Selector="ToggleButton.seg">
+      <Setter Property="Padding" Value="10,4" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="ToggleButton.seg:checked /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource CardBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+    </Style>
+    <Style Selector="Button.add">
+      <Setter Property="Width" Value="32" />
+      <Setter Property="Height" Value="32" />
+      <Setter Property="CornerRadius" Value="16" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="FontSize" Value="20" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
   </Window.Styles>
 
-  <Grid RowDefinitions="Auto,*,Auto">
-    <!-- Header -->
-    <DockPanel Margin="24,20,24,12">
-      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-        <TextBox x:Name="SearchBox" Width="220" Watermark="{DynamicResource L.Main.Search}"
-                 ToolTip.Tip="{DynamicResource L.Main.SearchTip}" TextChanged="SearchBox_TextChanged" />
-        <ToggleButton x:Name="ListViewToggle" Classes="icon" Content="☰" ToolTip.Tip="{DynamicResource L.Main.ListView}" Click="ListView_Click" />
-        <ToggleButton x:Name="TileViewToggle" Classes="icon" Content="▦" ToolTip.Tip="{DynamicResource L.Main.TileView}" Click="TileView_Click" />
-        <Button Classes="accent" Content="{DynamicResource L.Main.Add}" ToolTip.Tip="{DynamicResource L.Main.AddTip}" Click="Add_Click" />
-        <Button x:Name="MenuButton" Classes="icon" Content="⋯" FontSize="16" ToolTip.Tip="{DynamicResource L.Main.Menu}" Click="Menu_Click" />
-      </StackPanel>
-      <StackPanel Orientation="Horizontal" Spacing="12">
-        <Image Source="avares://RDPManager/Assets/logo.png" Width="40" Height="40" />
-        <StackPanel VerticalAlignment="Center">
-          <TextBlock Text="{DynamicResource L.Main.Connections}" FontSize="22" FontWeight="SemiBold" />
-          <TextBlock Classes="muted" Text="{DynamicResource L.Mac.ClientHint}" />
+  <Grid x:Name="RootGrid" ColumnDefinitions="230,*">
+    <!-- Sidebar (translucent where macOS allows it) -->
+    <Border x:Name="Sidebar" Background="{DynamicResource SidebarBrush}" BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="0,0,1,0">
+      <DockPanel Margin="12,52,12,14">
+        <StackPanel DockPanel.Dock="Bottom" Spacing="2">
+          <Button Classes="sidebar" Click="Profiles_Click">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <TextBlock Text="👤" Width="18" />
+              <TextBlock Text="{DynamicResource L.Main.MenuProfiles}" />
+            </StackPanel>
+          </Button>
+          <Button Classes="sidebar" Click="Settings_Click">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <TextBlock Text="⚙" Width="18" />
+              <TextBlock Text="{DynamicResource L.Main.MenuSettings}" />
+            </StackPanel>
+          </Button>
+          <StackPanel Orientation="Horizontal" Spacing="8" Margin="10,12,0,0">
+            <Image Source="avares://RDPManager/Assets/logo.png" Width="22" Height="22" />
+            <TextBlock x:Name="VersionText" Classes="muted" VerticalAlignment="Center" />
+          </StackPanel>
         </StackPanel>
-      </StackPanel>
+        <StackPanel>
+          <TextBlock Classes="section" Text="{DynamicResource L.Mac.NavLibrary}" />
+          <ListBox x:Name="NavList" Background="Transparent" SelectionMode="Single" SelectionChanged="NavList_SelectionChanged">
+            <ListBoxItem Tag="all">
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <TextBlock Text="🖥" Width="18" />
+                <TextBlock Text="{DynamicResource L.Mac.NavAll}" />
+              </StackPanel>
+            </ListBoxItem>
+            <ListBoxItem Tag="fav">
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <TextBlock Text="★" Width="18" Foreground="{DynamicResource FavoriteBrush}" />
+                <TextBlock Text="{DynamicResource L.Mac.NavFavorites}" />
+              </StackPanel>
+            </ListBoxItem>
+            <ListBoxItem Tag="recent">
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <TextBlock Text="🕘" Width="18" />
+                <TextBlock Text="{DynamicResource L.Mac.NavRecent}" />
+              </StackPanel>
+            </ListBoxItem>
+          </ListBox>
+          <StackPanel x:Name="OpenPanel" IsVisible="False" Margin="0,14,0,0">
+            <TextBlock Classes="section" Text="{DynamicResource L.Mac.NavSessions}" />
+            <ListBox x:Name="OpenList" Background="Transparent" SelectionChanged="OpenList_SelectionChanged">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="m:RdpConnection">
+                  <DockPanel>
+                    <Button DockPanel.Dock="Right" Classes="icon close" Content="✕" Padding="4,0" MinWidth="20"
+                            ToolTip.Tip="{DynamicResource L.Bar.Disconnect}" Tag="{Binding}" Click="CloseSession_Click" />
+                    <Border Width="20" Height="14" CornerRadius="3" Background="{Binding PreviewBrush}" Margin="0,0,10,0" />
+                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                  </DockPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </StackPanel>
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <!-- Content -->
+    <Grid Grid.Column="1" x:Name="HomeView" RowDefinitions="52,Auto,*,Auto" Background="{DynamicResource ContentBrush}">
+      <!-- Toolbar sits in the title bar area -->
+      <DockPanel Margin="24,10,16,0" LastChildFill="False">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <TextBox x:Name="SearchBox" Classes="search" Width="220" Watermark="{DynamicResource L.Main.Search}"
+                   ToolTip.Tip="{DynamicResource L.Main.SearchTip}" TextChanged="SearchBox_TextChanged" />
+          <Border Background="{DynamicResource SegmentBrush}" CornerRadius="8" Padding="2">
+            <StackPanel Orientation="Horizontal">
+              <ToggleButton x:Name="TileViewToggle" Classes="seg" Content="▦" ToolTip.Tip="{DynamicResource L.Main.TileView}" Click="TileView_Click" />
+              <ToggleButton x:Name="ListViewToggle" Classes="seg" Content="☰" ToolTip.Tip="{DynamicResource L.Main.ListView}" Click="ListView_Click" />
+            </StackPanel>
+          </Border>
+          <Button Classes="add accent" Content="+" ToolTip.Tip="{DynamicResource L.Main.AddTip}" Click="Add_Click" />
+          <Button x:Name="MenuButton" Classes="icon" Content="⋯" FontSize="16" ToolTip.Tip="{DynamicResource L.Main.Menu}" Click="Menu_Click" />
+        </StackPanel>
+      </DockPanel>
+
+      <TextBlock Grid.Row="1" x:Name="SectionTitle" Margin="28,6,24,16" FontSize="26" FontWeight="Bold" />
+
+      <Panel Grid.Row="2" Margin="28,0,12,0">
+        <StackPanel x:Name="EmptyPanel" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" IsVisible="False" MaxWidth="420">
+          <TextBlock Text="🖥" FontSize="48" HorizontalAlignment="Center" Opacity="0.6" />
+          <TextBlock x:Name="EmptyTitle" HorizontalAlignment="Center" FontSize="18" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap" />
+          <TextBlock x:Name="EmptyHint" HorizontalAlignment="Center" Classes="hint" TextAlignment="Center" />
+          <Button x:Name="EmptyAddButton" HorizontalAlignment="Center" Margin="0,8,0,0" Classes="accent"
+                  Content="{DynamicResource L.Main.Add}" Click="Add_Click" />
+        </StackPanel>
+        <ListBox x:Name="ConnectionList" Background="Transparent" SelectionMode="Single"
+                 DoubleTapped="ConnectionList_DoubleTapped" KeyDown="ConnectionList_KeyDown" />
+      </Panel>
+
+      <TextBlock Grid.Row="3" x:Name="StatusText" Classes="muted" Margin="28,8,24,12" TextTrimming="CharacterEllipsis" />
+
+    </Grid>
+
+    <!-- Open session -->
+    <DockPanel Grid.Column="1" x:Name="SessionHost" IsVisible="False" Background="Black">
+      <Border x:Name="SessionBar" DockPanel.Dock="Top" Height="52" Background="{DynamicResource ContentBrush}"
+              BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="0,0,0,1">
+        <DockPanel Margin="20,8,16,0">
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+            <Button Content="{DynamicResource L.Main.FullScreen}" Click="FullScreen_Click" />
+            <Button Content="{DynamicResource L.Main.Disconnect}" Click="Disconnect_Click" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+            <Border x:Name="SessionDot" Width="8" Height="8" CornerRadius="4" Background="{DynamicResource MutedBrush}" />
+            <TextBlock x:Name="SessionTitle" FontWeight="SemiBold" FontSize="14" />
+            <TextBlock x:Name="SessionStatus" Classes="muted" VerticalAlignment="Center" />
+          </StackPanel>
+        </DockPanel>
+      </Border>
+      <Panel x:Name="SessionArea" />
     </DockPanel>
 
-    <!-- Connections -->
-    <Panel Grid.Row="1" Margin="24,0,24,0">
-      <StackPanel x:Name="EmptyPanel" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6" IsVisible="False">
-        <TextBlock HorizontalAlignment="Center" FontSize="18" FontWeight="SemiBold" Text="{DynamicResource L.Main.EmptyTitle}" />
-        <TextBlock HorizontalAlignment="Center" Classes="hint" Text="{DynamicResource L.Main.EmptyHint}" />
-      </StackPanel>
-      <ListBox x:Name="ConnectionList" Background="Transparent" SelectionMode="Single"
-               DoubleTapped="ConnectionList_DoubleTapped" KeyDown="ConnectionList_KeyDown" />
-    </Panel>
-
-    <!-- Status line -->
-    <TextBlock Grid.Row="2" x:Name="StatusText" Classes="muted" Margin="24,8,24,12" TextTrimming="CharacterEllipsis" />
-
-    <!-- Toast -->
-    <Border Grid.Row="1" Grid.RowSpan="2" x:Name="Toast" IsVisible="False" Background="{DynamicResource ToastBrush}"
-            CornerRadius="8" Padding="16,10" Margin="24,0,24,40" MaxWidth="560"
-            HorizontalAlignment="Center" VerticalAlignment="Bottom">
+    <!-- Toast over everything -->
+    <Border Grid.Column="1" x:Name="Toast" IsVisible="False" Background="{DynamicResource ToastBrush}"
+            CornerRadius="10" Padding="16,10" Margin="24,0,24,40" MaxWidth="560"
+            HorizontalAlignment="Center" VerticalAlignment="Bottom" BoxShadow="0 4 16 0 #40000000">
       <TextBlock x:Name="ToastText" Foreground="White" TextWrapping="Wrap" />
     </Border>
   </Grid>
