@@ -34,7 +34,7 @@ public static unsafe class RdpBridge
         NativeLibrary.SetDllImportResolver(typeof(RdpBridge).Assembly, (name, assembly, path) =>
         {
             if (name != Lib) return IntPtr.Zero;
-            var file = OperatingSystem.IsMacOS() ? "librdpbridge.dylib" : "librdpbridge.so";
+            var file = OperatingSystem.IsMacOS() ? "librdpbridge.dylib" : OperatingSystem.IsWindows() ? "rdpbridge.dll" : "librdpbridge.so";
             foreach (var dir in new[] { AppContext.BaseDirectory, Path.GetDirectoryName(Environment.ProcessPath) ?? "" })
             {
                 var candidate = Path.Combine(dir, file);

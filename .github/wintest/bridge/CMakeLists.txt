@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.16)
+project(rdpbridge C)
+find_package(WinPR3 REQUIRED)
+find_package(FreeRDP3 REQUIRED)
+find_package(FreeRDP-Client3 REQUIRED)
+add_library(rdpbridge SHARED ${CMAKE_CURRENT_SOURCE_DIR}/../../../mac/native/rdpbridge/rdpbridge.c)
+target_link_libraries(rdpbridge PRIVATE freerdp-client freerdp winpr)

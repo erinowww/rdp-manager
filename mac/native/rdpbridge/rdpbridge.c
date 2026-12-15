@@ -34,7 +34,11 @@
 #include <freerdp/error.h>
 #include <freerdp/log.h>
 
+#if defined(_WIN32)
+#define RB_API __declspec(dllexport)
+#else
 #define RB_API __attribute__((visibility("default")))
+#endif
 
 /* Flags for rb_connect */
 #define RB_IGNORE_CERTIFICATE 0x01
