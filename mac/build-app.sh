@@ -20,7 +20,11 @@ export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 AVALONIA_TELEMETRY_OPTOUT=1
 
 VERSION="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' "$PROJECT" | head -1)"
 rm -rf "$PUBLISH" "$DIST/$RID"
-dotnet publish "$PROJECT" -c Release -r "$RID" --self-contained true -o "$PUBLISH"
+# Single file: the managed .dll files go inside the executable, so Contents/MacOS holds only Mach-O
+# files (the executable and native .dylib files). Loose .dll files there cannot be sealed by the code
+# signature and make macOS report the app as "damaged".
+dotnet publish "$PROJECT" -c Release -r "$RID" --self-contained true -o "$PUBLISH" \
+  -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=false -p:EnableCompressionInSingleFile=false
 
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp -R "$PUBLISH/." "$APP/Contents/MacOS/"

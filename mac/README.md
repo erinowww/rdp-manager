@@ -28,9 +28,16 @@ the Windows app in `src/` is not changed by it.
 1. Download `RDPManager-<version>-osx-arm64.zip` (Apple silicon: M1/M2/M3/M4) or
    `RDPManager-<version>-osx-x64.zip` (Intel) and unzip it.
 2. Move **RDP Manager.app** to *Applications*.
-3. First launch: the app is not notarized by Apple, so macOS blocks a double-click the first time.
-   Right-click the app > **Open** > **Open**. On macOS 15 and later, if there is no *Open* button:
-   *System Settings > Privacy & Security*, scroll down, **Open Anyway**.
+3. First launch: the app is ad-hoc signed but not notarized by Apple, so macOS stops the first
+   double-click ("Apple could not verify..."). Click **Done**, then open *System Settings > Privacy &
+   Security*, scroll down and click **Open Anyway** next to RDP Manager. On macOS 14 and earlier,
+   right-click the app > **Open** > **Open** also works. You only do this once.
+
+   If macOS still refuses, remove the download flag in Terminal and open it again:
+
+   ```sh
+   xattr -cr "/Applications/RDP Manager.app"
+   ```
 
 ## Differences from the Windows app
 
@@ -77,8 +84,9 @@ Windows koduna dokunmaz. Bağlantılar Microsoft'un ücretsiz **Windows App** uy
 (**⋯ > Windows uygulamasından içe aktar** ile Windows'taki bağlantılar alınabilir).
 
 Kurulum: zip'i açın, **RDP Manager.app**'i *Uygulamalar*'a taşıyın. Uygulama Apple tarafından
-onaylanmadığı (notarize edilmediği) için ilk açılışta sağ tık > **Aç** > **Aç** deyin; macOS 15 ve
-sonrasında *Sistem Ayarları > Gizlilik ve Güvenlik > Yine de Aç*.
+onaylanmadığı (notarize edilmediği) için ilk açılışta macOS durdurur: **Bitti**'ye basın, *Sistem
+Ayarları > Gizlilik ve Güvenlik*'te aşağı inip RDP Manager'ın yanındaki **Yine de Aç**'a tıklayın.
+Yine açılmazsa Terminal'de `xattr -cr "/Applications/RDP Manager.app"` çalıştırıp tekrar açın.
 
 Windows'taki uygulama içi oturumlar, otomatik şifre girişi, ekran görüntüsü kareleri ve klasörden
 güncelleme Mac'te yok: macOS'ta gömülebilir bir Uzak Masaüstü bileşeni bulunmuyor. Kayıtlı şifre
