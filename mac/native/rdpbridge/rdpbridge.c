@@ -569,6 +569,15 @@ RB_API const char* rb_version(void)
 
 RB_API rb_session* rb_create(const rb_callbacks* callbacks, void* user)
 {
+#if defined(_WIN32)
+	/* Sockets need Winsock started once per process (only used by the Windows test build). */
+	static LONG wsa_started = 0;
+	if (InterlockedCompareExchange(&wsa_started, 1, 0) == 0)
+	{
+		WSADATA wsa;
+		WSAStartup(MAKEWORD(2, 2), &wsa);
+	}
+#endif
 	rb_session* s = calloc(1, sizeof(rb_session));
 	if (!s)
 		return NULL;
