@@ -29,7 +29,7 @@ jobs:
           Get-Service TermService | Select-Object Status
       - name: OpenSSL
         shell: pwsh
-        run: C:\vcpkg\vcpkg.exe install openssl:x64-windows-static-md
+        run: C:\vcpkg\vcpkg.exe install openssl:x64-windows-static-md zlib:x64-windows-static-md
       - name: FreeRDP
         shell: pwsh
         run: |
@@ -47,7 +47,8 @@ jobs:
             -DCHANNEL_URBDRC=OFF -DCHANNEL_TSMF=OFF -DCHANNEL_PRINTER=OFF -DCHANNEL_SMARTCARD=OFF -DCHANNEL_AUDIN=OFF `
             -DCHANNEL_SERIAL=OFF -DCHANNEL_PARALLEL=OFF -DCHANNEL_DRIVE=OFF -DCHANNEL_RAIL=OFF -DCHANNEL_RDPECAM=OFF `
             -DCHANNEL_LOCATION=OFF -DCHANNEL_SSHAGENT=OFF -DCHANNEL_TELEMETRY=OFF -DCHANNEL_VIDEO=OFF -DCHANNEL_GEOMETRY=OFF `
-            -DOPENSSL_ROOT_DIR=C:/vcpkg/installed/x64-windows-static-md -DOPENSSL_USE_STATIC_LIBS=ON
+            -DOPENSSL_ROOT_DIR=C:/vcpkg/installed/x64-windows-static-md -DOPENSSL_USE_STATIC_LIBS=ON `
+            -DCMAKE_PREFIX_PATH=C:/vcpkg/installed/x64-windows-static-md -DZLIB_USE_STATIC_LIBS=ON
           if ($LASTEXITCODE) { exit 1 }
           cmake --build C:\frdp-build
           if ($LASTEXITCODE) { exit 1 }

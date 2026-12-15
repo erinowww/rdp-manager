@@ -182,7 +182,9 @@ static UINT send_client_format_list(rb_session* s)
 	LeaveCriticalSection(&s->lock);
 	list.numFormats = have_text ? 1 : 0;
 	list.formats = have_text ? formats : NULL;
-	return clip->ClientFormatList(clip, &list);
+	const UINT rc = clip->ClientFormatList(clip, &list);
+	report(s, 1, "clipboard: announced %u formats to server (rc=%u)", list.numFormats, rc);
+	return rc;
 }
 
 static UINT rb_cliprdr_monitor_ready(CliprdrClientContext* clip, const CLIPRDR_MONITOR_READY* ready)
@@ -210,8 +212,11 @@ static UINT rb_cliprdr_monitor_ready(CliprdrClientContext* clip, const CLIPRDR_M
 static UINT rb_cliprdr_server_capabilities(CliprdrClientContext* clip,
                                            const CLIPRDR_CAPABILITIES* caps)
 {
-	WINPR_UNUSED(clip);
-	WINPR_UNUSED(caps);
+	UINT32 flags = 0;
+	if (caps && caps->cCapabilitiesSets > 0 && caps->capabilitySets &&
+	    caps->capabilitySets[0].capabilitySetType == CB_CAPSTYPE_GENERAL)
+		flags = ((const CLIPRDR_GENERAL_CAPABILITY_SET*)caps->capabilitySets)->generalFlags;
+	report((rb_session*)clip->custom, 1, "clipboard: server capabilities (flags 0x%x)", flags);
 	return CHANNEL_RC_OK;
 }
 
@@ -227,7 +232,11 @@ static UINT rb_cliprdr_server_format_list(CliprdrClientContext* clip,
 	if (rc != CHANNEL_RC_OK)
 		return rc;
 
-	report(s, 1, "clipboard: server offers %u formats", list->numFormats);
+	char ids[160] = { 0 };
+	for (UINT32 i = 0; i < list->numFormats && strlen(ids) < sizeof(ids) - 16; i++)
+		snprintf(ids + strlen(ids), sizeof(ids) - strlen(ids), "%s%u", i ? "," : "",
+		         list->formats[i].formatId);
+	report(s, 1, "clipboard: server offers %u formats (%s)", list->numFormats, ids);
 	for (UINT32 i = 0; i < list->numFormats; i++)
 	{
 		if (list->formats[i].formatId == CF_UNICODETEXT)
@@ -236,7 +245,9 @@ static UINT rb_cliprdr_server_format_list(CliprdrClientContext* clip,
 			request.common.msgType = CB_FORMAT_DATA_REQUEST;
 			request.requestedFormatId = CF_UNICODETEXT;
 			s->requested_format = CF_UNICODETEXT;
-			return clip->ClientFormatDataRequest(clip, &request);
+			const UINT req = clip->ClientFormatDataRequest(clip, &request);
+			report(s, 1, "clipboard: asked server for text (rc=%u)", req);
+			return req;
 		}
 	}
 	return CHANNEL_RC_OK;
@@ -245,8 +256,8 @@ static UINT rb_cliprdr_server_format_list(CliprdrClientContext* clip,
 static UINT rb_cliprdr_server_format_list_response(CliprdrClientContext* clip,
                                                    const CLIPRDR_FORMAT_LIST_RESPONSE* response)
 {
-	WINPR_UNUSED(clip);
-	WINPR_UNUSED(response);
+	report((rb_session*)clip->custom, 1, "clipboard: server answered our format list (flags 0x%x)",
+	       response->common.msgFlags);
 	return CHANNEL_RC_OK;
 }
 
