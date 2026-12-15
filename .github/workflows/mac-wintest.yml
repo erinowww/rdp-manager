@@ -92,7 +92,7 @@ jobs:
       - name: Clipboard test
         shell: pwsh
         run: |
-          dotnet build .github/wintest/harness -c Release -o C:\harness
+          dotnet build .github/wintest/harness -c Release -o C:\harness -p:SelfContained=false
           if ($LASTEXITCODE) { exit 1 }
           Copy-Item C:\bridge-build\rdpbridge.dll C:\harness\
           Set-Location C:\harness
