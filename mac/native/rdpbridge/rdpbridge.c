@@ -41,7 +41,14 @@
 #include <sys/stat.h>
 #if defined(_WIN32)
 #include <direct.h>
-#define rb_mkdir(p) _mkdir(p)
+/* Paths are UTF-8 (as on the Mac): the ANSI calls would fail on names like "rapor ğüş.xlsx". */
+static int rb_mkdir(const char* p)
+{
+	WCHAR* w = ConvertUtf8ToWCharAlloc(p, NULL);
+	const int rc = w ? _wmkdir(w) : -1;
+	free(w);
+	return rc;
+}
 #define rb_fseek _fseeki64
 #ifndef strtok_r
 #define strtok_r strtok_s
@@ -368,7 +375,7 @@ static UINT rb_cliprdr_server_file_contents_request(CliprdrClientContext* clip,
 	{
 		const UINT64 pos = ((UINT64)request->nPositionHigh << 32) | request->nPositionLow;
 		const UINT32 want = request->cbRequested;
-		FILE* fp = fopen(path, "rb");
+		FILE* fp = winpr_fopen(path, "rb");
 		data = want ? malloc(want) : NULL;
 		if (fp && (data || want == 0) && rb_fseek(fp, (INT64)pos, SEEK_SET) == 0)
 		{
@@ -504,7 +511,7 @@ static UINT next_file(rb_session* s, CliprdrClientContext* clip)
 			s->rindex++;
 			continue;
 		}
-		s->rfp = fopen(full, "wb");
+		s->rfp = winpr_fopen(full, "wb");
 		free(full);
 		if (!s->rfp)
 		{
