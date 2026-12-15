@@ -3,7 +3,7 @@ name: macOS bridge clipboard test on Windows (temporary)
 on:
   push:
     branches: [macos]
-    paths: [.github/workflows/mac-wintest.yml, .github/wintest/**]
+    paths: [.github/workflows/mac-wintest.yml, .github/wintest/**, mac/native/rdpbridge/**]
 
 permissions:
   contents: read
