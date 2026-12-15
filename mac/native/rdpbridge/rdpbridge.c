@@ -388,7 +388,7 @@ static UINT rb_cliprdr_server_file_contents_request(CliprdrClientContext* clip,
 			fclose(fp);
 	}
 	const UINT rc = clip->ClientFileContentsResponse(clip, &response);
-	if (request->listIndex == 0 || response.common.msgFlags != CB_RESPONSE_OK)
+	if ((request->listIndex == 0 && (request->dwFlags & FILECONTENTS_SIZE)) || response.common.msgFlags != CB_RESPONSE_OK)
 		report(s, 1, "clipboard: server read file %u (flags 0x%x, %u bytes, ok=%d)", request->listIndex,
 		       request->dwFlags, response.cbRequested, response.common.msgFlags == CB_RESPONSE_OK);
 	free(data);
