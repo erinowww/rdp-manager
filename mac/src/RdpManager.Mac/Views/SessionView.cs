@@ -35,6 +35,8 @@ public sealed class SessionView : Control
         _resizeTimer.Tick += (_, _) =>
         {
             _resizeTimer.Stop();
+            // A hidden session keeps its size; it is resized when it is shown again.
+            if (!IsEffectivelyVisible || Bounds.Width < 200 || Bounds.Height < 200) return;
             var (w, h) = DesktopSize();
             if (_forceResize || (_session.Frame is { } f && (f.PixelSize.Width != w || f.PixelSize.Height != h)))
                 if (_session.Resize(w, h)) _forceResize = false;
@@ -183,7 +185,7 @@ public sealed class SessionView : Control
     protected override void OnKeyDown(KeyEventArgs e)
     {
         // ⌘⌃F leaves full screen, ⌘W disconnects: handled by the window.
-        if (e.KeyModifiers == (KeyModifiers.Meta | KeyModifiers.Control) && e.Key == Key.F) return;
+        if (e.KeyModifiers == (KeyModifiers.Meta | KeyModifiers.Control) && e.Key is Key.F or Key.Left or Key.Right) return;
         if (Keymap.Scancode(e.PhysicalKey) is not { } code) return;
         e.Handled = true;
 

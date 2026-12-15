@@ -33,6 +33,8 @@ public partial class MainWindow : Window
         Logger.Info($"{_all.Count} kayıtlı bağlantı yüklendi.");
 
         OpenList.ItemsSource = _open;
+        FloatTabs.ItemsSource = _open;
+        _floatHideTimer.Tick += (_, _) => { _floatHideTimer.Stop(); HideFloatBar(); };
         Activated += async (_, _) => await PushLocalClipboardAsync();
         AddHandler(PointerPressedEvent, TitleBar_PointerPressed, RoutingStrategies.Bubble);
         MacText.Changed += OnLanguageChanged;
@@ -288,11 +290,67 @@ public partial class MainWindow : Window
         OpenPanel.IsVisible = _open.Count > 0;
     }
 
-    private void ShowSession(RdpConnection c)
+    // Switches to another open session, sliding it in from the side like Windows App.
+    private void SwitchSession(RdpConnection target)
+    {
+        if (_shown is { } current && current != target && SessionHost.IsVisible
+            && _sessions.TryGetValue(current.Id, out var from) && _sessions.ContainsKey(target.Id))
+        {
+            var direction = _open.IndexOf(target) > _open.IndexOf(current) ? 1 : -1;
+            ShowSession(target, from.View, direction);
+        }
+        else ShowSession(target);
+    }
+
+    private int _slideId;
+
+    // Moves the outgoing session out and the new one in, frame by frame with the screen refresh.
+    private void Slide(SessionView outgoing, SessionView incoming, int direction)
+    {
+        var id = ++_slideId;
+        foreach (var (_, v) in _sessions.Values) v.RenderTransform = null;
+        var width = SessionArea.Bounds.Width;
+        if (width <= 0) return;
+        var outShift = new Avalonia.Media.TranslateTransform();
+        var inShift = new Avalonia.Media.TranslateTransform(direction * width, 0);
+        outgoing.RenderTransform = outShift;
+        incoming.RenderTransform = inShift;
+        outgoing.IsVisible = true;
+        DateTime? started = null;
+        const double duration = 280;
+
+        void Finish()
+        {
+            outgoing.RenderTransform = null;
+            incoming.RenderTransform = null;
+            outgoing.IsVisible = _shown is not null && _sessions.TryGetValue(_shown.Id, out var e) && e.View == outgoing;
+            incoming.InvalidateVisual();
+        }
+
+        void Frame(TimeSpan _)
+        {
+            if (id != _slideId) return; // a newer switch took over
+            started ??= DateTime.UtcNow;
+            var t = Math.Min(1.0, (DateTime.UtcNow - started.Value).TotalMilliseconds / duration);
+            var eased = 1 - Math.Pow(1 - t, 3);
+            outShift.X = -direction * width * eased;
+            inShift.X = direction * width * (1 - eased);
+            if (t < 1) RequestAnimationFrame(Frame);
+            else Finish();
+        }
+        RequestAnimationFrame(Frame);
+        // Safety net: never leave a session half way (e.g. if the window stops drawing).
+        DispatcherTimer.RunOnce(() => { if (id == _slideId && incoming.RenderTransform is not null) { _slideId++; Finish(); } },
+            TimeSpan.FromMilliseconds(duration + 400));
+    }
+
+    private void ShowSession(RdpConnection c, SessionView? slideFrom = null, int direction = 1)
     {
         if (!_sessions.TryGetValue(c.Id, out var entry)) return;
         _shown = c;
         foreach (var (s, v) in _sessions.Values) v.IsVisible = s == entry.Session;
+        entry.View.InvalidateVisual();
+        if (slideFrom is not null && slideFrom != entry.View) Slide(slideFrom, entry.View, direction);
         HomeView.IsVisible = false;
         SessionHost.IsVisible = true;
         OpenPanel.IsVisible = true;
@@ -301,14 +359,16 @@ public partial class MainWindow : Window
         OpenList.SelectedItem = c;
         _suppressNav = false;
         UpdateSessionBar();
+        UpdateFloatTabs();
+        ApplyChrome();
         entry.View.Focus();
     }
 
     private void ShowHome()
     {
         _shown = null;
-        if (WindowState == WindowState.FullScreen) SetFullScreen(false);
         SessionHost.IsVisible = false;
+        ApplyChrome();
         HomeView.IsVisible = true;
         _suppressNav = true;
         OpenList.SelectedItem = null;
@@ -321,7 +381,7 @@ public partial class MainWindow : Window
 
     private void OpenList_SelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
-        if (!_suppressNav && OpenList.SelectedItem is RdpConnection c) ShowSession(c);
+        if (!_suppressNav && OpenList.SelectedItem is RdpConnection c) SwitchSession(c);
     }
 
     private void UpdateSessionBar()
@@ -348,15 +408,123 @@ public partial class MainWindow : Window
 
     private void FullScreen_Click(object? sender, RoutedEventArgs e) => SetFullScreen(WindowState != WindowState.FullScreen);
 
-    // Full screen: the remote desktop fills the whole screen; ⌃⌘F brings the window back.
+    // Full screen: the remote desktop fills the whole screen; the bar at the top edge switches
+    // sessions, ⌃⌘F brings the window back.
     private void SetFullScreen(bool on)
     {
         WindowState = on ? WindowState.FullScreen : WindowState.Normal;
-        var inSession = on && _shown is not null;
-        Sidebar.IsVisible = !inSession;
-        SessionBar.IsVisible = !inSession;
-        RootGrid.ColumnDefinitions[0].Width = inSession ? new GridLength(0) : new GridLength(230);
-        if (inSession) ShowToast(MacText.T("Mac.ExitFullScreenHint"));
+        ApplyChrome();
+        if (on && _shown is not null) ShowToast(MacText.T("Mac.ExitFullScreenHint"));
+    }
+
+    private bool IsSessionFullScreen => WindowState == WindowState.FullScreen && _shown is not null;
+
+    // Sidebar and session bar follow the window state, however it changed (button, ⌃⌘F, green button, Esc).
+    private void ApplyChrome()
+    {
+        var full = IsSessionFullScreen;
+        Sidebar.IsVisible = !full;
+        SessionBar.IsVisible = !full;
+        RootGrid.ColumnDefinitions[0].Width = full ? new GridLength(0) : new GridLength(230);
+        TopHotZone.IsVisible = full;
+        if (!full) HideFloatBar(immediate: true);
+    }
+
+    protected override void OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == WindowStateProperty && Sidebar is not null) ApplyChrome();
+    }
+
+    // ----- Full-screen bar -----
+
+    private readonly DispatcherTimer _floatHideTimer = new() { Interval = TimeSpan.FromMilliseconds(1200) };
+    private bool _floatMenuOpen;
+    private const double MenuBarHeight = 38; // macOS shows its menu bar over the top edge in full screen
+
+    private Avalonia.Media.TranslateTransform FloatShift => (Avalonia.Media.TranslateTransform)FloatBar.RenderTransform!;
+
+    private void TopHotZone_PointerEntered(object? sender, PointerEventArgs e) => ShowFloatBar();
+
+    private void FloatBar_PointerEntered(object? sender, PointerEventArgs e) => _floatHideTimer.Stop();
+
+    private void FloatBar_PointerExited(object? sender, PointerEventArgs e)
+    {
+        _floatHideTimer.Stop();
+        _floatHideTimer.Start();
+    }
+
+    private void ShowFloatBar()
+    {
+        if (!IsSessionFullScreen) return;
+        _floatHideTimer.Stop();
+        UpdateFloatTabs();
+        FloatBar.Margin = new Avalonia.Thickness(0, MenuBarHeight, 0, 0);
+        FloatBar.IsVisible = true;
+        FloatBar.Opacity = 1;
+        FloatShift.Y = 0;
+        _floatHideTimer.Start(); // hides again unless the pointer goes onto the bar
+    }
+
+    private void HideFloatBar(bool immediate = false)
+    {
+        if (_floatMenuOpen && !immediate) return;
+        _floatHideTimer.Stop();
+        FloatBar.Opacity = 0;
+        FloatShift.Y = -80 - MenuBarHeight;
+        if (immediate) { FloatBar.IsVisible = false; return; }
+        DispatcherTimer.RunOnce(() => { if (FloatBar.Opacity == 0) FloatBar.IsVisible = false; }, TimeSpan.FromMilliseconds(250));
+        if (_shown is { } c && _sessions.TryGetValue(c.Id, out var e)) e.View.Focus();
+    }
+
+    private void UpdateFloatTabs()
+    {
+        foreach (var button in FloatTabs.GetVisualDescendants().OfType<Button>())
+            button.Classes.Set("current", button.Tag is RdpConnection c && c == _shown);
+    }
+
+    private void FloatTab_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: RdpConnection c }) SwitchSession(c);
+    }
+
+    private void FloatConnections_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Control anchor) return;
+        var menu = new ContextMenu();
+        menu.Items.Add(Item(MacText.T("Mac.Home"), ShowHome));
+        menu.Items.Add(new Separator());
+        foreach (var c in _all.OrderByDescending(x => x.IsFavorite).ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase))
+        {
+            var target = c;
+            var item = new MenuItem
+            {
+                Header = c.Name,
+                Icon = _sessions.ContainsKey(c.Id) ? new TextBlock { Text = c == _shown ? "●" : "○" } : null,
+            };
+            item.Click += async (_, _) =>
+            {
+                if (_sessions.ContainsKey(target.Id)) SwitchSession(target);
+                else await ConnectAsync(target);
+            };
+            menu.Items.Add(item);
+        }
+        OpenFloatMenu(menu, anchor);
+    }
+
+    private void OpenFloatMenu(ContextMenu menu, Control anchor)
+    {
+        _floatMenuOpen = true;
+        _floatHideTimer.Stop();
+        menu.Closed += (_, _) => { _floatMenuOpen = false; _floatHideTimer.Start(); };
+        menu.Open(anchor);
+    }
+
+    private void SwitchBy(int step)
+    {
+        if (_shown is not { } c || _open.Count < 2) return;
+        var i = (_open.IndexOf(c) + step + _open.Count) % _open.Count;
+        SwitchSession(_open[i]);
     }
 
     // ----- Clipboard: both directions, text -----
@@ -425,7 +593,7 @@ public partial class MainWindow : Window
             item.Click += (_, _) => RemoteScale.Setting = value;
             menu.Items.Add(item);
         }
-        menu.Open(anchor);
+        OpenFloatMenu(menu, anchor);
     }
 
     private async void ConnectionList_DoubleTapped(object? sender, TappedEventArgs e)
@@ -447,6 +615,12 @@ public partial class MainWindow : Window
         {
             e.Handled = true;
             SetFullScreen(WindowState != WindowState.FullScreen);
+            return;
+        }
+        if (e.KeyModifiers == (KeyModifiers.Meta | KeyModifiers.Control) && e.Key is Key.Left or Key.Right)
+        {
+            e.Handled = true;
+            SwitchBy(e.Key == Key.Right ? 1 : -1);
             return;
         }
         if (_shown is not null) return; // keys belong to the remote desktop

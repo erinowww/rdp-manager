@@ -291,7 +291,57 @@
           </StackPanel>
         </DockPanel>
       </Border>
-      <Panel x:Name="SessionArea" />
+      <Panel>
+        <Panel x:Name="SessionArea" ClipToBounds="True" />
+        <!-- Full screen: moving the pointer to the top edge brings down the session bar. -->
+        <Border x:Name="TopHotZone" Height="6" VerticalAlignment="Top" Background="Transparent" IsVisible="False"
+                PointerEntered="TopHotZone_PointerEntered" />
+        <Border x:Name="FloatBar" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,0,0,0"
+                IsVisible="False" Opacity="0" Background="{DynamicResource SidebarBrush}"
+                BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="1" CornerRadius="0,0,14,14"
+                Padding="10,6" PointerExited="FloatBar_PointerExited" PointerEntered="FloatBar_PointerEntered">
+          <Border.RenderTransform>
+            <TranslateTransform Y="-80">
+              <TranslateTransform.Transitions>
+                <Transitions>
+                  <DoubleTransition Property="Y" Duration="0:0:0.22">
+                    <DoubleTransition.Easing><CubicEaseOut /></DoubleTransition.Easing>
+                  </DoubleTransition>
+                </Transitions>
+              </TranslateTransform.Transitions>
+            </TranslateTransform>
+          </Border.RenderTransform>
+          <Border.Transitions>
+            <Transitions>
+              <DoubleTransition Property="Opacity" Duration="0:0:0.18" />
+            </Transitions>
+          </Border.Transitions>
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Button x:Name="FloatHomeButton" Classes="float" Content="{DynamicResource L.Mac.AllConnections}"
+                    ToolTip.Tip="{DynamicResource L.Mac.AllConnectionsTip}" Click="FloatConnections_Click" />
+            <Border Width="1" Margin="4,4" Background="{DynamicResource StrokeBrush}" />
+            <ItemsControl x:Name="FloatTabs">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4" /></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="m:RdpConnection">
+                  <Button Classes="tab" Tag="{Binding}" Click="FloatTab_Click">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <Border Width="18" Height="12" CornerRadius="3" Background="{Binding PreviewBrush}" />
+                      <TextBlock Text="{Binding Name}" MaxWidth="180" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Border Width="1" Margin="4,4" Background="{DynamicResource StrokeBrush}" />
+            <Button Classes="float" Content="{DynamicResource L.Mac.Display}" Click="Display_Click" />
+            <Button Classes="float" Content="{DynamicResource L.Mac.LeaveFullScreen}" Click="FullScreen_Click" />
+            <Button Classes="float" Content="{DynamicResource L.Main.Disconnect}" Click="Disconnect_Click" />
+          </StackPanel>
+        </Border>
+      </Panel>
     </DockPanel>
 
     <!-- Toast over everything -->
