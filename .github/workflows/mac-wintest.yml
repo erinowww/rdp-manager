@@ -78,7 +78,7 @@ jobs:
           $v = "C:\vcpkg\installed\x64-windows-static-md"
           $vlibs = Get-ChildItem "$v\lib\*.lib" | ForEach-Object { $_.FullName }
           $vlibs
-          cl /nologo /LD /O2 /MD /DWIN32 /D_WINDOWS /I C:\frdp\include\winpr3 /I C:\frdp\include\freerdp3 `
+          cl /nologo /LD /O2 /MD /DWIN32 /D_WINDOWS /DFREERDP_EXPORTS /DWINPR_EXPORTS /I C:\frdp\include\winpr3 /I C:\frdp\include\freerdp3 `
             mac\native\rdpbridge\rdpbridge.c /Fe:C:\bridge-build\rdpbridge.dll /Fo:C:\bridge-build\ `
             /link /LIBPATH:C:\frdp\lib /LIBPATH:$v\lib freerdp-client3.lib freerdp3.lib winpr3.lib $vlibs `
             ws2_32.lib crypt32.lib secur32.lib ncrypt.lib advapi32.lib user32.lib gdi32.lib winmm.lib ole32.lib shell32.lib `
