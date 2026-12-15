@@ -14,7 +14,9 @@ the Windows app in `src/` is not changed by it.
   the sidebar; full screen with ⌃⌘F.
 - **Clipboard in both directions** (text): copy on the Mac and paste on the server, or the other way round.
   ⌘C / ⌘V work on the remote side too (Command acts as Ctrl there).
-- The remote resolution follows the window size, so the picture stays sharp. Lost connections reconnect by themselves.
+- The remote resolution follows the window size, so the picture stays sharp. Text and icons on the remote
+  Windows are scaled to match the Mac screen (200% on Retina); change it under **Display** in the session bar
+  or in Settings. Lost connections reconnect by themselves.
 - Passwords only in the **macOS Keychain**, never in the app's files; credential profiles as on Windows.
   Server certificates are checked; an unknown or changed certificate is shown to you before connecting.
 - Saved connections in a modern library (tiles or list, favorites, recent, search). Reads and writes
@@ -84,7 +86,8 @@ RDP Manager'ın macOS sürümü. Windows uygulamasından ayrı derlenir ve yayı
 Windows koduna dokunmaz. Uzak Masaüstü bağlantısını **kendi içindeki motorla** (FreeRDP) kurar,
 başka uygulama gerekmez. Oturumlar uygulama penceresinde açılır, kenar çubuğundan aralarında geçilir,
 ⌃⌘F ile tam ekran olur. **Pano iki yönlü çalışır** (metin): Mac'te kopyalayıp sunucuda yapıştırabilir,
-tersini de yapabilirsiniz. Şifreler yalnızca **Anahtar Zinciri**'nde tutulur; kayıt dosyaları Windows
+tersini de yapabilirsiniz. Uzak Windows'taki yazı boyutu Mac ekranına göre ayarlanır (Retina'da %200);
+oturum çubuğundaki **Görüntü** menüsünden veya Ayarlar'dan değiştirilebilir. Şifreler yalnızca **Anahtar Zinciri**'nde tutulur; kayıt dosyaları Windows
 sürümüyle aynı biçimdedir (**⋯ > Windows uygulamasından içe aktar**).
 
 Kurulum: zip'i açın, **RDP Manager.app**'i *Uygulamalar*'a taşıyın. Uygulama Apple tarafından

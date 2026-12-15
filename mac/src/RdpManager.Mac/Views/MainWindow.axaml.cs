@@ -6,6 +6,7 @@ using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using RdpManager.Models;
 using RdpManager.Services;
 
@@ -32,9 +33,8 @@ public partial class MainWindow : Window
         Logger.Info($"{_all.Count} kayıtlı bağlantı yüklendi.");
 
         OpenList.ItemsSource = _open;
-        _clipboardTimer.Tick += async (_, _) => { if (IsActive) await PushLocalClipboardAsync(); };
-        _clipboardTimer.Start();
         Activated += async (_, _) => await PushLocalClipboardAsync();
+        AddHandler(PointerPressedEvent, TitleBar_PointerPressed, RoutingStrategies.Bubble);
         MacText.Changed += OnLanguageChanged;
         Closed += (_, _) => MacText.Changed -= OnLanguageChanged;
         KeyDown += Window_KeyDown;
@@ -186,7 +186,7 @@ public partial class MainWindow : Window
     private readonly ObservableCollection<RdpConnection> _open = new();
     private RdpConnection? _shown;
     private string? _clipboardSeen;
-    private readonly DispatcherTimer _clipboardTimer = new() { Interval = TimeSpan.FromSeconds(1) };
+    private long? _pasteboardCount;
 
     private async Task ConnectAsync(RdpConnection c)
     {
@@ -219,7 +219,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        var view = new SessionView(session);
+        var view = new SessionView(session) { BeforePaste = () => PushLocalClipboardAsync() };
         session.VerifyCertificate = AskCertificateAsync;
         session.Connected += () => { if (_shown == c) UpdateSessionBar(); };
         session.Ended += (error, message) => OnSessionEnded(c, error, message);
@@ -233,6 +233,7 @@ public partial class MainWindow : Window
         // Let the view take its size first, then connect at exactly that resolution.
         await Task.Delay(50);
         var (w, h) = view.DesktopSize();
+        view.ApplyScale();
         try
         {
             session.Connect(username, password, w, h, redirectClipboard: true);
@@ -364,20 +365,67 @@ public partial class MainWindow : Window
     {
         if (Clipboard is not { } clipboard) return;
         _clipboardSeen = text;
-        try { await clipboard.SetTextAsync(text); }
+        try
+        {
+            await clipboard.SetTextAsync(text);
+            Logger.Info($"Sunucu panosu Mac'e alındı ({text.Length} karakter).");
+        }
         catch (Exception ex) { Logger.Warn($"Pano yazılamadı: {ex.Message}"); }
     }
 
     // Text copied on the Mac is offered to every open session (they ask for it when pasting).
+    // Runs when the window comes to the front and right before ⌘V; the clipboard is only read
+    // when macOS says it changed.
     private async Task PushLocalClipboardAsync(bool force = false)
     {
         if (_sessions.Count == 0 || Clipboard is not { } clipboard) return;
+        var count = MacNative.PasteboardChangeCount();
+        if (!force && count is not null && count == _pasteboardCount) return;
         string? text;
         try { text = await clipboard.TryGetTextAsync(); }
-        catch { return; }
+        catch (Exception ex) { Logger.Warn($"Mac panosu okunamadı: {ex.Message}"); return; }
+        _pasteboardCount = count;
         if (!force && text == _clipboardSeen) return;
         _clipboardSeen = text;
+        Logger.Info($"Mac panosu sunuculara gönderildi ({text?.Length ?? 0} karakter).");
         foreach (var (session, _) in _sessions.Values) session.SetLocalClipboardText(text);
+    }
+
+    // The window has no system title bar (the content goes up to the top), so the top strip
+    // moves the window by hand: drag to move (also to another screen), double-click to zoom.
+    private const double TitleBarHeight = 52;
+
+    private void TitleBar_PointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (WindowState == WindowState.FullScreen) return;
+        var point = e.GetCurrentPoint(this);
+        if (!point.Properties.IsLeftButtonPressed || point.Position.Y > TitleBarHeight) return;
+        if (e.Source is Avalonia.Visual v && v.FindAncestorOfType<Button>(includeSelf: true) is not null) return;
+        if (e.Source is Avalonia.Visual t && t.FindAncestorOfType<TextBox>(includeSelf: true) is not null) return;
+        if (e.ClickCount == 2)
+            WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+        else
+            BeginMoveDrag(e);
+        e.Handled = true;
+    }
+
+    private void Display_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Control anchor) return;
+        var menu = new ContextMenu();
+        var current = RemoteScale.Setting;
+        foreach (var choice in RemoteScale.Choices)
+        {
+            var value = choice;
+            var item = new MenuItem
+            {
+                Header = RemoteScale.Label(value),
+                Icon = value == current ? new TextBlock { Text = "✓" } : null,
+            };
+            item.Click += (_, _) => RemoteScale.Setting = value;
+            menu.Items.Add(item);
+        }
+        menu.Open(anchor);
     }
 
     private async void ConnectionList_DoubleTapped(object? sender, TappedEventArgs e)
@@ -532,7 +580,6 @@ public partial class MainWindow : Window
             return;
         }
         foreach (var c in _open.ToList()) CloseSession(c);
-        _clipboardTimer.Stop();
         base.OnClosing(e);
     }
 

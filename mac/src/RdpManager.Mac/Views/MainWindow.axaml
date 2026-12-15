@@ -280,6 +280,7 @@
               BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="0,0,0,1">
         <DockPanel Margin="20,8,16,0">
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+            <Button Content="{DynamicResource L.Mac.Display}" ToolTip.Tip="{DynamicResource L.Mac.DisplayTip}" Click="Display_Click" />
             <Button Content="{DynamicResource L.Main.FullScreen}" Click="FullScreen_Click" />
             <Button Content="{DynamicResource L.Main.Disconnect}" Click="Disconnect_Click" />
           </StackPanel>

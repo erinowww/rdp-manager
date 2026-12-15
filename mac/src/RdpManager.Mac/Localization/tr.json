@@ -42,5 +42,11 @@
   "Mac.CertTrust": "Güven ve bağlan",
   "Mac.EngineMissing": "Uygulamanın yerleşik Uzak Masaüstü motoru (librdpbridge) eksik. Uygulamayı yeniden indirin.",
   "Mac.Home": "Bağlantılar",
-  "Mac.ExitFullScreenHint": "⌃⌘F: tam ekrandan çık"
+  "Mac.ExitFullScreenHint": "⌃⌘F: tam ekrandan çık",
+  "Mac.ScaleAuto": "Otomatik (Mac ekranına göre)",
+  "Mac.ScalePercent": "%{0}",
+  "Mac.Display": "Görüntü",
+  "Mac.DisplayTip": "Uzak Windows'ta yazı ve simge boyutu",
+  "Mac.ScaleSetting": "Uzak ekran ölçeği",
+  "Mac.ScaleHint": "Uzak Windows'taki yazı ve simgelerin boyutu. Otomatik, Retina ekranda %200 kullanır. Açık oturumlarda da hemen uygulanır."
 }

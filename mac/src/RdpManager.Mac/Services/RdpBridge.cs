@@ -69,6 +69,7 @@ public static unsafe class RdpBridge
     [DllImport(Lib)] public static extern void rb_unicode(IntPtr session, int code, int down);
     [DllImport(Lib)] public static extern void rb_set_clipboard_text(IntPtr session, [MarshalAs(UnmanagedType.LPUTF8Str)] string? text);
     [DllImport(Lib)] public static extern int rb_resize(IntPtr session, int width, int height);
+    [DllImport(Lib)] public static extern void rb_set_scale(IntPtr session, int percent);
     [DllImport(Lib)] public static extern void rb_disconnect(IntPtr session);
     [DllImport(Lib)] public static extern void rb_free(IntPtr session);
 

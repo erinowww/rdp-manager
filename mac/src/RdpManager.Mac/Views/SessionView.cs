@@ -16,6 +16,11 @@ public sealed class SessionView : Control
     private readonly DispatcherTimer _resizeTimer = new() { Interval = TimeSpan.FromMilliseconds(600) };
     private readonly HashSet<int> _pressed = new();
     private int _buttons;
+    private bool _forceResize;
+    private TopLevel? _topLevel;
+
+    // Called before ⌘V is sent, so the Mac clipboard reaches the server first.
+    public Func<Task>? BeforePaste { get; set; }
 
     public RdpSession Session => _session;
 
@@ -31,10 +36,39 @@ public sealed class SessionView : Control
         {
             _resizeTimer.Stop();
             var (w, h) = DesktopSize();
-            if (_session.Frame is { } f && (f.PixelSize.Width != w || f.PixelSize.Height != h))
-                _session.Resize(w, h);
+            if (_forceResize || (_session.Frame is { } f && (f.PixelSize.Width != w || f.PixelSize.Height != h)))
+                if (_session.Resize(w, h)) _forceResize = false;
         };
+        RemoteScale.Changed += OnScaleSettingChanged;
     }
+
+    private double ScreenScaling => TopLevel.GetTopLevel(this)?.RenderScaling ?? 1.0;
+
+    // Sets the Windows scale for the current screen; call before connecting.
+    public void ApplyScale() => _session.SetScale(RemoteScale.Effective(ScreenScaling, RemoteScale.Setting));
+
+    // The setting changed, or the window moved to a screen with another pixel density.
+    private void RescaleLive()
+    {
+        var before = _session.Scale;
+        ApplyScale();
+        if (_session.Scale == before && !_forceResize) { _resizeTimer.Stop(); _resizeTimer.Start(); return; }
+        Logger.Info($"Uzak ekran ölçeği: %{_session.Scale}");
+        _forceResize = true;
+        _resizeTimer.Stop();
+        _resizeTimer.Start();
+    }
+
+    private void OnScaleSettingChanged() => Dispatcher.UIThread.Post(RescaleLive);
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        _topLevel = TopLevel.GetTopLevel(this);
+        if (_topLevel is not null) _topLevel.ScalingChanged += OnScalingChanged;
+    }
+
+    private void OnScalingChanged(object? sender, EventArgs e) => RescaleLive();
 
     // Size of this view in device pixels: what the remote desktop should be.
     public (int Width, int Height) DesktopSize()
@@ -150,12 +184,44 @@ public sealed class SessionView : Control
     {
         // ⌘⌃F leaves full screen, ⌘W disconnects: handled by the window.
         if (e.KeyModifiers == (KeyModifiers.Meta | KeyModifiers.Control) && e.Key == Key.F) return;
-        if (Keymap.Scancode(e.PhysicalKey) is { } code)
+        if (Keymap.Scancode(e.PhysicalKey) is not { } code) return;
+        e.Handled = true;
+
+        // With ⌘ held, macOS sends no key-up for the other key, so press and release it at once
+        // (⌘C, ⌘V, ⌘X, ⌘A, ⌘Z... arrive on the server as Ctrl+key).
+        if (e.KeyModifiers.HasFlag(KeyModifiers.Meta) && !Keymap.IsModifier(e.PhysicalKey))
         {
-            _pressed.Add(code);
-            _session.SendKey(code, true);
-            e.Handled = true;
+            if (e.PhysicalKey is PhysicalKey.C or PhysicalKey.V or PhysicalKey.X)
+                Logger.Info($"⌘{e.PhysicalKey} uzak masaüstüne Ctrl+{e.PhysicalKey} olarak gönderildi.");
+            if (e.PhysicalKey == PhysicalKey.V && BeforePaste is { } before) _ = PasteAsync(before, code);
+            else Chord(code);
+            return;
         }
+        _pressed.Add(code);
+        _session.SendKey(code, true);
+    }
+
+    private const int CtrlLeft = 0x1D;
+
+    // Ctrl + key, whatever the Command key is doing by now.
+    private void Chord(int code)
+    {
+        var ctrlHeld = _pressed.Contains(CtrlLeft) || _pressed.Contains(0x11D);
+        if (!ctrlHeld) _session.SendKey(CtrlLeft, true);
+        _session.SendKey(code, true);
+        _session.SendKey(code, false);
+        if (!ctrlHeld) _session.SendKey(CtrlLeft, false);
+    }
+
+    private async Task PasteAsync(Func<Task> before, int code)
+    {
+        try
+        {
+            await before();
+            await Task.Delay(120); // let the server take the new clipboard announcement first
+        }
+        catch (Exception ex) { Logger.Error("Pano gönderilemedi", ex); }
+        Chord(code);
     }
 
     protected override void OnKeyUp(KeyEventArgs e)
@@ -187,5 +253,8 @@ public sealed class SessionView : Control
     {
         base.OnDetachedFromVisualTree(e);
         _resizeTimer.Stop();
+        if (_topLevel is not null) _topLevel.ScalingChanged -= OnScalingChanged;
+        _topLevel = null;
+        RemoteScale.Changed -= OnScaleSettingChanged;
     }
 }

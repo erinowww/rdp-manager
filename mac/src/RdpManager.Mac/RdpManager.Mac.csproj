@@ -14,7 +14,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>RDPManager</AssemblyName>
     <RootNamespace>RdpManager</RootNamespace>
-    <Version>1.0.0</Version>
+    <Version>1.0.1</Version>
     <Product>RDP Manager</Product>
     <AssemblyTitle>RDP Manager for macOS</AssemblyTitle>
     <Description>Remote Desktop (RDP) connection manager for macOS</Description>

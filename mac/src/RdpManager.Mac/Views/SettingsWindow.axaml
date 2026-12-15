@@ -13,6 +13,10 @@
     <ComboBox x:Name="ThemeBox" HorizontalAlignment="Stretch" />
     <TextBlock Classes="hint" Text="{DynamicResource L.Settings.ThemeHint}" />
 
+    <TextBlock Classes="label" Text="{DynamicResource L.Mac.ScaleSetting}" />
+    <ComboBox x:Name="ScaleBox" HorizontalAlignment="Stretch" />
+    <TextBlock Classes="hint" Text="{DynamicResource L.Mac.ScaleHint}" />
+
     <CheckBox x:Name="FullScreenCheck" Margin="0,14,0,0" Content="{DynamicResource L.Settings.FullScreen}" />
     <TextBlock Classes="hint" Text="{DynamicResource L.Settings.FullScreenHint}" />
 

@@ -42,5 +42,11 @@
   "Mac.CertTrust": "Trust and connect",
   "Mac.EngineMissing": "The built-in Remote Desktop engine (librdpbridge) is missing from the app. Download the app again.",
   "Mac.Home": "Connections",
-  "Mac.ExitFullScreenHint": "⌃⌘F: exit full screen"
+  "Mac.ExitFullScreenHint": "⌃⌘F: exit full screen",
+  "Mac.ScaleAuto": "Automatic (match the Mac screen)",
+  "Mac.ScalePercent": "{0}%",
+  "Mac.Display": "Display",
+  "Mac.DisplayTip": "Text and icon size on the remote Windows",
+  "Mac.ScaleSetting": "Remote display scale",
+  "Mac.ScaleHint": "Size of text and icons on the remote Windows. Automatic uses 200% on a Retina screen. Applies to open sessions right away."
 }

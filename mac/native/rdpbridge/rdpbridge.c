@@ -78,6 +78,7 @@ struct rb_session
 	char* local_text;      /* text copied on this Mac, offered to the server */
 	BOOL cliprdr_ready;
 	UINT32 requested_format;
+	UINT32 scale; /* remote desktop scale in percent (100-500) */
 	BOOL ignore_certificate;
 	volatile LONG stopping;
 };
@@ -193,6 +194,7 @@ static UINT rb_cliprdr_monitor_ready(CliprdrClientContext* clip, const CLIPRDR_M
 	caps.cCapabilitiesSets = 1;
 	caps.capabilitySets = (CLIPRDR_CAPABILITY_SET*)&general;
 	UINT rc = clip->ClientCapabilities(clip, &caps);
+	report(s, 1, "clipboard: channel ready (rc=%u)", rc);
 	if (rc != CHANNEL_RC_OK)
 		return rc;
 	EnterCriticalSection(&s->lock);
@@ -221,6 +223,7 @@ static UINT rb_cliprdr_server_format_list(CliprdrClientContext* clip,
 	if (rc != CHANNEL_RC_OK)
 		return rc;
 
+	report(s, 1, "clipboard: server offers %u formats", list->numFormats);
 	for (UINT32 i = 0; i < list->numFormats; i++)
 	{
 		if (list->formats[i].formatId == CF_UNICODETEXT)
@@ -248,6 +251,8 @@ static UINT rb_cliprdr_server_format_data_response(CliprdrClientContext* clip,
                                                    const CLIPRDR_FORMAT_DATA_RESPONSE* response)
 {
 	rb_session* s = (rb_session*)clip->custom;
+	report(s, 1, "clipboard: server text %u bytes (flags 0x%x)", response->common.dataLen,
+	       response->common.msgFlags);
 	if (response->common.msgFlags != CB_RESPONSE_OK || s->requested_format != CF_UNICODETEXT)
 		return CHANNEL_RC_OK;
 	const size_t chars = response->common.dataLen / sizeof(WCHAR);
@@ -316,6 +321,8 @@ static UINT rb_cliprdr_server_format_data_request(CliprdrClientContext* clip,
 		}
 	}
 	const UINT rc = clip->ClientFormatDataResponse(clip, &response);
+	report(s, 1, "clipboard: server asked format %u, sent %u bytes", request->requestedFormatId,
+	       response.common.dataLen);
 	free(wide);
 	return rc;
 }
@@ -573,6 +580,28 @@ RB_API rb_session* rb_create(const rb_callbacks* callbacks, void* user)
 	return s;
 }
 
+static UINT32 device_scale_for(UINT32 desktop)
+{
+	/* Windows accepts only 100, 140 or 180 here. */
+	if (desktop >= 165)
+		return 180;
+	if (desktop >= 120)
+		return 140;
+	return 100;
+}
+
+/* Scale of the remote desktop in percent (100 = 1:1). Applies to the next connect and resize. */
+RB_API void rb_set_scale(rb_session* s, int percent)
+{
+	if (!s)
+		return;
+	if (percent < 100)
+		percent = 100;
+	if (percent > 500)
+		percent = 500;
+	s->scale = (UINT32)percent;
+}
+
 /* Starts connecting on a new thread. width/height: desktop size in pixels. */
 RB_API int rb_connect(rb_session* s, const char* host, int port, const char* username,
                       const char* domain, const char* password, int width, int height,
@@ -588,6 +617,9 @@ RB_API int rb_connect(rb_session* s, const char* host, int port, const char* use
 	          freerdp_settings_set_uint32(st, FreeRDP_DesktopWidth, (UINT32)width) &&
 	          freerdp_settings_set_uint32(st, FreeRDP_DesktopHeight, (UINT32)height) &&
 	          freerdp_settings_set_uint32(st, FreeRDP_ColorDepth, 32) &&
+	          freerdp_settings_set_uint32(st, FreeRDP_DesktopScaleFactor, s->scale ? s->scale : 100) &&
+	          freerdp_settings_set_uint32(st, FreeRDP_DeviceScaleFactor,
+	                                      device_scale_for(s->scale ? s->scale : 100)) &&
 	          freerdp_settings_set_bool(st, FreeRDP_SupportGraphicsPipeline, TRUE) &&
 	          freerdp_settings_set_bool(st, FreeRDP_GfxH264, FALSE) &&
 	          freerdp_settings_set_bool(st, FreeRDP_GfxAVC444, FALSE) &&
@@ -664,6 +696,8 @@ RB_API void rb_set_clipboard_text(rb_session* s, const char* utf8)
 	s->local_text = (utf8 && *utf8) ? _strdup(utf8) : NULL;
 	const BOOL ready = s->cliprdr_ready && s->cliprdr;
 	LeaveCriticalSection(&s->lock);
+	report(s, 1, "clipboard: local text %s, channel %s", (utf8 && *utf8) ? "set" : "cleared",
+	       ready ? "ready" : "not ready");
 	if (ready)
 		send_client_format_list(s);
 }
@@ -683,8 +717,8 @@ RB_API int rb_resize(rb_session* s, int width, int height)
 	layout.Width = (UINT32)(width & ~1);
 	layout.Height = (UINT32)height;
 	layout.Orientation = ORIENTATION_LANDSCAPE;
-	layout.DesktopScaleFactor = 100;
-	layout.DeviceScaleFactor = 100;
+	layout.DesktopScaleFactor = s->scale ? s->scale : 100;
+	layout.DeviceScaleFactor = device_scale_for(layout.DesktopScaleFactor);
 	return disp->SendMonitorLayout(disp, 1, &layout) == CHANNEL_RC_OK ? 1 : 0;
 }
 

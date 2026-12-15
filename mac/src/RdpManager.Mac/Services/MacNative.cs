@@ -97,4 +97,23 @@ internal static class MacNative
             return null;
         }
     }
+
+    // NSPasteboard.generalPasteboard.changeCount: tells whether the Mac clipboard changed without
+    // reading it (reading can make macOS ask the user for permission). null when not on a Mac.
+    private const string ObjcPath = "/usr/lib/libobjc.A.dylib";
+    [DllImport(ObjcPath)] private static extern IntPtr objc_getClass(string name);
+    [DllImport(ObjcPath)] private static extern IntPtr sel_registerName(string name);
+    [DllImport(ObjcPath, EntryPoint = "objc_msgSend")] private static extern IntPtr SendIntPtr(IntPtr receiver, IntPtr selector);
+    [DllImport(ObjcPath, EntryPoint = "objc_msgSend")] private static extern nint SendNint(IntPtr receiver, IntPtr selector);
+
+    public static long? PasteboardChangeCount()
+    {
+        if (!OperatingSystem.IsMacOS()) return null;
+        try
+        {
+            var board = SendIntPtr(objc_getClass("NSPasteboard"), sel_registerName("generalPasteboard"));
+            return board == IntPtr.Zero ? null : SendNint(board, sel_registerName("changeCount"));
+        }
+        catch (Exception) { return null; }
+    }
 }

@@ -34,4 +34,21 @@ public class SessionTests
     {
         Assert.Equal(key, RdpBridge.ErrorKey(error));
     }
+
+    [Theory]
+    [InlineData(2.0, 0, 200)]   // Retina, automatic
+    [InlineData(1.0, 0, 100)]   // normal monitor, automatic
+    [InlineData(2.0, 150, 150)] // chosen by the user
+    [InlineData(1.0, 0.5, 100)]
+    public void Remote_scale_follows_the_screen_unless_chosen(double screen, double setting, int expected)
+    {
+        Assert.Equal(expected, RemoteScale.Effective(screen, (int)setting));
+    }
+
+    [Fact]
+    public void Command_and_letters_are_told_apart()
+    {
+        Assert.True(Keymap.IsModifier(PhysicalKey.MetaLeft));
+        Assert.False(Keymap.IsModifier(PhysicalKey.V));
+    }
 }

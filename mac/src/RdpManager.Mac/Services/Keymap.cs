@@ -51,5 +51,9 @@ public static class Keymap
         [PhysicalKey.MetaLeft] = 0x1D, [PhysicalKey.MetaRight] = 0x11D,
     };
 
+    public static bool IsModifier(PhysicalKey key) => key is PhysicalKey.MetaLeft or PhysicalKey.MetaRight
+        or PhysicalKey.ControlLeft or PhysicalKey.ControlRight or PhysicalKey.ShiftLeft or PhysicalKey.ShiftRight
+        or PhysicalKey.AltLeft or PhysicalKey.AltRight or PhysicalKey.CapsLock;
+
     public static int? Scancode(PhysicalKey key) => Map.TryGetValue(key, out var code) ? code : null;
 }

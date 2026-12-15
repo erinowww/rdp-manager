@@ -15,6 +15,7 @@ public partial class SettingsWindow : Window
 
     private readonly List<Choice<string>> _languages;
     private readonly List<Choice<ThemeMode>> _themes;
+    private readonly List<Choice<int>> _scales;
 
     public SettingsWindow()
     {
@@ -34,6 +35,10 @@ public partial class SettingsWindow : Window
         };
         ThemeBox.ItemsSource = _themes;
         ThemeBox.SelectedItem = _themes.First(t => t.Value == s.Theme);
+
+        _scales = RemoteScale.Choices.Select(v => new Choice<int>(v, RemoteScale.Label(v))).ToList();
+        ScaleBox.ItemsSource = _scales;
+        ScaleBox.SelectedItem = _scales.First(c => c.Value == RemoteScale.Setting);
 
         FullScreenCheck.IsChecked = s.FullScreenByDefault;
         PrintersCheck.IsChecked = s.RedirectPrinters;
@@ -59,6 +64,9 @@ public partial class SettingsWindow : Window
             ErrorText.IsVisible = true;
             return;
         }
+
+        var scale = (ScaleBox.SelectedItem as Choice<int>)?.Value ?? 0;
+        if (scale != RemoteScale.Setting) RemoteScale.Setting = scale;
 
         App.ApplyTheme();
         var language = Loc.ResolveLanguage(s.Language, App.SystemCulture());

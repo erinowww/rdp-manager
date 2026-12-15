@@ -64,7 +64,7 @@ public sealed unsafe class RdpSession : IDisposable
         var rc = RdpBridge.rb_connect(_native, Connection.Host, Connection.Port, user, domain, password,
             Math.Max(640, width), Math.Max(480, height), flags);
         if (rc != 0) throw new InvalidOperationException($"RDP connection could not start (code {rc}).");
-        Logger.Info($"Bağlanılıyor: {Connection.Name} ({Connection.Host}:{Connection.Port})");
+        Logger.Info($"Bağlanılıyor: {Connection.Name} ({Connection.Host}:{Connection.Port}, {width}x{height}, ölçek %{Scale})");
     }
 
     public void SendMouse(int flags, int x, int y) { if (_native != IntPtr.Zero) RdpBridge.rb_mouse(_native, flags, x, y); }
@@ -72,6 +72,15 @@ public sealed unsafe class RdpSession : IDisposable
     public void SendUnicode(char ch, bool down) { if (_native != IntPtr.Zero) RdpBridge.rb_unicode(_native, ch, down ? 1 : 0); }
     public void SetLocalClipboardText(string? text) { if (_native != IntPtr.Zero) RdpBridge.rb_set_clipboard_text(_native, text); }
     public bool Resize(int width, int height) => _native != IntPtr.Zero && IsConnected && RdpBridge.rb_resize(_native, width, height) == 1;
+
+    // Windows text/icon scale in percent; used at connect and sent with every later resize.
+    public int Scale { get; private set; } = 100;
+
+    public void SetScale(int percent)
+    {
+        Scale = Math.Clamp(percent, 100, 500);
+        if (_native != IntPtr.Zero) RdpBridge.rb_set_scale(_native, Scale);
+    }
 
     public void Disconnect()
     {
