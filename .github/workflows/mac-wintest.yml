@@ -27,10 +27,19 @@ jobs:
           net localgroup "Remote Desktop Users" rdptest /add
           net localgroup Administrators rdptest /add
           Get-Service TermService | Select-Object Status
+      - uses: actions/cache@v4
+        id: frdp
+        with:
+          path: |
+            C:/frdp
+            C:/vcpkg/installed
+          key: wintest-frdp-3.34.2-v1
       - name: OpenSSL
+        if: steps.frdp.outputs.cache-hit != 'true'
         shell: pwsh
         run: C:\vcpkg\vcpkg.exe install openssl:x64-windows-static-md zlib:x64-windows-static-md
       - name: FreeRDP
+        if: steps.frdp.outputs.cache-hit != 'true'
         shell: pwsh
         run: |
           git clone --quiet --depth 1 --branch 3.34.2 https://github.com/FreeRDP/FreeRDP C:\frdp-src
@@ -57,13 +66,16 @@ jobs:
       - name: Bridge
         shell: pwsh
         run: |
-          Get-ChildItem C:/frdp/lib/cmake | Select-Object Name
-          cmake -S .github/wintest/bridge -B C:\bridge-build -G Ninja -DCMAKE_BUILD_TYPE=Release `
-            -DWinPR3_DIR=C:/frdp/lib/cmake/WinPR3 -DFreeRDP3_DIR=C:/frdp/lib/cmake/FreeRDP3 `
-            -DFreeRDP-Client3_DIR=C:/frdp/lib/cmake/FreeRDP-Client3 -DOPENSSL_ROOT_DIR=C:/vcpkg/installed/x64-windows-static-md `
-            -DZLIB_ROOT=C:/vcpkg/installed/x64-windows-static-md -DOPENSSL_USE_STATIC_LIBS=ON -DZLIB_USE_STATIC_LIBS=ON -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreadedDLL
-          if ($LASTEXITCODE) { exit 1 }
-          cmake --build C:\bridge-build
+          Get-ChildItem -Recurse C:/frdp/lib/cmake/WinPR3 | Select-Object FullName
+          New-Item -ItemType Directory -Force C:\bridge-build | Out-Null
+          $v = "C:\vcpkg\installed\x64-windows-static-md"
+          cl /nologo /LD /O2 /MD /DWIN32 /D_WINDOWS /I C:\frdp\include\winpr3 /I C:\frdp\include\freerdp3 `
+            mac\native\rdpbridge\rdpbridge.c /Fe:C:\bridge-build\rdpbridge.dll /Fo:C:\bridge-build\ `
+            /link /LIBPATH:C:\frdp\lib /LIBPATH:$v\lib freerdp-client3.lib freerdp3.lib winpr3.lib libssl.lib libcrypto.lib zlib.lib `
+            ws2_32.lib crypt32.lib secur32.lib ncrypt.lib advapi32.lib user32.lib gdi32.lib winmm.lib ole32.lib shell32.lib `
+            rpcrt4.lib dbghelp.lib shlwapi.lib ntdsapi.lib credui.lib netapi32.lib bcrypt.lib userenv.lib iphlpapi.lib `
+            winspool.lib comdlg32.lib cfgmgr32.lib setupapi.lib version.lib wtsapi32.lib dsparse.lib oleaut32.lib uuid.lib `
+            mfplat.lib mfuuid.lib ksuser.lib
           if ($LASTEXITCODE) { exit 1 }
       - name: Clipboard test
         shell: pwsh
