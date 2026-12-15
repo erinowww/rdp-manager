@@ -1,0 +1,68 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- macOS version of RDP Manager. It lives next to the Windows app and never changes it:
+       the Windows project (src/RdpManager) does not reference anything in mac/. A few
+       platform-neutral files (data storage, settings, profiles, .rdp file writer, interface text)
+       are compiled in from the Windows project as links, so both apps read and write the same
+       JSON files in the same format. -->
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>RDPManager</AssemblyName>
+    <RootNamespace>RdpManager</RootNamespace>
+    <Version>1.0.0</Version>
+    <Product>RDP Manager</Product>
+    <AssemblyTitle>RDP Manager for macOS</AssemblyTitle>
+    <Description>Remote Desktop (RDP) connection manager for macOS</Description>
+    <Copyright>erinowww</Copyright>
+    <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <ApplicationIcon />
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <SelfContained>true</SelfContained>
+    <UseAppHost>true</UseAppHost>
+    <DebugType>none</DebugType>
+    <SatelliteResourceLanguages>tr;en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="11.3.23" />
+  </ItemGroup>
+
+  <!-- Shared with the Windows app (read-only links, no copies). -->
+  <ItemGroup>
+    <Compile Include="..\..\..\src\RdpManager\Models\CredentialProfile.cs" Link="Shared\CredentialProfile.cs" />
+    <Compile Include="..\..\..\src\RdpManager\Services\AppSettings.cs" Link="Shared\AppSettings.cs" />
+    <Compile Include="..\..\..\src\RdpManager\Services\AtomicFile.cs" Link="Shared\AtomicFile.cs" />
+    <Compile Include="..\..\..\src\RdpManager\Services\ConnectionStore.cs" Link="Shared\ConnectionStore.cs" />
+    <Compile Include="..\..\..\src\RdpManager\Services\DataBackup.cs" Link="Shared\DataBackup.cs" />
+    <Compile Include="..\..\..\src\RdpManager\Services\Loc.cs" Link="Shared\Loc.cs" />
+    <Compile Include="..\..\..\src\RdpManager\Services\Logger.cs" Link="Shared\Logger.cs" />
+    <Compile Include="..\..\..\src\RdpManager\Services\ProfileStore.cs" Link="Shared\ProfileStore.cs" />
+    <Compile Include="..\..\..\src\RdpManager\Services\RdpLauncher.cs" Link="Shared\RdpLauncher.cs" />
+    <EmbeddedResource Include="..\..\..\src\RdpManager\Localization\*.json" Link="Shared\Localization\%(Filename).json"
+                      LogicalName="RdpManager.Localization.%(Filename).json" />
+    <AvaloniaResource Include="..\..\..\src\RdpManager\Assets\logo.png" Link="Assets\logo.png" />
+  </ItemGroup>
+
+  <!-- macOS-only interface text. Keys here override the shared text (e.g. "Keychain" instead of
+       "Windows Credential Manager"); everything else comes from the shared files. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Localization\*.json" LogicalName="RdpManager.Mac.Localization.%(Filename).json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="Packaging\**" />
+    <InternalsVisibleTo Include="RdpManager.Mac.Tests" />
+  </ItemGroup>
+
+</Project>

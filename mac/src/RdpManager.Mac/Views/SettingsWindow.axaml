@@ -1,0 +1,28 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="RdpManager.Views.SettingsWindow"
+        Title="{DynamicResource L.Settings.Title}"
+        Width="460" SizeToContent="Height" CanResize="False" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner" Background="{DynamicResource WindowBrush}">
+  <StackPanel Margin="24">
+    <TextBlock Classes="label" Margin="0,0,0,4" Text="{DynamicResource L.Settings.Language}" />
+    <ComboBox x:Name="LanguageBox" HorizontalAlignment="Stretch" />
+    <TextBlock Classes="hint" Text="{DynamicResource L.Settings.LanguageHint}" />
+
+    <TextBlock Classes="label" Text="{DynamicResource L.Settings.Theme}" />
+    <ComboBox x:Name="ThemeBox" HorizontalAlignment="Stretch" />
+    <TextBlock Classes="hint" Text="{DynamicResource L.Settings.ThemeHint}" />
+
+    <CheckBox x:Name="FullScreenCheck" Margin="0,14,0,0" Content="{DynamicResource L.Settings.FullScreen}" />
+    <TextBlock Classes="hint" Text="{DynamicResource L.Settings.FullScreenHint}" />
+
+    <CheckBox x:Name="PrintersCheck" Margin="0,10,0,0" Content="{DynamicResource L.Settings.Printers}" />
+    <TextBlock Classes="hint" Text="{DynamicResource L.Settings.PrintersHint}" />
+
+    <TextBlock x:Name="ErrorText" Classes="error" IsVisible="False" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,20,0,0">
+      <Button Content="{DynamicResource L.Common.Cancel}" IsCancel="True" MinWidth="90" Click="Cancel_Click" />
+      <Button Content="{DynamicResource L.Common.Save}" IsDefault="True" MinWidth="90" Classes="accent" Click="Save_Click" />
+    </StackPanel>
+  </StackPanel>
+</Window>

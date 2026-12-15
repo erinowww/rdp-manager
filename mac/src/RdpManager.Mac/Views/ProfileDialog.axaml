@@ -1,0 +1,21 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="RdpManager.Views.ProfileDialog"
+        Title="{DynamicResource L.Profile.NewTitle}"
+        Width="440" SizeToContent="Height" CanResize="False" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner" Background="{DynamicResource WindowBrush}">
+  <StackPanel Margin="24">
+    <TextBlock Classes="label" Margin="0,0,0,4" Text="{DynamicResource L.Profile.Name}" />
+    <TextBox x:Name="NameBox" Watermark="{DynamicResource L.Profile.NamePlaceholder}" />
+    <TextBlock Classes="label" Text="{DynamicResource L.Common.Username}" />
+    <TextBox x:Name="UserBox" Watermark="{DynamicResource L.Common.UserPlaceholder}" />
+    <TextBlock Classes="label" Text="{DynamicResource L.Common.Password}" />
+    <TextBox x:Name="PasswordBox" PasswordChar="•" Classes="revealPasswordButton" />
+    <TextBlock x:Name="PasswordHint" Classes="hint" Text="{DynamicResource L.Profile.PasswordHint}" />
+    <TextBlock x:Name="ErrorText" Classes="error" IsVisible="False" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,20,0,0">
+      <Button Content="{DynamicResource L.Common.Cancel}" IsCancel="True" MinWidth="90" Click="Cancel_Click" />
+      <Button Content="{DynamicResource L.Common.Save}" IsDefault="True" MinWidth="90" Classes="accent" Click="Save_Click" />
+    </StackPanel>
+  </StackPanel>
+</Window>
