@@ -33,15 +33,11 @@ public partial class SessionBar : Window
         };
     }
 
-    [System.Runtime.InteropServices.DllImport("user32.dll")]
-    private static extern bool SetWindowDisplayAffinity(IntPtr hwnd, uint affinity);
-
     // Geçiş animasyonu için alınan anlık görüntülere çubuğun kendisi girmesin.
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
-        const uint excludeFromCapture = 0x11;
-        SetWindowDisplayAffinity(new System.Windows.Interop.WindowInteropHelper(this).Handle, excludeFromCapture);
+        OverlayCapture.Apply(new System.Windows.Interop.WindowInteropHelper(this).Handle);
     }
 
     // Ekranın (fiziksel değil, WPF birimiyle) üst ortasına yerleş.

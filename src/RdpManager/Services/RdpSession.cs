@@ -121,6 +121,19 @@ public sealed class RdpSession : IDisposable
     private int _appliedWidth, _appliedHeight;
 
     // Sadece bağlantıyı keser; sunucudaki oturum kapanmaz (logoff değil).
+    // Klavye bu oturuma gitsin: gizlenen oturumda odak kalırsa yazılanlar görünmeyen bağlantıya gider.
+    public void FocusInput()
+    {
+        try
+        {
+            if (!_client.IsDisposed && _client.IsHandleCreated) _client.Focus();
+        }
+        catch (Exception ex)
+        {
+            Logger.Warn($"Oturuma odaklanılamadı: {ex.Message}");
+        }
+    }
+
     public void Disconnect()
     {
         _closing = true;

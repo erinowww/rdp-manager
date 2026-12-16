@@ -15,6 +15,7 @@ public class AppSettings
     public bool RedirectPrinters { get; set; } = true;
     public string Language { get; set; } = "";
     public bool TouchpadSwipe { get; set; } = true; // üç parmakla oturumlar arası geçiş // "" = Windows diline göre (Türkçe ise tr, değilse en)
+    public bool EdgeArrows { get; set; } = true; // tam ekranda kenar okları ile oturumlar arası geçiş
 
     // Bilinmeyen ayarlar korunur: daha yeni bir sürümün ayarları bu sürümde kaydedince silinmez.
     [System.Text.Json.Serialization.JsonExtensionData]

@@ -126,5 +126,7 @@
   "Main.FavoriteRemove": "Favorilerden çıkar",
   "Main.MoreOptions": "Diğer seçenekler",
   "Settings.Swipe": "Üç parmakla kaydırarak oturum değiştir",
-  "Settings.SwipeHint": "Dokunmatik yüzeyde sola: sonraki oturum, sağa: önceki. Windows'un kendi üç parmak hareketini Ayarlar > Dokunmatik yüzey'de \"Hiçbir şey\" yapın."
+  "Settings.SwipeHint": "Dokunmatik yüzeyde sola: sonraki oturum, sağa: önceki. Windows'un kendi üç parmak hareketini Ayarlar > Dokunmatik yüzey'de \"Hiçbir şey\" yapın.",
+  "Settings.EdgeArrows": "Tam ekranda kenar oklarıyla oturum değiştir",
+  "Settings.EdgeArrowsHint": "Fareyi tam ekranda sol ya da sağ kenarda kısa bir süre bekletin: o yönde açık bir bağlantı varsa ok kayarak çıkar, tıklayınca bağlantılar kopmadan o oturuma geçilir."
 }

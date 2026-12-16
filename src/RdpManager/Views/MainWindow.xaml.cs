@@ -272,6 +272,11 @@ public partial class MainWindow : Window
         // Gizliyken pencere boyutu değişmiş olabilir; çözünürlüğü uydur (boyut aynıysa hiçbir şey yapılmaz).
         _resizeTimer.Stop();
         _resizeTimer.Start();
+        if (IsActive)
+            Dispatcher.BeginInvoke(() =>
+            {
+                if (_shownId == c.Id) session.FocusInput();
+            }, System.Windows.Threading.DispatcherPriority.Input);
     }
 
     private void ShowHome()
@@ -440,6 +445,7 @@ public partial class MainWindow : Window
             _bar.PlaceAt(new Rect(topLeft.X / scale, topLeft.Y / scale, ActualWidth, ActualHeight));
             _bar.Show();
             _bar.Peek();
+            StartEdgeArrows();
         }, System.Windows.Threading.DispatcherPriority.Loaded);
     }
 
@@ -448,6 +454,7 @@ public partial class MainWindow : Window
         if (!_isFullScreen) return;
         _isFullScreen = false;
         _bar?.Hide();
+        StopEdgeArrows();
         WindowStyle = WindowStyle.SingleBorderWindow;
         ResizeMode = ResizeMode.CanResize;
         WindowState = _savedState;
@@ -455,6 +462,129 @@ public partial class MainWindow : Window
         SessionToolbar.Visibility = Visibility.Visible;
         ContentBorder.BorderThickness = new Thickness(1, 1, 0, 0);
         ContentBorder.CornerRadius = new CornerRadius(8, 0, 0, 0);
+    }
+
+    // --- Tam ekran kenar okları: fare sol/sağ kenarda kısa bir süre durunca o yönde açık oturum varsa
+    // kenardan bir ok kayarak çıkar; tıklayınca o oturuma kayarak geçilir. Oturumlar açık kalır, hiçbiri
+    // yeniden bağlanmaz. RDP bileşeni fare olaylarını WPF'e vermediği için imleç konumu kısa aralıkla okunur;
+    // kenarda görünmez bir şerit yoktur, yani uzak masaüstüne giden tıklamalar engellenmez.
+    private readonly System.Windows.Threading.DispatcherTimer _edgeTimer = new() { Interval = TimeSpan.FromMilliseconds(40) };
+    private readonly EdgeHover _edge = new();
+    private readonly System.Diagnostics.Stopwatch _edgeClock = System.Diagnostics.Stopwatch.StartNew();
+    private EdgeArrow? _leftArrow, _rightArrow;
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct NativePoint { public int X, Y; }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool GetCursorPos(out NativePoint point);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern short GetAsyncKeyState(int key);
+
+    private void StartEdgeArrows()
+    {
+        if (!AppSettings.Current.EdgeArrows) return;
+        if (_leftArrow is null)
+        {
+            _leftArrow = new EdgeArrow(left: true) { Owner = this };
+            _rightArrow = new EdgeArrow(left: false) { Owner = this };
+            _leftArrow.TargetChosen += EdgeArrow_Chosen;
+            _rightArrow.TargetChosen += EdgeArrow_Chosen;
+            _edgeTimer.Tick += EdgeTimer_Tick;
+        }
+        _edge.Reset();
+        _edgeTimer.Start();
+    }
+
+    private void StopEdgeArrows()
+    {
+        _edgeTimer.Stop();
+        _edge.Dismiss();
+        _rearmSide = EdgeSide.None;
+        _leftArrow?.HideNow();
+        _rightArrow?.HideNow();
+    }
+
+    // Tıklanan ok kayma sırasında gizlenir; fare hâlâ onun yerindeyse ve o yönde başka oturum varsa geçiş bitince
+    // beklemeden yeniden çıkar, böylece art arda tıklayarak birkaç oturum ilerlenebilir.
+    private EdgeSide _rearmSide;
+    private System.Drawing.Rectangle _rearmRect;
+
+    private async void EdgeArrow_Chosen(RdpConnection target)
+    {
+        if (_animating || !_isFullScreen || _leftArrow is null || _rightArrow is null) return;
+        var arrow = _edge.Shown == EdgeSide.Left ? _leftArrow : _rightArrow;
+        _rearmSide = _edge.Shown;
+        _rearmRect = arrow.ScreenBounds();
+        _edge.Dismiss();
+        _leftArrow.HideNow();
+        _rightArrow.HideNow();
+        Logger.Perf($"edge_arrow side={_rearmSide} sessions={_sessions.Count}");
+        // Ok ekran görüntülerinden dışlanmamışsa (tanıtım kaydı), kaymanın ilk karesine girmesin.
+        if (!OverlayCapture.Excluded) await Task.Delay(50);
+        SwitchTo(target);
+    }
+
+    private void EdgeTimer_Tick(object? sender, EventArgs e)
+    {
+        if (_leftArrow is null || _rightArrow is null) return;
+        if (!_isFullScreen || !AppSettings.Current.EdgeArrows)
+        {
+            StopEdgeArrows();
+            return;
+        }
+        var current = CurrentSession;
+        var index = current is null ? -1 : _open.IndexOf(current.Connection);
+        // Başka bir uygulamaya geçildiyse ya da kayma sürüyorsa yeni ok açılmaz.
+        var usable = index >= 0 && !_animating && IsActive && SessionPanel.Visibility == Visibility.Visible;
+        var canLeft = usable && index > 0;
+        var canRight = usable && index < _open.Count - 1;
+
+        var source = PresentationSource.FromVisual(this);
+        if (source?.CompositionTarget is null || !GetCursorPos(out var p)) return;
+        var scale = source.CompositionTarget.TransformToDevice;
+        var origin = SessionArea.PointToScreen(new Point(0, 0));
+        int left = (int)origin.X, top = (int)origin.Y;
+        int right = left + (int)(SessionArea.ActualWidth * scale.M11), bottom = top + (int)(SessionArea.ActualHeight * scale.M22);
+        const int VK_LBUTTON = 0x01, VK_RBUTTON = 0x02, VK_MBUTTON = 0x04;
+        var buttonDown = GetAsyncKeyState(VK_LBUTTON) < 0 || GetAsyncKeyState(VK_RBUTTON) < 0 || GetAsyncKeyState(VK_MBUTTON) < 0;
+        var shownArrow = _edge.Shown == EdgeSide.Left ? _leftArrow : _edge.Shown == EdgeSide.Right ? _rightArrow : null;
+        var overArrow = shownArrow?.ContainsScreenPoint(p.X, p.Y, (int)(24 * scale.M11)) == true;
+
+        _edge.EdgeWidth = Math.Max(2, (int)Math.Round(3 * scale.M11)); // DPI ile değişir (ör. pencere başka ekrana taşındı)
+        bool changed;
+        if (_rearmSide != EdgeSide.None)
+        {
+            if (_animating) return;
+            var side = _rearmSide;
+            _rearmSide = EdgeSide.None;
+            var rect = _rearmRect;
+            rect.Inflate((int)(24 * scale.M11), (int)(24 * scale.M11));
+            changed = rect.Contains(p.X, p.Y) && (side == EdgeSide.Left ? canLeft : canRight);
+            if (changed) _edge.ShowNow(side, _rearmRect.Top + _rearmRect.Height / 2);
+        }
+        else
+        {
+            changed = _edge.Update(left, top, right, bottom, p.X, p.Y, _edgeClock.ElapsedMilliseconds,
+                canLeft, canRight, buttonDown, overArrow);
+        }
+
+        // Görünen okun hedefi (ör. bir geçişten sonra) güncel olsun.
+        if (_edge.Shown == EdgeSide.Left) _leftArrow.SetTarget(_open[index - 1], index, _open.Count);
+        else if (_edge.Shown == EdgeSide.Right) _rightArrow.SetTarget(_open[index + 1], index + 2, _open.Count);
+        if (!changed) return;
+
+        if (_edge.Shown == EdgeSide.None)
+        {
+            _leftArrow.SlideOut();
+            _rightArrow.SlideOut();
+            return;
+        }
+        var arrow = _edge.Shown == EdgeSide.Left ? _leftArrow : _rightArrow;
+        (_edge.Shown == EdgeSide.Left ? _rightArrow : _leftArrow).SlideOut();
+        var screen = new Rect(left / scale.M11, top / scale.M22, (right - left) / scale.M11, (bottom - top) / scale.M22);
+        arrow.SlideIn(screen, _edge.AnchorY / scale.M22);
     }
 
     private SessionBar CreateBar()

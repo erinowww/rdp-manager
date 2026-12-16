@@ -53,6 +53,14 @@
             <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="1"
                     CornerRadius="6" Padding="16,12" Margin="0,0,0,4">
                 <StackPanel>
+                    <CheckBox x:Name="EdgeArrowsCheck" Content="{DynamicResource L.Settings.EdgeArrows}"/>
+                    <TextBlock Text="{DynamicResource L.Settings.EdgeArrowsHint}" FontSize="12"
+                               Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="30,2,0,0"/>
+                </StackPanel>
+            </Border>
+            <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="1"
+                    CornerRadius="6" Padding="16,12" Margin="0,0,0,4">
+                <StackPanel>
                     <CheckBox x:Name="FullScreenCheck" Content="{DynamicResource L.Settings.FullScreen}"/>
                     <TextBlock Text="{DynamicResource L.Settings.FullScreenHint}" FontSize="12"
                                Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="30,2,0,0"/>
