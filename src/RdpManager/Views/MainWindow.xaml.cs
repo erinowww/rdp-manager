@@ -864,16 +864,17 @@ public partial class MainWindow : Window
     }
 
     // Uzak masaüstünün boyutu değişirken Windows ekranı baştan çizer: arada kısa bir siyah ya da yarım çizilmiş
-    // kare görünüyordu (ör. %50'de tam ekrandan çıkınca). Bu sürede son görüntü ekranda tutulur; sunucu yeni
-    // boyutu uygulayıp görüntü pencereye sığdırılınca RDP penceresi yeniden gösterilir (en fazla 1,5 sn).
+    // kare görünüyordu (ör. %50'de tam ekrandan çıkınca). Bu sürede oturumun üstünde son görüntü gösterilir;
+    // sunucu yeni boyutu uygulayıp ekranı yeniden çizince kaldırılır (en fazla 1,5 sn).
     private int _coverId;
-    private bool _covering;
+    private ResizeCover? _cover;
 
     private async void ResizeCovered(RdpSession session, int w, int h, int percent)
     {
         var systemScale = SystemScale();
-        if (_animating || _covering || _shownId != session.Connection.Id || session.Host.Visibility != Visibility.Visible
-            || SessionPanel.Visibility != Visibility.Visible || !session.NeedsResize(w, h, percent)
+        if (_animating || _cover?.IsVisible == true || _shownId != session.Connection.Id
+            || session.Host.Visibility != Visibility.Visible || SessionPanel.Visibility != Visibility.Visible
+            || !IsVisible || WindowState == WindowState.Minimized || !session.NeedsResize(w, h, percent)
             || CaptureScreen(SessionArea, half: false) is not { } shot)
         {
             session.Resize(w, h, percent, systemScale);
@@ -881,30 +882,23 @@ public partial class MainWindow : Window
         }
 
         var id = ++_coverId;
-        _covering = _animating = true;
         var clock = System.Diagnostics.Stopwatch.StartNew();
         var applied = new TaskCompletionSource();
         void OnApplied(RdpSession s) => applied.TrySetResult();
         session.RemoteSizeApplied += OnApplied;
         try
         {
-            var shift = (TranslateTransform)SlideFrom.RenderTransform;
-            shift.BeginAnimation(TranslateTransform.XProperty, null);
-            shift.X = 0;
-            SlideFrom.Width = SessionArea.ActualWidth;
-            SlideFrom.Height = SessionArea.ActualHeight;
-            SlideFrom.Source = shot;
-            SlideTo.Source = null;
-            AnimationLayer.Visibility = Visibility.Visible;
-            await Task.Delay(60); // önce son kare çizilsin
+            var origin = SessionArea.PointToScreen(new Point(0, 0));
+            var scale = PresentationSource.FromVisual(this)?.CompositionTarget?.TransformToDevice.M11 ?? 1.0;
+            _cover ??= new ResizeCover { Owner = this };
+            _cover.ShowOver(new Rect(origin.X / scale, origin.Y / scale, SessionArea.ActualWidth, SessionArea.ActualHeight), shot);
+            await Task.Delay(80); // önce örtü ekrana gelsin
             if (id != _coverId) return;
-            session.Host.Visibility = Visibility.Hidden;
             session.Resize(w, h, percent, systemScale);
             var got = await Task.WhenAny(applied.Task, Task.Delay(1500)) == applied.Task;
             if (id != _coverId) return;
-            if (_shownId == session.Connection.Id) session.Host.Visibility = Visibility.Visible;
-            RepaintNow(session.Connection);
-            await Task.Delay(200); // RDP penceresi çizilene kadar son kare altta kalsın
+            // Bileşen yeni boyutu bildirdikten sonra ekranı baştan çizmesi biraz sürüyor.
+            if (got) await Task.Delay(450);
             Logger.Perf($"event=resize_cover ms={clock.ElapsedMilliseconds} applied={got}");
         }
         finally
@@ -916,11 +910,8 @@ public partial class MainWindow : Window
 
     private void EndCover()
     {
-        if (!_covering) return;
         _coverId++;
-        _covering = _animating = false;
-        AnimationLayer.Visibility = Visibility.Collapsed;
-        SlideFrom.Source = null;
+        if (_cover?.IsVisible == true) _cover.HideCover();
     }
 
     private void MstscMenu_Click(object sender, RoutedEventArgs e)
