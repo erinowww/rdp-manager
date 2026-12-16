@@ -3,7 +3,7 @@
 param(
     [Parameter(Mandatory)] [string]$Exe,
     [Parameter(Mandatory)] [string]$Out,
-    [string[]]$Variants = @("0", "1")
+    [string[]]$Variants = @("final")
 )
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
