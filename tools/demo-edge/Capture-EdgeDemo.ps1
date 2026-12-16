@@ -12,6 +12,9 @@ Add-Type -Namespace Demo -Name Win -MemberDefinition @'
 [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint dx, uint dy, uint d, IntPtr e);
 [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int cx, int cy, uint f);
 [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
+[DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+[StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
 '@
 $A = [System.Windows.Automation.AutomationElement]
 $TS = [System.Windows.Automation.TreeScope]
@@ -35,6 +38,9 @@ function AppWindows {
     foreach ($w in $A::RootElement.FindAll($TS::Children, [System.Windows.Automation.Condition]::TrueCondition)) {
         if ($w.Current.ProcessId -ne $script:app.Id) { continue }
         $all += $w
+        # Owned windows (full-screen bar, edge arrows, menus) are listed under their owner.
+        $wc = New-Object System.Windows.Automation.PropertyCondition($A::ControlTypeProperty, [System.Windows.Automation.ControlType]::Window)
+        foreach ($c in $w.FindAll($TS::Children, $wc)) { $all += $c }
     }
     $all
 }
@@ -126,6 +132,7 @@ try {
     while ($app.MainWindowHandle -eq 0 -and (Get-Date) -lt $end) { Start-Sleep -Milliseconds 300; $app.Refresh() }
     $ww = [Math]::Min(1100, $SW - 80); $wh = [Math]::Min(760, $SH - 80)
     [Demo.Win]::SetWindowPos($app.MainWindowHandle, [IntPtr]::Zero, [int](($SW - $ww) / 2), [int](($SH - $wh) / 2), $ww, $wh, 0x0040) | Out-Null
+    [Demo.Win]::ShowWindow($app.MainWindowHandle, 3) | Out-Null # maximized, as most people use it
     [Demo.Win]::SetForegroundWindow($app.MainWindowHandle) | Out-Null
     $main = $A::FromHandle($app.MainWindowHandle)
     Glide ([int]($SW / 2)) ([int]($SH / 2)) 300
@@ -139,6 +146,8 @@ try {
     Mark "connect-1"
     if (-not (WaitLogon "demo1")) { throw "first session failed" }
     Mark "ready-1"
+    $r = New-Object Demo.Win+RECT; [Demo.Win]::GetWindowRect($app.MainWindowHandle, [ref]$r) | Out-Null
+    Write-Host "Main window in full screen: $($r.Left),$($r.Top) - $($r.Right),$($r.Bottom) (screen ${SW}x${SH})"
     Start-Sleep -Seconds 2
 
     # 2. Two more servers from the top bar.

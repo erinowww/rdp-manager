@@ -41,7 +41,7 @@ $form.Add_Paint({
     # header
     Rr $g $acB $m ($m + 6) 10 64 5
     $g.DrawString($cfg.Title, $fTitle, $fgB, $m + 24, $m - 4)
-    $g.DrawString($cfg.Role + "  ·  synthetic demo server", $fRole, $muB, $m + 28, $m + 48)
+    $g.DrawString($cfg.Role + "  |  synthetic demo server", $fRole, $muB, $m + 28, $m + 48)
     $now = Get-Date
     $up = $now - $start
     $clock = $now.ToString("HH:mm:ss")
