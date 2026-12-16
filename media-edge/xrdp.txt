@@ -1,119 +1,119 @@
 ==> /var/log/xrdp.log <==
-[20261216-12:36:29] [ERROR] xrdp_iso_send: trans_write_copy_s failed
-[20261216-12:36:29] [ERROR] Sending [ITU T.125] DisconnectProviderUltimatum failed
-[20261216-12:37:27] [INFO ] Socket 11: AF_INET6 connection received from ::ffff:127.0.0.1 port 64002
-[20261216-12:37:27] [INFO ] Using default X.509 certificate: /etc/xrdp/cert.pem
-[20261216-12:37:27] [INFO ] Using default X.509 key file: /etc/xrdp/key.pem
-[20261216-12:37:27] [INFO ] Security protocol: configured [SSL|RDP], requested [SSL|HYBRID|HYBRID_EX|RDP], selected [SSL]
-[20261216-12:37:27] [INFO ] Connected client computer name: runnervm97w80
-[20261216-12:37:27] [WARN ] Received [MS-RDPBCGR] TS_UD_HEADER type 0xc006 is unknown (ignored)
-[20261216-12:37:27] [WARN ] Received [MS-RDPBCGR] TS_UD_HEADER type 0xc00a is unknown (ignored)
-[20261216-12:37:27] [INFO ] xrdp_load_keyboard_layout: Keyboard information sent by the RDP client, keyboard_type:[0x04], keyboard_subtype:[0x00], keylayout:[0x00000409]
-[20261216-12:37:27] [INFO ] xrdp_load_keyboard_layout: model [] variant [] layout [us] options []
-[20261216-12:37:27] [INFO ] TLS connection established from ::ffff:127.0.0.1 port 64002: TLSv1.3 with cipher TLS_AES_256_GCM_SHA384
-[20261216-12:37:27] [INFO ] xrdp_caps_process_pointer: client supports new(color) cursor
-[20261216-12:37:27] [INFO ] xrdp_process_offscreen_bmpcache: support level 1 cache size 10485760 MB cache entries 100
-[20261216-12:37:27] [INFO ] xrdp_caps_process_codecs: nscodec, codec id 1, properties len 3
-[20261216-12:37:27] [WARN ] xrdp_caps_process_codecs: unknown codec id 5
-[20261216-12:37:27] [INFO ] Loading keymap file /etc/xrdp/km-00000409.ini
-[20261216-12:37:27] [WARN ] local keymap file for 0x00000409 found and doesn't match built in keymap, using local keymap file
-[20261216-12:37:27] [INFO ] connecting to sesman on 127.0.0.1:3350
-[20261216-12:37:27] [INFO ] xrdp_wm_log_msg: sesman connect ok
-[20261216-12:37:27] [INFO ] sesman connect ok
-[20261216-12:37:27] [INFO ] sending login info to session manager. Please wait...
-[20261216-12:37:27] [INFO ] xrdp_wm_log_msg: login successful for user demo2 on display 10
-[20261216-12:37:27] [INFO ] login successful for user demo2 on display 10
-[20261216-12:37:27] [INFO ] loaded module 'libvnc.so' ok, interface size 4064, version 4
-[20261216-12:37:27] [INFO ] VNC started connecting
-[20261216-12:37:27] [INFO ] VNC connecting to 127.0.0.1 5910
-[20261216-12:37:28] [INFO ] VNC tcp connected
-[20261216-12:37:28] [INFO ] VNC security level is 2 (1 = none, 2 = standard)
-[20261216-12:37:28] [INFO ] VNC password ok
-[20261216-12:37:28] [INFO ] VNC sending share flag
-[20261216-12:37:28] [INFO ] VNC receiving server init
-[20261216-12:37:28] [INFO ] VNC receiving pixel format
-[20261216-12:37:28] [INFO ] VNC receiving name length
-[20261216-12:37:28] [INFO ] VNC receiving name
-[20261216-12:37:28] [INFO ] VNC sending pixel format
-[20261216-12:37:28] [INFO ] VNC sending cursor
-[20261216-12:37:28] [INFO ] VNC connection complete, connected ok
-[20261216-12:37:28] [INFO ] VNC: Clipboard (if available) is provided by chansrv facility
-[20261216-12:37:28] [INFO ] connected ok
-[20261216-12:37:28] [INFO ] Layout from OldLayout (geom=1440x900 #screens=1) : 1804289383:(1440x900+0+0)
-[20261216-12:37:40] [INFO ] Socket 11: AF_INET6 connection received from ::ffff:127.0.0.1 port 64035
-[20261216-12:37:40] [INFO ] Using default X.509 certificate: /etc/xrdp/cert.pem
-[20261216-12:37:40] [INFO ] Using default X.509 key file: /etc/xrdp/key.pem
-[20261216-12:37:40] [INFO ] Security protocol: configured [SSL|RDP], requested [SSL|HYBRID|HYBRID_EX|RDP], selected [SSL]
-[20261216-12:37:40] [INFO ] Connected client computer name: runnervm97w80
-[20261216-12:37:40] [WARN ] Received [MS-RDPBCGR] TS_UD_HEADER type 0xc006 is unknown (ignored)
-[20261216-12:37:40] [WARN ] Received [MS-RDPBCGR] TS_UD_HEADER type 0xc00a is unknown (ignored)
-[20261216-12:37:40] [INFO ] xrdp_load_keyboard_layout: Keyboard information sent by the RDP client, keyboard_type:[0x04], keyboard_subtype:[0x00], keylayout:[0x00000409]
-[20261216-12:37:40] [INFO ] xrdp_load_keyboard_layout: model [] variant [] layout [us] options []
-[20261216-12:37:40] [INFO ] TLS connection established from ::ffff:127.0.0.1 port 64035: TLSv1.3 with cipher TLS_AES_256_GCM_SHA384
-[20261216-12:37:40] [INFO ] xrdp_caps_process_pointer: client supports new(color) cursor
-[20261216-12:37:40] [INFO ] xrdp_process_offscreen_bmpcache: support level 1 cache size 10485760 MB cache entries 100
-[20261216-12:37:40] [INFO ] xrdp_caps_process_codecs: nscodec, codec id 1, properties len 3
-[20261216-12:37:40] [WARN ] xrdp_caps_process_codecs: unknown codec id 5
-[20261216-12:37:40] [INFO ] Loading keymap file /etc/xrdp/km-00000409.ini
-[20261216-12:37:40] [WARN ] local keymap file for 0x00000409 found and doesn't match built in keymap, using local keymap file
-[20261216-12:37:40] [INFO ] connecting to sesman on 127.0.0.1:3350
-[20261216-12:37:40] [INFO ] xrdp_wm_log_msg: sesman connect ok
-[20261216-12:37:40] [INFO ] sesman connect ok
-[20261216-12:37:40] [INFO ] sending login info to session manager. Please wait...
-[20261216-12:37:40] [INFO ] xrdp_wm_log_msg: login successful for user demo3 on display 11
-[20261216-12:37:40] [INFO ] login successful for user demo3 on display 11
-[20261216-12:37:40] [INFO ] loaded module 'libvnc.so' ok, interface size 4064, version 4
-[20261216-12:37:40] [INFO ] VNC started connecting
-[20261216-12:37:40] [INFO ] VNC connecting to 127.0.0.1 5911
-[20261216-12:37:40] [INFO ] VNC tcp connected
-[20261216-12:37:40] [INFO ] VNC security level is 2 (1 = none, 2 = standard)
-[20261216-12:37:40] [INFO ] VNC password ok
-[20261216-12:37:40] [INFO ] VNC sending share flag
-[20261216-12:37:40] [INFO ] VNC receiving server init
-[20261216-12:37:40] [INFO ] VNC receiving pixel format
-[20261216-12:37:40] [INFO ] VNC receiving name length
-[20261216-12:37:40] [INFO ] VNC receiving name
-[20261216-12:37:40] [INFO ] VNC sending pixel format
-[20261216-12:37:40] [INFO ] VNC sending cursor
-[20261216-12:37:40] [INFO ] VNC connection complete, connected ok
-[20261216-12:37:40] [INFO ] VNC: Clipboard (if available) is provided by chansrv facility
-[20261216-12:37:40] [INFO ] connected ok
-[20261216-12:37:40] [INFO ] Layout from OldLayout (geom=1440x900 #screens=1) : 1804289383:(1440x900+0+0)
+[20261216-12:49:42] [ERROR] xrdp_iso_send: trans_write_copy_s failed
+[20261216-12:49:42] [ERROR] Sending [ITU T.125] DisconnectProviderUltimatum failed
+[20261216-12:50:43] [INFO ] Socket 11: AF_INET6 connection received from ::ffff:127.0.0.1 port 59748
+[20261216-12:50:43] [INFO ] Using default X.509 certificate: /etc/xrdp/cert.pem
+[20261216-12:50:43] [INFO ] Using default X.509 key file: /etc/xrdp/key.pem
+[20261216-12:50:43] [INFO ] Security protocol: configured [SSL|RDP], requested [SSL|HYBRID|HYBRID_EX|RDP], selected [SSL]
+[20261216-12:50:43] [INFO ] Connected client computer name: runnervm97w80
+[20261216-12:50:43] [WARN ] Received [MS-RDPBCGR] TS_UD_HEADER type 0xc006 is unknown (ignored)
+[20261216-12:50:43] [WARN ] Received [MS-RDPBCGR] TS_UD_HEADER type 0xc00a is unknown (ignored)
+[20261216-12:50:43] [INFO ] xrdp_load_keyboard_layout: Keyboard information sent by the RDP client, keyboard_type:[0x04], keyboard_subtype:[0x00], keylayout:[0x00000409]
+[20261216-12:50:43] [INFO ] xrdp_load_keyboard_layout: model [] variant [] layout [us] options []
+[20261216-12:50:43] [INFO ] TLS connection established from ::ffff:127.0.0.1 port 59748: TLSv1.3 with cipher TLS_AES_256_GCM_SHA384
+[20261216-12:50:43] [INFO ] xrdp_caps_process_pointer: client supports new(color) cursor
+[20261216-12:50:43] [INFO ] xrdp_process_offscreen_bmpcache: support level 1 cache size 10485760 MB cache entries 100
+[20261216-12:50:43] [INFO ] xrdp_caps_process_codecs: nscodec, codec id 1, properties len 3
+[20261216-12:50:43] [WARN ] xrdp_caps_process_codecs: unknown codec id 5
+[20261216-12:50:43] [INFO ] Loading keymap file /etc/xrdp/km-00000409.ini
+[20261216-12:50:43] [WARN ] local keymap file for 0x00000409 found and doesn't match built in keymap, using local keymap file
+[20261216-12:50:43] [INFO ] connecting to sesman on 127.0.0.1:3350
+[20261216-12:50:44] [INFO ] xrdp_wm_log_msg: sesman connect ok
+[20261216-12:50:44] [INFO ] sesman connect ok
+[20261216-12:50:44] [INFO ] sending login info to session manager. Please wait...
+[20261216-12:50:44] [INFO ] xrdp_wm_log_msg: login successful for user demo2 on display 10
+[20261216-12:50:44] [INFO ] login successful for user demo2 on display 10
+[20261216-12:50:44] [INFO ] loaded module 'libvnc.so' ok, interface size 4064, version 4
+[20261216-12:50:44] [INFO ] VNC started connecting
+[20261216-12:50:44] [INFO ] VNC connecting to 127.0.0.1 5910
+[20261216-12:50:44] [INFO ] VNC tcp connected
+[20261216-12:50:44] [INFO ] VNC security level is 2 (1 = none, 2 = standard)
+[20261216-12:50:44] [INFO ] VNC password ok
+[20261216-12:50:44] [INFO ] VNC sending share flag
+[20261216-12:50:44] [INFO ] VNC receiving server init
+[20261216-12:50:44] [INFO ] VNC receiving pixel format
+[20261216-12:50:44] [INFO ] VNC receiving name length
+[20261216-12:50:44] [INFO ] VNC receiving name
+[20261216-12:50:44] [INFO ] VNC sending pixel format
+[20261216-12:50:44] [INFO ] VNC sending cursor
+[20261216-12:50:44] [INFO ] VNC connection complete, connected ok
+[20261216-12:50:44] [INFO ] VNC: Clipboard (if available) is provided by chansrv facility
+[20261216-12:50:44] [INFO ] connected ok
+[20261216-12:50:44] [INFO ] Layout from OldLayout (geom=1440x900 #screens=1) : 1804289383:(1440x900+0+0)
+[20261216-12:50:56] [INFO ] Socket 11: AF_INET6 connection received from ::ffff:127.0.0.1 port 59753
+[20261216-12:50:56] [INFO ] Using default X.509 certificate: /etc/xrdp/cert.pem
+[20261216-12:50:56] [INFO ] Using default X.509 key file: /etc/xrdp/key.pem
+[20261216-12:50:56] [INFO ] Security protocol: configured [SSL|RDP], requested [SSL|HYBRID|HYBRID_EX|RDP], selected [SSL]
+[20261216-12:50:56] [INFO ] Connected client computer name: runnervm97w80
+[20261216-12:50:56] [WARN ] Received [MS-RDPBCGR] TS_UD_HEADER type 0xc006 is unknown (ignored)
+[20261216-12:50:56] [WARN ] Received [MS-RDPBCGR] TS_UD_HEADER type 0xc00a is unknown (ignored)
+[20261216-12:50:56] [INFO ] xrdp_load_keyboard_layout: Keyboard information sent by the RDP client, keyboard_type:[0x04], keyboard_subtype:[0x00], keylayout:[0x00000409]
+[20261216-12:50:56] [INFO ] xrdp_load_keyboard_layout: model [] variant [] layout [us] options []
+[20261216-12:50:56] [INFO ] TLS connection established from ::ffff:127.0.0.1 port 59753: TLSv1.3 with cipher TLS_AES_256_GCM_SHA384
+[20261216-12:50:56] [INFO ] xrdp_caps_process_pointer: client supports new(color) cursor
+[20261216-12:50:56] [INFO ] xrdp_process_offscreen_bmpcache: support level 1 cache size 10485760 MB cache entries 100
+[20261216-12:50:56] [INFO ] xrdp_caps_process_codecs: nscodec, codec id 1, properties len 3
+[20261216-12:50:56] [WARN ] xrdp_caps_process_codecs: unknown codec id 5
+[20261216-12:50:56] [INFO ] Loading keymap file /etc/xrdp/km-00000409.ini
+[20261216-12:50:56] [WARN ] local keymap file for 0x00000409 found and doesn't match built in keymap, using local keymap file
+[20261216-12:50:56] [INFO ] connecting to sesman on 127.0.0.1:3350
+[20261216-12:50:56] [INFO ] xrdp_wm_log_msg: sesman connect ok
+[20261216-12:50:56] [INFO ] sesman connect ok
+[20261216-12:50:56] [INFO ] sending login info to session manager. Please wait...
+[20261216-12:50:56] [INFO ] xrdp_wm_log_msg: login successful for user demo3 on display 11
+[20261216-12:50:56] [INFO ] login successful for user demo3 on display 11
+[20261216-12:50:56] [INFO ] loaded module 'libvnc.so' ok, interface size 4064, version 4
+[20261216-12:50:56] [INFO ] VNC started connecting
+[20261216-12:50:56] [INFO ] VNC connecting to 127.0.0.1 5911
+[20261216-12:50:56] [INFO ] VNC tcp connected
+[20261216-12:50:56] [INFO ] VNC security level is 2 (1 = none, 2 = standard)
+[20261216-12:50:57] [INFO ] VNC password ok
+[20261216-12:50:57] [INFO ] VNC sending share flag
+[20261216-12:50:57] [INFO ] VNC receiving server init
+[20261216-12:50:57] [INFO ] VNC receiving pixel format
+[20261216-12:50:57] [INFO ] VNC receiving name length
+[20261216-12:50:57] [INFO ] VNC receiving name
+[20261216-12:50:57] [INFO ] VNC sending pixel format
+[20261216-12:50:57] [INFO ] VNC sending cursor
+[20261216-12:50:57] [INFO ] VNC connection complete, connected ok
+[20261216-12:50:57] [INFO ] VNC: Clipboard (if available) is provided by chansrv facility
+[20261216-12:50:57] [INFO ] connected ok
+[20261216-12:50:57] [INFO ] Layout from OldLayout (geom=1440x900 #screens=1) : 1804289383:(1440x900+0+0)
 
 ==> /var/log/xrdp-sesman.log <==
-[20261216-12:36:24] [INFO ] starting xrdp-sesman with pid 11
-[20261216-12:37:27] [INFO ] Socket 11: AF_INET6 connection received from ::1 port 64003
-[20261216-12:37:27] [INFO ] Terminal Server Users group is disabled, allowing authentication
-[20261216-12:37:27] [INFO ] ++ created session (access granted): username demo2, ip ::ffff:127.0.0.1:64002 - socket: 11
-[20261216-12:37:27] [INFO ] starting Xvnc session...
-[20261216-12:37:27] [INFO ] Starting session: session_pid 38, display :10.0, width 1440, height 900, bpp 32, client ip ::ffff:127.0.0.1:64002 - socket: 11, user name demo2
-[20261216-12:37:27] [INFO ] [session start] (display 10): calling auth_start_session from pid 38
-[20261216-12:37:27] [ERROR] sesman_data_in: scp_process_msg failed
-[20261216-12:37:27] [ERROR] sesman_main_loop: trans_check_wait_objs failed, removing trans
-[20261216-12:37:27] [INFO ] Starting X server on display 10: Xvnc :10 -auth .Xauthority -geometry 1440x900 -depth 32 -rfbauth /home/demo2/.vnc/sesman_passwd-demo2@runnervm97w80:10 -bs -nolisten tcp -localhost -dpi 96  
-[20261216-12:37:28] [INFO ] Found X server running at /tmp/.X11-unix/X10
-[20261216-12:37:28] [INFO ] Found X server running at /tmp/.X11-unix/X10
-[20261216-12:37:28] [INFO ] Found X server running at /tmp/.X11-unix/X10
-[20261216-12:37:28] [INFO ] Starting the default window manager on display 10: /etc/xrdp/startwm.sh
-[20261216-12:37:28] [INFO ] Session started successfully for user demo2 on display 10
-[20261216-12:37:28] [INFO ] Session in progress on display 10, waiting until the window manager (pid 39) exits to end the session
-[20261216-12:37:28] [INFO ] Starting the xrdp channel server for display 10
-[20261216-12:37:40] [INFO ] Socket 11: AF_INET6 connection received from ::1 port 64036
-[20261216-12:37:40] [INFO ] Terminal Server Users group is disabled, allowing authentication
-[20261216-12:37:40] [INFO ] ++ created session (access granted): username demo3, ip ::ffff:127.0.0.1:64035 - socket: 11
-[20261216-12:37:40] [INFO ] starting Xvnc session...
-[20261216-12:37:40] [INFO ] Starting session: session_pid 53, display :11.0, width 1440, height 900, bpp 32, client ip ::ffff:127.0.0.1:64035 - socket: 11, user name demo3
-[20261216-12:37:40] [ERROR] sesman_data_in: scp_process_msg failed
-[20261216-12:37:40] [INFO ] [session start] (display 11): calling auth_start_session from pid 53
-[20261216-12:37:40] [ERROR] sesman_main_loop: trans_check_wait_objs failed, removing trans
-[20261216-12:37:40] [INFO ] Starting X server on display 11: Xvnc :11 -auth .Xauthority -geometry 1440x900 -depth 32 -rfbauth /home/demo3/.vnc/sesman_passwd-demo3@runnervm97w80:11 -bs -nolisten tcp -localhost -dpi 96  
-[20261216-12:37:40] [INFO ] Found X server running at /tmp/.X11-unix/X11
-[20261216-12:37:40] [INFO ] Found X server running at /tmp/.X11-unix/X11
-[20261216-12:37:40] [INFO ] Found X server running at /tmp/.X11-unix/X11
-[20261216-12:37:40] [INFO ] Starting the default window manager on display 11: /etc/xrdp/startwm.sh
-[20261216-12:37:40] [INFO ] Starting the xrdp channel server for display 11
-[20261216-12:37:40] [INFO ] Session started successfully for user demo3 on display 11
-[20261216-12:37:40] [INFO ] Session in progress on display 11, waiting until the window manager (pid 54) exits to end the session
+[20261216-12:49:37] [INFO ] starting xrdp-sesman with pid 11
+[20261216-12:50:43] [INFO ] Socket 11: AF_INET6 connection received from ::1 port 59749
+[20261216-12:50:44] [INFO ] Terminal Server Users group is disabled, allowing authentication
+[20261216-12:50:44] [INFO ] ++ created session (access granted): username demo2, ip ::ffff:127.0.0.1:59748 - socket: 11
+[20261216-12:50:44] [INFO ] starting Xvnc session...
+[20261216-12:50:44] [INFO ] Starting session: session_pid 36, display :10.0, width 1440, height 900, bpp 32, client ip ::ffff:127.0.0.1:59748 - socket: 11, user name demo2
+[20261216-12:50:44] [ERROR] sesman_data_in: scp_process_msg failed
+[20261216-12:50:44] [ERROR] sesman_main_loop: trans_check_wait_objs failed, removing trans
+[20261216-12:50:44] [INFO ] [session start] (display 10): calling auth_start_session from pid 36
+[20261216-12:50:44] [INFO ] Starting X server on display 10: Xvnc :10 -auth .Xauthority -geometry 1440x900 -depth 32 -rfbauth /home/demo2/.vnc/sesman_passwd-demo2@runnervm97w80:10 -bs -nolisten tcp -localhost -dpi 96  
+[20261216-12:50:44] [INFO ] Found X server running at /tmp/.X11-unix/X10
+[20261216-12:50:44] [INFO ] Found X server running at /tmp/.X11-unix/X10
+[20261216-12:50:44] [INFO ] Found X server running at /tmp/.X11-unix/X10
+[20261216-12:50:44] [INFO ] Starting the default window manager on display 10: /etc/xrdp/startwm.sh
+[20261216-12:50:44] [INFO ] Session started successfully for user demo2 on display 10
+[20261216-12:50:44] [INFO ] Session in progress on display 10, waiting until the window manager (pid 38) exits to end the session
+[20261216-12:50:44] [INFO ] Starting the xrdp channel server for display 10
+[20261216-12:50:56] [INFO ] Socket 11: AF_INET6 connection received from ::1 port 59755
+[20261216-12:50:56] [INFO ] Terminal Server Users group is disabled, allowing authentication
+[20261216-12:50:56] [INFO ] ++ created session (access granted): username demo3, ip ::ffff:127.0.0.1:59753 - socket: 11
+[20261216-12:50:56] [INFO ] starting Xvnc session...
+[20261216-12:50:56] [INFO ] Starting session: session_pid 51, display :11.0, width 1440, height 900, bpp 32, client ip ::ffff:127.0.0.1:59753 - socket: 11, user name demo3
+[20261216-12:50:56] [ERROR] sesman_data_in: scp_process_msg failed
+[20261216-12:50:56] [ERROR] sesman_main_loop: trans_check_wait_objs failed, removing trans
+[20261216-12:50:56] [INFO ] [session start] (display 11): calling auth_start_session from pid 51
+[20261216-12:50:56] [INFO ] Starting X server on display 11: Xvnc :11 -auth .Xauthority -geometry 1440x900 -depth 32 -rfbauth /home/demo3/.vnc/sesman_passwd-demo3@runnervm97w80:11 -bs -nolisten tcp -localhost -dpi 96  
+[20261216-12:50:57] [INFO ] Found X server running at /tmp/.X11-unix/X11
+[20261216-12:50:57] [INFO ] Session started successfully for user demo3 on display 11
+[20261216-12:50:57] [INFO ] Session in progress on display 11, waiting until the window manager (pid 52) exits to end the session
+[20261216-12:50:57] [INFO ] Starting the xrdp channel server for display 11
+[20261216-12:50:57] [INFO ] Found X server running at /tmp/.X11-unix/X11
+[20261216-12:50:57] [INFO ] Found X server running at /tmp/.X11-unix/X11
+[20261216-12:50:57] [INFO ] Starting the default window manager on display 11: /etc/xrdp/startwm.sh
 
 ==> /tmp/xrdp.out <==
 
@@ -122,7 +122,7 @@ See https://www.tigervnc.org for information on TigerVNC.
 Underlying X server release 12101011
 
 
-Wed Dec 16 12:37:27 2026
+Wed Dec 16 12:50:44 2026
  vncext:      VNC extension running!
  vncext:      Listening for VNC connections on local interface(s), port 5910
  vncext:      created VNC server for screen 0
@@ -145,11 +145,9 @@ The XKEYBOARD keymap compiler (xkbcomp) reports:
 > Warning:          Could not resolve keysym XF86SidevuSonar
 > Warning:          Could not resolve keysym XF86NavInfo
 Errors from xkbcomp are not fatal to the X server
-[mi] mieq: warning: overriding existing handler (nil) with 0x7f49c3cca580 for event 2
-[mi] mieq: warning: overriding existing handler (nil) with 0x7f49c3cca580 for event 3
-
-Wed Dec 16 12:37:28 2026
- Connections: accepted: [::1]::64004
+[mi] mieq: warning: overriding existing handler (nil) with 0x7f7de65b0580 for event 2
+[mi] mieq: warning: overriding existing handler (nil) with 0x7f7de65b0580 for event 3
+ Connections: accepted: [::1]::59750
  SConnection: Client needs protocol version 3.3
  VNCSConnST:  Server default pixel format depth 32 (32bpp) little-endian rgb
               max 255,255,255 shift 16,8,0
@@ -165,7 +163,7 @@ See https://www.tigervnc.org for information on TigerVNC.
 Underlying X server release 12101011
 
 
-Wed Dec 16 12:37:40 2026
+Wed Dec 16 12:50:56 2026
  vncext:      VNC extension running!
  vncext:      Listening for VNC connections on local interface(s), port 5911
  vncext:      created VNC server for screen 0
@@ -188,10 +186,12 @@ The XKEYBOARD keymap compiler (xkbcomp) reports:
 > Warning:          Could not resolve keysym XF86SidevuSonar
 > Warning:          Could not resolve keysym XF86NavInfo
 Errors from xkbcomp are not fatal to the X server
-[mi] mieq: warning: overriding existing handler (nil) with 0x7f107722a580 for event 2
-[mi] mieq: warning: overriding existing handler (nil) with 0x7f107722a580 for event 3
- Connections: accepted: [::1]::64037
+[mi] mieq: warning: overriding existing handler (nil) with 0x7f11d248c580 for event 2
+[mi] mieq: warning: overriding existing handler (nil) with 0x7f11d248c580 for event 3
+ Connections: accepted: [::1]::59756
  SConnection: Client needs protocol version 3.3
+
+Wed Dec 16 12:50:57 2026
  VNCSConnST:  Server default pixel format depth 32 (32bpp) little-endian rgb
               max 255,255,255 shift 16,8,0
  VNCSConnST:  Client pixel format depth 24 (32bpp) little-endian rgb888
@@ -199,20 +199,20 @@ fuse: device not found, try 'modprobe fuse' first
 fuse: device not found, try 'modprobe fuse' first
 fuse: device not found, try 'modprobe fuse' first
 USER       PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND
-root         1  0.0  0.0  11868  1172 ?        Ssl  12:36   0:00 /init
-root         5  0.0  0.0  11852   676 ?        Sl   12:36   0:00 plan9 --control-socket 6 --log-level 4 --server-fd 7 --pipe-fd 9 --socket-path /mnt/c/Users/runneradmin/AppData/Local/wsl/{1f095e7d-642c-48e8-939f-0c2a783ef26b}/fsserver --log-truncate
-root         8  0.0  0.0  11884   640 tty1     Ss   12:36   0:00 /init
-root         9  0.0  0.0  18172  2948 tty1     S    12:36   0:00 xrdp --nodaemon
-root        11  0.0  0.0  21040  3552 tty1     S    12:36   0:00 xrdp-sesman --nodaemon
-root        37 82.6  0.0  42996 12276 tty1     R    12:37   0:50 xrdp --nodaemon
-root        38  0.0  0.0  21016  1844 tty1     S    12:37   0:00 xrdp-sesman --nodaemon
-demo2       39  0.5  0.1  48560 19148 tty1     Sl   12:37   0:00 python3 /opt/demo/dash.py
-demo2       40  0.4  0.2 235836 50112 tty1     S    12:37   0:00 Xvnc :10 -auth .Xauthority -geometry 1440x900 -depth 32 -rfbauth /home/demo2/.vnc/sesman_passwd-demo2@runnervm97w80:10 -bs -nolisten tcp -localhost -dpi 96
-demo2       47  0.0  0.0  94692  3236 tty1     Sl   12:37   0:00 /usr/sbin/xrdp-chansrv
-root        52 80.1  0.0  44892 14072 tty1     R    12:37   0:38 xrdp --nodaemon
-root        53  0.0  0.0  21040  1864 tty1     S    12:37   0:00 xrdp-sesman --nodaemon
-demo3       54  0.7  0.1  48560 19192 tty1     Sl   12:37   0:00 python3 /opt/demo/dash.py
-demo3       55  1.1  0.2 235800 49908 tty1     S    12:37   0:00 Xvnc :11 -auth .Xauthority -geometry 1440x900 -depth 32 -rfbauth /home/demo3/.vnc/sesman_passwd-demo3@runnervm97w80:11 -bs -nolisten tcp -localhost -dpi 96
-demo3       62  0.0  0.0  94692  3240 tty1     Sl   12:37   0:00 /usr/sbin/xrdp-chansrv
-root        67  0.0  0.0  11884   640 tty2     Ss   12:38   0:00 /init
-root        68 50.0  0.0  16324  2740 tty2     R    12:38   0:00 ps aux
+root         1  0.0  0.0  11868  1172 ?        Ssl  12:49   0:00 /init
+root         5  0.0  0.0  11852   676 ?        Sl   12:49   0:00 plan9 --control-socket 6 --log-level 4 --server-fd 7 --pipe-fd 9 --socket-path /mnt/c/Users/runneradmin/AppData/Local/wsl/{407df7a0-cb8e-4eb1-ba95-1867e878f6a7}/fsserver --log-truncate
+root         8  0.0  0.0  11884   640 tty1     Ss   12:49   0:00 /init
+root         9  0.0  0.0  18172  2940 tty1     S    12:49   0:00 xrdp --nodaemon
+root        11  0.0  0.0  21040  3548 tty1     S    12:49   0:00 xrdp-sesman --nodaemon
+root        35 74.9  0.0  42056 11800 tty1     R    12:50   0:54 xrdp --nodaemon
+root        36  0.0  0.0  21016  1840 tty1     S    12:50   0:00 xrdp-sesman --nodaemon
+demo2       38  0.9  0.1  48560 19136 tty1     Sl   12:50   0:00 python3 /opt/demo/dash.py
+demo2       39  1.1  0.2 235828 49888 tty1     S    12:50   0:00 Xvnc :10 -auth .Xauthority -geometry 1440x900 -depth 32 -rfbauth /home/demo2/.vnc/sesman_passwd-demo2@runnervm97w80:10 -bs -nolisten tcp -localhost -dpi 96
+demo2       45  0.0  0.0  94692  3236 tty1     Sl   12:50   0:00 /usr/sbin/xrdp-chansrv
+root        50 71.5  0.0  42060 13832 tty1     R    12:50   0:43 xrdp --nodaemon
+root        51  0.0  0.0  21040  1856 tty1     S    12:50   0:00 xrdp-sesman --nodaemon
+demo3       52  0.8  0.1  48560 19184 tty1     Sl   12:50   0:00 python3 /opt/demo/dash.py
+demo3       53  1.8  0.2 235816 49920 tty1     S    12:50   0:01 Xvnc :11 -auth .Xauthority -geometry 1440x900 -depth 32 -rfbauth /home/demo3/.vnc/sesman_passwd-demo3@runnervm97w80:11 -bs -nolisten tcp -localhost -dpi 96
+demo3       60  0.0  0.0  94692  3240 tty1     Sl   12:50   0:00 /usr/sbin/xrdp-chansrv
+root        65 12.5  0.0  11884   640 tty2     Ss   12:51   0:00 /init
+root        66 60.0  0.0  16324  2736 tty2     R    12:51   0:00 ps aux
