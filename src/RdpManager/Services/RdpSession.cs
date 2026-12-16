@@ -33,8 +33,17 @@ public sealed class RdpSession : IDisposable
     private void OnLoginComplete()
     {
         LoggedIn?.Invoke(this);
-        if (Environment.GetEnvironmentVariable("RDPMANAGER_SCALEEXP") == "1") Later(1500, ReassertSmartSizing);
+        RefitPicture();
         Later(3000, () => LogDisplay("oturum açıldı"));
+    }
+
+    // Uzak masaüstü oturum sırasında büyüyünce (%50 / %75 uzaklaştırma) bileşen görüntüyü pencereye yeniden
+    // sığdırmıyor, 1:1 gösterip kesiyordu. SmartSizing'i kapatıp açmak sığdırmayı yeniler. Sunucu yeni boyutu
+    // biraz geç uyguladığı için iki kez yapılır (gerçek Windows oturumunda denendi).
+    private void RefitPicture()
+    {
+        Later(800, ReassertSmartSizing);
+        Later(2500, ReassertSmartSizing);
     }
 
     private void ReassertSmartSizing()
@@ -44,7 +53,6 @@ public sealed class RdpSession : IDisposable
             dynamic adv = _client.Ocx.AdvancedSettings9;
             adv.SmartSizing = false;
             adv.SmartSizing = true;
-            Logger.Info("SmartSizing yeniden uygulandı");
         }
         catch (Exception ex)
         {
@@ -186,7 +194,7 @@ public sealed class RdpSession : IDisposable
             _appliedWidth = widthPx;
             _appliedHeight = heightPx;
             _appliedScale = scalePercent;
-            if (Environment.GetEnvironmentVariable("RDPMANAGER_SCALEEXP") == "1") Later(1500, ReassertSmartSizing);
+            RefitPicture();
             Later(3000, () => LogDisplay($"boyut {desktopW}x{desktopH} istendi"));
         }
         catch (Exception ex)
