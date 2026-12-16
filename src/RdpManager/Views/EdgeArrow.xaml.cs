@@ -32,7 +32,7 @@ public partial class EdgeArrow : Window
 
     public bool IsLeft { get; }
     public RdpConnection? Target { get; private set; }
-    public event Action<RdpConnection>? TargetChosen;
+    public event Action<EdgeArrow, RdpConnection>? TargetChosen;
 
     private bool _shown;
 
@@ -151,6 +151,6 @@ public partial class EdgeArrow : Window
 
     private void Arrow_Click(object sender, RoutedEventArgs e)
     {
-        if (Target is { } t) TargetChosen?.Invoke(t);
+        if (Target is { } t) TargetChosen?.Invoke(this, t);
     }
 }

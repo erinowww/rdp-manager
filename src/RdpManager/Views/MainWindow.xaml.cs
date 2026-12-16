@@ -512,11 +512,10 @@ public partial class MainWindow : Window
     private System.Drawing.Rectangle _rearmRect;
     private bool _edgeSwitchPending; // tıklama ile kaymanın başlaması arasında ok yeniden çıkmasın
 
-    private async void EdgeArrow_Chosen(RdpConnection target)
+    private async void EdgeArrow_Chosen(EdgeArrow arrow, RdpConnection target)
     {
         if (_animating || !_isFullScreen || _leftArrow is null || _rightArrow is null) return;
-        var arrow = _edge.Shown == EdgeSide.Left ? _leftArrow : _rightArrow;
-        _rearmSide = _edge.Shown;
+        _rearmSide = arrow.IsLeft ? EdgeSide.Left : EdgeSide.Right;
         _rearmRect = arrow.ScreenBounds();
         _edge.Dismiss();
         _leftArrow.HideNow();
@@ -591,6 +590,7 @@ public partial class MainWindow : Window
         if (_edge.Shown == EdgeSide.Left) _leftArrow.SetTarget(_open[index - 1], index, _open.Count);
         else if (_edge.Shown == EdgeSide.Right) _rightArrow.SetTarget(_open[index + 1], index + 2, _open.Count);
         if (!changed) return;
+        Logger.Perf($"edge_state shown={_edge.Shown} cursor={p.X},{p.Y} over={overArrow} left={canLeft} right={canRight} active={IsActive} animating={_animating}");
 
         if (_edge.Shown == EdgeSide.None)
         {
