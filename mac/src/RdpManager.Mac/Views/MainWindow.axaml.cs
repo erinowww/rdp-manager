@@ -555,6 +555,10 @@ public partial class MainWindow : Window
         NavList.SelectedItem = null;
         OpenList.SelectedItem = c;
         _suppressNav = false;
+        // Clear the group too, so clicking it again goes back to it.
+        _refreshingGroups = true;
+        GroupList.SelectedItem = null;
+        _refreshingGroups = false;
         UpdateSessionBar();
         UpdateFloatTabs();
         ApplyChrome();
@@ -569,7 +573,7 @@ public partial class MainWindow : Window
         HomeView.IsVisible = true;
         _suppressNav = true;
         OpenList.SelectedItem = null;
-        if (NavList.SelectedItem is null) NavList.SelectedIndex = 0;
+        if (NavList.SelectedItem is null && GroupList.SelectedItem is null) NavList.SelectedIndex = 0;
         _suppressNav = false;
         Refresh();
     }
@@ -677,7 +681,11 @@ public partial class MainWindow : Window
     private void UpdateFloatTabs()
     {
         foreach (var button in FloatTabs.GetVisualDescendants().OfType<Button>())
-            button.Classes.Set("current", button.Tag is RdpConnection c && c == _shown);
+        {
+            var current = button.Tag is RdpConnection c && c == _shown;
+            button.Classes.Set("current", current);
+            if (current) button.BringIntoView();
+        }
     }
 
     private void FloatTab_Click(object? sender, RoutedEventArgs e)

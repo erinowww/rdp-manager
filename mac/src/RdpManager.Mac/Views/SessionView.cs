@@ -17,6 +17,7 @@ public sealed class SessionView : Control
     private readonly HashSet<int> _pressed = new();
     private int _buttons;
     private bool _forceResize;
+    private int _resizeChecks;
     private TopLevel? _topLevel;
 
     // Called before ⌘V is sent, so the Mac clipboard reaches the server first.
@@ -38,8 +39,19 @@ public sealed class SessionView : Control
             // A hidden session keeps its size; it is resized when it is shown again.
             if (!IsEffectivelyVisible || Bounds.Width < 200 || Bounds.Height < 200) return;
             var (w, h) = DesktopSize();
-            if (_forceResize || (_session.Frame is { } f && (f.PixelSize.Width != w || f.PixelSize.Height != h)))
+            var wrong = _session.Frame is { } f && (f.PixelSize.Width != w || f.PixelSize.Height != h);
+            if (_forceResize || wrong)
+            {
                 if (_session.Resize(w, h)) _forceResize = false;
+                // The server can drop a request (e.g. one sent while the full-screen animation was still
+                // running): look again a little later and ask again, a few times.
+                if (_resizeChecks++ < 6)
+                {
+                    _resizeTimer.Interval = TimeSpan.FromMilliseconds(1500);
+                    _resizeTimer.Start();
+                }
+                else Logger.Info($"Sunucu {w}x{h} boyutuna geçmedi; görüntü pencereye sığdırılıyor.");
+            }
         };
         RemoteScale.Changed += OnScaleSettingChanged;
     }
@@ -54,11 +66,10 @@ public sealed class SessionView : Control
     {
         var before = _session.Scale;
         ApplyScale();
-        if (_session.Scale == before && !_forceResize) { _resizeTimer.Stop(); _resizeTimer.Start(); return; }
+        if (_session.Scale == before && !_forceResize) { RestartResize(); return; }
         Logger.Info($"Uzak ekran ölçeği: %{_session.Scale}");
         _forceResize = true;
-        _resizeTimer.Stop();
-        _resizeTimer.Start();
+        RestartResize();
     }
 
     private void OnScaleSettingChanged() => Dispatcher.UIThread.Post(RescaleLive);
@@ -84,8 +95,22 @@ public sealed class SessionView : Control
     protected override void OnSizeChanged(SizeChangedEventArgs e)
     {
         base.OnSizeChanged(e);
+        RestartResize();
+    }
+
+    private void RestartResize()
+    {
+        _resizeChecks = 0;
         _resizeTimer.Stop();
+        _resizeTimer.Interval = TimeSpan.FromMilliseconds(600);
         _resizeTimer.Start();
+    }
+
+    // Shown again (switching sessions): its size may have changed while it was hidden.
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == IsVisibleProperty && IsVisible) RestartResize();
     }
 
     private Rect PictureRect()
@@ -93,7 +118,7 @@ public sealed class SessionView : Control
         if (_session.Frame is not { } f) return default;
         var scale = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1.0;
         var size = new Size(f.PixelSize.Width / scale, f.PixelSize.Height / scale);
-        var fit = Math.Min(1.0, Math.Min(Bounds.Width / size.Width, Bounds.Height / size.Height));
+        var fit = Math.Min(Bounds.Width / size.Width, Bounds.Height / size.Height);
         var shown = size * fit;
         return new Rect((Bounds.Width - shown.Width) / 2, (Bounds.Height - shown.Height) / 2, shown.Width, shown.Height);
     }
