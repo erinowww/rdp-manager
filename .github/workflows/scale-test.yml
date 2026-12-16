@@ -2,8 +2,7 @@ name: Display zoom out test (temporary)
 
 # Temporary: checks 50 % / 75 % zoom out against a real Windows RDP session (loopback, synthetic user).
 on:
-  push:
-    branches: [edge-demo]
+  workflow_dispatch:
 
 permissions:
   contents: write # only to commit the stills back to this temporary branch

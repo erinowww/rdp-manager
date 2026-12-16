@@ -3,7 +3,8 @@ name: Edge arrow demo (temporary)
 # Temporary: runs the tests on Windows and records the full-screen edge-arrow demo with synthetic data
 # on a disposable runner. Lives only on the temporary edge-demo branch.
 on:
-  workflow_dispatch:
+  push:
+    branches: [edge-demo]
 
 permissions:
   contents: write # only to commit the recording back to this temporary branch
@@ -130,6 +131,12 @@ jobs:
           Start-Sleep -Seconds 5
           Test-NetConnection 127.0.0.3 -Port 3390 | Select-Object TcpTestSucceeded
           ./tools/demo-edge/Capture-EdgeDemo.ps1 -Exe "$PWD\publish\RDPManager.exe" -Out "$env:RUNNER_TEMP\demo"
+      - name: Heading stills (Turkish and English home page)
+        if: always()
+        shell: pwsh
+        run: |
+          Get-Process RDPManager -ErrorAction SilentlyContinue | Stop-Process -Force
+          ./tools/demo-edge/Font-Test.ps1 -Exe "$PWD\publish\RDPManager.exe" -Out "$env:RUNNER_TEMP\demo"
       - name: Commit recording to this branch
         if: always()
         shell: pwsh
@@ -140,7 +147,7 @@ jobs:
           if (Test-Path "$d\screen.mkv") {
             ffmpeg -y -hide_banner -loglevel warning -i "$d\screen.mkv" -c:v libx264 -preset slow -crf 21 -pix_fmt yuv420p -movflags +faststart "$out\recording.mp4"
           }
-          Copy-Item "$d\stills\*.png", "$d\markers.txt", "$d\*.log" $out -ErrorAction SilentlyContinue
+          Copy-Item "$d\stills\*.png", "$d\fonts.txt", "$d\markers.txt", "$d\*.log" $out -ErrorAction SilentlyContinue
           Copy-Item test-output.txt $out -ErrorAction SilentlyContinue
           wsl -d Ubuntu-24.04 -u root -- bash -c "tail -n 80 /var/log/xrdp.log /var/log/xrdp-sesman.log /tmp/xrdp.out /tmp/sesman.out 2>&1; ps aux" | Out-File "$out\xrdp.txt"
           & { qwinsta; Get-WinEvent -LogName "Microsoft-Windows-TerminalServices-LocalSessionManager/Operational" -MaxEvents 60 -ErrorAction SilentlyContinue | Format-List TimeCreated, Id, Message;
