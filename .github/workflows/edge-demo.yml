@@ -95,7 +95,8 @@ jobs:
           # Synthetic dashboard started in every demo user's session.
           New-Item -ItemType Directory -Force C:\demo | Out-Null
           Copy-Item tools\demo-edge\Dashboard.ps1 C:\demo\
-          Set-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run" DemoDashboard 'powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File C:\demo\Dashboard.ps1'
+          # Started in demo1's session by the capture script once that user has signed in.
+          schtasks /create /tn DemoDash /tr "powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File C:\demo\Dashboard.ps1" /sc once /st 23:59 /ru demo1 /rp $pw /it /f | Out-Null
           Remove-Item "C:\Users\Public\Desktop\*" -Force -ErrorAction SilentlyContinue
           $data = "$env:RUNNER_TEMP\rdpdata"
           New-Item -ItemType Directory -Force $data | Out-Null
