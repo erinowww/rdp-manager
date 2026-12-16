@@ -32,7 +32,7 @@ public sealed class RdpSession : IDisposable
 
     private void OnLoginComplete() => LoggedIn?.Invoke(this);
 
-    public void Connect(int widthPx, int heightPx, string? password)
+    public void Connect(int widthPx, int heightPx, string? password, int scalePercent = 100, double systemScale = 1.0)
     {
         var c = Connection;
         dynamic ocx = _client.Ocx;
@@ -49,6 +49,8 @@ public sealed class RdpSession : IDisposable
         ocx.DesktopWidth = Math.Clamp(widthPx, 640, 8192);
         ocx.DesktopHeight = Math.Clamp(heightPx, 480, 8192);
         (_appliedWidth, _appliedHeight) = (widthPx, heightPx);
+        // Olmazsa oturum açılınca UpdateSessionDisplaySettings ile yeniden denenir.
+        _appliedScale = ApplyScaleBeforeConnect(scalePercent) ? scalePercent : 100;
         ocx.ColorDepth = 32;
         ocx.ConnectingText = Loc.T("Session.Connecting");
         ocx.FullScreenTitle = c.Name;
@@ -92,11 +94,31 @@ public sealed class RdpSession : IDisposable
         Logger.Info($"Bağlantı başlatıldı (uygulama içi): {c.Name} ({c.Host}:{c.Port}, kullanıcı: {ProfileStore.UsernameFor(c)})");
     }
 
-    // Pencere boyutu değişince uzak masaüstünün çözünürlüğünü de uydur.
-    public void Resize(int widthPx, int heightPx)
+    // Uzak Windows'a yazı/simge ölçeğini bağlanmadan önce bildir (ilk açılışta doğru boyutta gelsin).
+    private bool ApplyScaleBeforeConnect(int percent)
+    {
+        if (percent == 100) return true;
+        try
+        {
+            if (_client.GetOcx() is not IMsRdpExtendedSettings ext) return false;
+            object desktop = (uint)percent;
+            object device = DisplayScale.DeviceScale(percent);
+            ext.PutProperty("DesktopScaleFactor", ref desktop);
+            ext.PutProperty("DeviceScaleFactor", ref device);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Logger.Warn($"RDP ölçeği ayarlanamadı: {ex.Message}");
+            return false;
+        }
+    }
+
+    // Pencere boyutu ya da ölçek değişince uzak masaüstünün çözünürlüğünü ve ölçeğini de uydur.
+    public void Resize(int widthPx, int heightPx, int scalePercent = 100, double systemScale = 1.0)
     {
         // Aynı boyuta tekrar çözünürlük göndermek uzak ekranı baştan çizdirir (siyah yanıp sönme); atla.
-        if (widthPx == _appliedWidth && heightPx == _appliedHeight) return;
+        if (widthPx == _appliedWidth && heightPx == _appliedHeight && scalePercent == _appliedScale) return;
         try
         {
             if ((int)_client.Ocx.Connected != 1) return; // bağlanmadan önce çözünürlük değiştirilemez
@@ -109,9 +131,11 @@ public sealed class RdpSession : IDisposable
         {
             _client.Ocx.UpdateSessionDisplaySettings(
                 (uint)Math.Clamp(widthPx, 640, 8192), (uint)Math.Clamp(heightPx, 480, 8192),
-                (uint)widthPx, (uint)heightPx, 0u, 100u, 100u);
+                DisplayScale.Millimetres(widthPx, systemScale), DisplayScale.Millimetres(heightPx, systemScale),
+                0u, (uint)scalePercent, DisplayScale.DeviceScale(scalePercent));
             _appliedWidth = widthPx;
             _appliedHeight = heightPx;
+            _appliedScale = scalePercent;
         }
         catch (Exception ex)
         {
@@ -119,7 +143,7 @@ public sealed class RdpSession : IDisposable
         }
     }
 
-    private int _appliedWidth, _appliedHeight;
+    private int _appliedWidth, _appliedHeight, _appliedScale = 100;
 
     // Sadece bağlantıyı keser; sunucudaki oturum kapanmaz (logoff değil).
     // Klavye bu oturuma gitsin: gizlenen oturumda odak kalırsa yazılanlar görünmeyen bağlantıya gider.
