@@ -92,6 +92,9 @@ function WaitLogon($user, $timeout = 150) {
     while ((Get-Date) -lt $end) {
         $q = qwinsta 2>&1 | Out-String
         if ($q -match "\s$user\s+\d+\s+Active") { Start-Sleep -Seconds 12; return $true }
+        # Linux demo servers (xrdp in WSL): ready once the dashboard runs.
+        $l = wsl.exe -d Ubuntu-24.04 -u root -- pgrep -u $user -f dash.py 2>$null
+        if ($l) { Start-Sleep -Seconds 4; return $true }
         Start-Sleep -Seconds 2
     }
     Write-Host "Session for $user did not become active:`n$(Sessions)"

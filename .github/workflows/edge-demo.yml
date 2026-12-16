@@ -23,11 +23,40 @@ jobs:
         shell: pwsh
       - name: Publish
         run: dotnet publish src/RdpManager/RdpManager.csproj -c Release -o publish
-      - name: Prepare synthetic test machine
+      # The hosted Windows runner accepts only one remote Windows session next to its console, so the
+      # second and third demo servers are Linux desktops (xrdp) inside WSL 1 on the same machine.
+      - uses: Vampire/setup-wsl@v7
+        with:
+          distribution: Ubuntu-24.04
+          wsl-version: 1
+          additional-packages: xrdp tigervnc-standalone-server python3-tk fonts-dejavu-core
+      - name: Generate demo password
         shell: pwsh
         run: |
           $pw = "Dm-" + [guid]::NewGuid().ToString("N").Substring(0, 16) + "!a1"
           "::add-mask::$pw"
+          "DEMO_PW=$pw" >> $env:GITHUB_ENV
+          "WSLENV=DEMO_PW:GITHUB_WORKSPACE/p" >> $env:GITHUB_ENV
+      - name: Prepare Linux demo servers
+        shell: wsl-bash -u root {0}
+        run: |
+          for u in demo2 demo3; do
+            useradd -m -s /bin/bash "$u"
+            echo "$u:$DEMO_PW" | chpasswd
+          done
+          mkdir -p /opt/demo
+          cd "$GITHUB_WORKSPACE"
+          cp tools/demo-edge/dash.py /opt/demo/dash.py
+          chmod 755 /opt/demo/dash.py
+          printf '#!/bin/sh\nexec python3 /opt/demo/dash.py\n' > /etc/xrdp/startwm.sh
+          chmod 755 /etc/xrdp/startwm.sh
+          sed -i 's/^port=3389/port=3390/; s/^autorun=.*/autorun=Xvnc/' /etc/xrdp/xrdp.ini
+          grep -n "^port=\|^autorun=\|^security_layer=\|^\[Xvnc\]" /etc/xrdp/xrdp.ini
+          ls -la /etc/xrdp/
+      - name: Prepare synthetic test machine
+        shell: pwsh
+        run: |
+          $pw = $env:DEMO_PW
           Set-ItemProperty "HKLM:\System\CurrentControlSet\Control\Terminal Server" fDenyTSConnections 0
           Enable-NetFirewallRule -DisplayGroup "Remote Desktop" -ErrorAction SilentlyContinue
           $ts = "HKLM:\System\CurrentControlSet\Control\Terminal Server"
@@ -59,7 +88,7 @@ jobs:
             "ChangeDisplaySettings $($r[0])x$($r[1]) -> $res"
             if ($res -eq 0) { break }
           }
-          foreach ($u in "demo1", "demo2", "demo3") {
+          foreach ($u in "demo1") {
             net user $u $pw /add /y | Out-Null
             net localgroup "Remote Desktop Users" $u /add | Out-Null
           }
@@ -77,10 +106,10 @@ jobs:
             { "Id": "0f3c6a50-2b1e-4c55-9a51-6d1b7f0a2001", "Name": "File Server", "Host": "127.0.0.2", "Port": 3389,
               "Username": "demo1", "SavePassword": true, "FullScreen": true, "IgnoreCertificateWarning": true,
               "IsFavorite": true, "CreatedAt": "2026-11-02T09:00:00", "LastConnectedAt": "2026-12-15T16:40:00" },
-            { "Id": "0f3c6a50-2b1e-4c55-9a51-6d1b7f0a2002", "Name": "Build Agent", "Host": "127.0.0.3", "Port": 3389,
+            { "Id": "0f3c6a50-2b1e-4c55-9a51-6d1b7f0a2002", "Name": "Build Agent", "Host": "127.0.0.3", "Port": 3390,
               "Username": "demo2", "SavePassword": true, "FullScreen": true, "IgnoreCertificateWarning": true,
               "IsFavorite": false, "CreatedAt": "2026-11-05T10:00:00", "LastConnectedAt": "2026-12-14T11:15:00" },
-            { "Id": "0f3c6a50-2b1e-4c55-9a51-6d1b7f0a2003", "Name": "Database", "Host": "127.0.0.4", "Port": 3389,
+            { "Id": "0f3c6a50-2b1e-4c55-9a51-6d1b7f0a2003", "Name": "Database", "Host": "127.0.0.4", "Port": 3390,
               "Username": "demo3", "SavePassword": true, "FullScreen": true, "IgnoreCertificateWarning": true,
               "IsFavorite": false, "CreatedAt": "2026-11-06T10:00:00", "LastConnectedAt": "2026-12-13T09:05:00" },
             { "Id": "0f3c6a50-2b1e-4c55-9a51-6d1b7f0a2004", "Name": "Backup NAS", "Host": "10.0.40.12", "Port": 3389,
@@ -96,7 +125,12 @@ jobs:
           "Screen: " + [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
       - name: Capture
         shell: pwsh
-        run: ./tools/demo-edge/Capture-EdgeDemo.ps1 -Exe "$PWD\publish\RDPManager.exe" -Out "$env:RUNNER_TEMP\demo"
+        run: |
+          # xrdp in WSL 1 lives as long as this wsl.exe does.
+          Start-Process wsl.exe -WindowStyle Hidden -ArgumentList "-d Ubuntu-24.04 -u root -- bash -c 'mkdir -p /run/xrdp; xrdp-sesman --nodaemon > /tmp/sesman.out 2>&1 & exec xrdp --nodaemon > /tmp/xrdp.out 2>&1'"
+          Start-Sleep -Seconds 5
+          Test-NetConnection 127.0.0.3 -Port 3390 | Select-Object TcpTestSucceeded
+          ./tools/demo-edge/Capture-EdgeDemo.ps1 -Exe "$PWD\publish\RDPManager.exe" -Out "$env:RUNNER_TEMP\demo"
       - name: Commit recording to this branch
         if: always()
         shell: pwsh
@@ -109,6 +143,7 @@ jobs:
           }
           Copy-Item "$d\stills\*.png", "$d\markers.txt", "$d\*.log" $out -ErrorAction SilentlyContinue
           Copy-Item test-output.txt $out -ErrorAction SilentlyContinue
+          wsl -d Ubuntu-24.04 -u root -- bash -c "tail -n 80 /var/log/xrdp.log /var/log/xrdp-sesman.log /tmp/xrdp.out /tmp/sesman.out 2>&1; ps aux" | Out-File "$out\xrdp.txt"
           & { qwinsta; Get-WinEvent -LogName "Microsoft-Windows-TerminalServices-LocalSessionManager/Operational" -MaxEvents 60 -ErrorAction SilentlyContinue | Format-List TimeCreated, Id, Message;
               Get-WinEvent -LogName "Microsoft-Windows-TerminalServices-RemoteConnectionManager/Operational" -MaxEvents 60 -ErrorAction SilentlyContinue | Format-List TimeCreated, Id, Message } *>&1 | Out-File "$out\sessions.txt"
           Get-ChildItem $out | Format-Table Name, Length

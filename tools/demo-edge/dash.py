@@ -1,0 +1,87 @@
+# Synthetic "server dashboard" shown full screen in the Linux demo sessions (xrdp under WSL on the runner).
+# Same look as Dashboard.ps1; everything on it is made up. The clock and uptime keep ticking while the
+# session is hidden, which shows the connection stays live.
+import getpass
+import math
+import time
+import tkinter as tk
+
+user = getpass.getuser()
+CFG = {
+    "demo2": dict(title="BUILD-02", role="Build Agent", bg="#221812", panel="#33241A", accent="#FF9F43", kind="builds"),
+    "demo3": dict(title="DB-03", role="Database", bg="#1A1430", panel="#271E47", accent="#B48CFF", kind="chart"),
+}.get(user, dict(title="SRV", role="Server", bg="#102018", panel="#183024", accent="#4ADE80", kind="chart"))
+FG, MUTED = "#EBF0F5", "#96A5B4"
+F = "DejaVu Sans"
+start = time.time()
+
+root = tk.Tk()
+root.overrideredirect(True)
+W, H = root.winfo_screenwidth(), root.winfo_screenheight()
+root.geometry(f"{W}x{H}+0+0")
+cv = tk.Canvas(root, width=W, height=H, bg=CFG["bg"], highlightthickness=0)
+cv.pack(fill="both", expand=True)
+
+
+def rr(x, y, w, h, r, fill):
+    cv.create_rectangle(x + r, y, x + w - r, y + h, fill=fill, width=0)
+    cv.create_rectangle(x, y + r, x + w, y + h - r, fill=fill, width=0)
+    for cx, cy in ((x, y), (x + w - 2 * r, y), (x, y + h - 2 * r), (x + w - 2 * r, y + h - 2 * r)):
+        cv.create_oval(cx, cy, cx + 2 * r, cy + 2 * r, fill=fill, width=0)
+
+
+def draw():
+    cv.delete("all")
+    now = time.time()
+    t = now - start
+    m = int(W * 0.05)
+    acc = CFG["accent"]
+    rr(m, m + 6, 10, 64, 5, acc)
+    cv.create_text(m + 26, m - 2, text=CFG["title"], anchor="nw", fill=FG, font=(F, 30, "bold"))
+    cv.create_text(m + 30, m + 52, text=CFG["role"] + "  |  synthetic demo server", anchor="nw", fill=MUTED, font=(F, 15))
+    cv.create_text(W - m, m - 6, text=time.strftime("%H:%M:%S"), anchor="ne", fill=FG, font=(F, 34))
+    up = int(t)
+    cv.create_text(W - m, m + 54, text=f"session uptime {up // 3600:02d}:{up % 3600 // 60:02d}:{up % 60:02d}",
+                   anchor="ne", fill=acc, font=(F, 12))
+    top = m + 120
+    ph = H - top - m
+    gap = 24
+    w1 = int((W - 2 * m - gap) * 0.62)
+    w2 = W - 2 * m - gap - w1
+    rr(m, top, w1, ph, 12, CFG["panel"])
+    rr(m + w1 + gap, top, w2, ph, 12, CFG["panel"])
+    x, y = m + 28, top + 24
+    if CFG["kind"] == "builds":
+        cv.create_text(x, y, text="Build queue", anchor="nw", fill=FG, font=(F, 13, "bold"))
+        rows = [("#1842  web-frontend", "running"), ("#1841  api-service", "passed"), ("#1840  mobile-app", "passed"),
+                ("#1839  web-frontend", "failed"), ("#1838  docs", "passed")]
+        for i, (name, st) in enumerate(rows):
+            yy = y + 50 + i * 56
+            col = acc if st == "running" else ("#50C878" if st == "passed" else "#EB5A5A")
+            cv.create_oval(x, yy + 6, x + 14, yy + 20, fill=col, width=0)
+            cv.create_text(x + 28, yy, text=name, anchor="nw", fill=FG, font=(F, 12))
+            cv.create_text(x + w1 - 140, yy, text=st, anchor="nw", fill=MUTED, font=(F, 12))
+            if st == "running":
+                p = 0.5 + 0.45 * math.sin(t / 3)
+                rr(x + 28, yy + 30, max(8, int((w1 - 90) * p)), 6, 3, acc)
+        lines, title2 = ["agent: online", "queue: 1 running", "cache: 18.4 GB", "last deploy: 09:42"], "Agent"
+    else:
+        cv.create_text(x, y, text="Queries per second", anchor="nw", fill=FG, font=(F, 13, "bold"))
+        cw, ch, cy = w1 - 56, ph - 110, y + 50
+        for k in range(5):
+            cv.create_line(x, cy + ch * k / 4, x + cw, cy + ch * k / 4, fill="#3A3358")
+        pts = []
+        for k in range(61):
+            v = 0.5 + 0.25 * math.sin((k + t) / 5) + 0.12 * math.sin((k + t) / 1.7)
+            pts += [x + cw * k / 60, cy + ch * (1 - v)]
+        cv.create_line(*pts, fill=acc, width=3, smooth=True)
+        lines, title2 = ["connections: 128", "replication: healthy", "size: 42.7 GB", "backup: 02:00 daily"], "Status"
+    x2 = m + w1 + gap + 28
+    cv.create_text(x2, y, text=title2, anchor="nw", fill=FG, font=(F, 13, "bold"))
+    for i, line in enumerate(lines):
+        cv.create_text(x2, y + 50 + i * 40, text=line, anchor="nw", fill=MUTED, font=(F, 12))
+    root.after(500, draw)
+
+
+draw()
+root.mainloop()
