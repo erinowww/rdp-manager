@@ -1,0 +1,31 @@
+2026-12-16 19:21:37 [INFO ] Uygulama başlatıldı (sürüm 1.4.0).
+2026-12-16 19:21:38 [INFO ] 4 kayıtlı bağlantı yüklendi.
+2026-12-16 19:21:46 [PERF ] event=connect sessions=1
+2026-12-16 19:21:47 [INFO ] Bağlantı başlatıldı (uygulama içi): File Server (127.0.0.2:3390, kullanıcı: demo1)
+2026-12-16 19:21:47 [PERF ] event=remote_size w=1440 h=900
+2026-12-16 19:21:59 [PERF ] event=connect sessions=2
+2026-12-16 19:21:59 [INFO ] Bağlantı başlatıldı (uygulama içi): Build Agent (127.0.0.3:3390, kullanıcı: demo2)
+2026-12-16 19:21:59 [PERF ] event=remote_size w=1440 h=900
+2026-12-16 19:22:12 [PERF ] event=connect sessions=3
+2026-12-16 19:22:12 [INFO ] Bağlantı başlatıldı (uygulama içi): Database (127.0.0.4:3390, kullanıcı: demo3)
+2026-12-16 19:22:12 [PERF ] event=remote_size w=1440 h=900
+2026-12-16 19:22:25 [PERF ] edge_state shown=Left cursor=0,450 over=False left=True right=False foreground=True animating=False
+2026-12-16 19:22:25 [PERF ] edge_slide_in left=True at=0,413 size=132x74 visible=True
+2026-12-16 19:22:27 [PERF ] edge_arrow side=Left rect={X=0,Y=413,Width=132,Height=73} sessions=3
+2026-12-16 19:22:28 [PERF ] switch_ms=682 sessions=3
+2026-12-16 19:22:28 [PERF ] edge_rearm side=Left shown=True cursor=30,450 rect={X=-24,Y=389,Width=180,Height=121} left=True right=True
+2026-12-16 19:22:28 [PERF ] edge_state shown=Left cursor=30,450 over=False left=True right=True foreground=True animating=False
+2026-12-16 19:22:28 [PERF ] edge_slide_in left=True at=0,412 size=124x74 visible=True
+2026-12-16 19:22:29 [PERF ] edge_arrow side=Left rect={X=0,Y=412,Width=123,Height=73} sessions=3
+2026-12-16 19:22:30 [PERF ] switch_ms=676 sessions=3
+2026-12-16 19:22:30 [PERF ] edge_rearm side=Left shown=False cursor=30,450 rect={X=-24,Y=388,Width=171,Height=121} left=False right=True
+2026-12-16 19:22:35 [PERF ] edge_state shown=Right cursor=1439,405 over=False left=False right=True foreground=True animating=False
+2026-12-16 19:22:35 [PERF ] edge_slide_in left=False at=1308,368 size=132x74 visible=True
+2026-12-16 19:22:37 [PERF ] edge_arrow side=Right rect={X=1308,Y=368,Width=132,Height=73} sessions=3
+2026-12-16 19:22:38 [PERF ] switch_ms=664 sessions=3
+2026-12-16 19:22:38 [PERF ] edge_rearm side=Right shown=True cursor=1409,405 rect={X=1284,Y=344,Width=180,Height=121} left=True right=True
+2026-12-16 19:22:38 [PERF ] edge_state shown=Right cursor=1409,405 over=False left=True right=True foreground=True animating=False
+2026-12-16 19:22:38 [PERF ] edge_slide_in left=False at=1322,367 size=118x74 visible=True
+2026-12-16 19:22:39 [PERF ] edge_arrow side=Right rect={X=1322,Y=367,Width=117,Height=73} sessions=3
+2026-12-16 19:22:39 [PERF ] switch_ms=676 sessions=3
+2026-12-16 19:22:39 [PERF ] edge_rearm side=Right shown=False cursor=1409,405 rect={X=1298,Y=343,Width=165,Height=121} left=True right=False
