@@ -67,9 +67,9 @@ jobs:
           cmdkey /generic:TERMSRV/127.0.0.2 /user:demo1 /pass:$pw | Out-Null
           Add-Type -AssemblyName System.Windows.Forms
           "Screen: " + [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-      - name: Test zoom out
+      - name: Font test
         shell: pwsh
-        run: ./tools/demo-edge/Scale-Test.ps1 -Exe "$PWD\publish\RDPManager.exe" -Out "$env:RUNNER_TEMP\scale"
+        run: ./tools/demo-edge/Font-Test.ps1 -Exe "$PWD\publish\RDPManager.exe" -Out "$env:RUNNER_TEMP\scale"
       - name: Commit stills to this branch
         if: always()
         shell: pwsh
@@ -78,7 +78,7 @@ jobs:
           $out = "media-scale"
           Remove-Item $out -Recurse -Force -ErrorAction SilentlyContinue
           New-Item -ItemType Directory -Force $out | Out-Null
-          Copy-Item "$d\stills\*.png", "$d\*.log" $out -ErrorAction SilentlyContinue
+          Copy-Item "$d\stills\*.png", "$d\*.log", "$d\*.txt" $out -ErrorAction SilentlyContinue
           Get-ChildItem "$d\*.mkv" -ErrorAction SilentlyContinue | ForEach-Object {
             ffmpeg -y -hide_banner -loglevel warning -i $_.FullName -c:v libx264 -preset slow -crf 23 -pix_fmt yuv420p "$out\$($_.BaseName).mp4" }
           Get-ChildItem $out | Format-Table Name, Length

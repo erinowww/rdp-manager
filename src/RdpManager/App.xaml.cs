@@ -10,6 +10,8 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        if (Environment.GetEnvironmentVariable("RDPMANAGER_FONTEXP") is { Length: > 0 } f)
+            Resources["DisplayFont"] = new System.Windows.Media.FontFamily(f); // temporary font test
         DispatcherUnhandledException += OnUnhandledException;
         Logger.Info($"Uygulama başlatıldı (sürüm {typeof(App).Assembly.GetName().Version?.ToString(3)}).");
         Logger.CleanupOldLogs();
