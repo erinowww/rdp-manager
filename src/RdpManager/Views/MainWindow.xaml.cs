@@ -272,10 +272,12 @@ public partial class MainWindow : Window
         // Gizliyken pencere boyutu değişmiş olabilir; çözünürlüğü uydur (boyut aynıysa hiçbir şey yapılmaz).
         _resizeTimer.Stop();
         _resizeTimer.Start();
-        if (IsActive)
+        if (IsActive || IsAppForeground())
             Dispatcher.BeginInvoke(() =>
             {
-                if (_shownId == c.Id) session.FocusInput();
+                if (_shownId != c.Id) return;
+                if (!IsActive) Activate(); // ör. tam ekran çubuğu ya da kenar oku etkin kaldıysa
+                session.FocusInput();
             }, System.Windows.Threading.DispatcherPriority.Input);
     }
 
@@ -482,6 +484,22 @@ public partial class MainWindow : Window
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     private static extern short GetAsyncKeyState(int key);
 
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint processId);
+
+    // Öndeki pencere bu uygulamanın mı (ana pencere ya da ok/çubuk)? Oka basılırken ana pencere bir anlığına
+    // etkin olmaktan çıkabiliyor; IsActive'e bakılırsa ok tam tıklanırken kayboluyordu.
+    private static bool IsAppForeground()
+    {
+        var fg = GetForegroundWindow();
+        if (fg == IntPtr.Zero) return false;
+        GetWindowThreadProcessId(fg, out var pid);
+        return pid == (uint)Environment.ProcessId;
+    }
+
     private void StartEdgeArrows()
     {
         if (!AppSettings.Current.EdgeArrows) return;
@@ -545,7 +563,7 @@ public partial class MainWindow : Window
         var current = CurrentSession;
         var index = current is null ? -1 : _open.IndexOf(current.Connection);
         // Başka bir uygulamaya geçildiyse ya da kayma sürüyorsa yeni ok açılmaz.
-        var usable = index >= 0 && !_animating && IsActive && SessionPanel.Visibility == Visibility.Visible;
+        var usable = index >= 0 && !_animating && IsAppForeground() && SessionPanel.Visibility == Visibility.Visible;
         var canLeft = usable && index > 0;
         var canRight = usable && index < _open.Count - 1;
 
@@ -578,7 +596,7 @@ public partial class MainWindow : Window
             rect.Inflate((int)(24 * scale.M11), (int)(24 * scale.M11));
             changed = rect.Contains(p.X, p.Y) && (side == EdgeSide.Left ? canLeft : canRight);
             if (changed) _edge.ShowNow(side, _rearmRect.Top + _rearmRect.Height / 2);
-            Logger.Perf($"edge_rearm side={side} shown={changed} cursor={p.X},{p.Y} rect={rect} left={canLeft} right={canRight} active={IsActive}");
+            Logger.Perf($"edge_rearm side={side} shown={changed} cursor={p.X},{p.Y} rect={rect} left={canLeft} right={canRight}");
         }
         else
         {
@@ -590,7 +608,7 @@ public partial class MainWindow : Window
         if (_edge.Shown == EdgeSide.Left) _leftArrow.SetTarget(_open[index - 1], index, _open.Count);
         else if (_edge.Shown == EdgeSide.Right) _rightArrow.SetTarget(_open[index + 1], index + 2, _open.Count);
         if (!changed) return;
-        Logger.Perf($"edge_state shown={_edge.Shown} cursor={p.X},{p.Y} over={overArrow} left={canLeft} right={canRight} active={IsActive} animating={_animating}");
+        Logger.Perf($"edge_state shown={_edge.Shown} cursor={p.X},{p.Y} over={overArrow} left={canLeft} right={canRight} foreground={IsAppForeground()} animating={_animating}");
 
         if (_edge.Shown == EdgeSide.None)
         {
