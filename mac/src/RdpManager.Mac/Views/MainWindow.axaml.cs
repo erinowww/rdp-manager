@@ -656,12 +656,15 @@ public partial class MainWindow : Window
         _floatHideTimer.Start();
     }
 
-    private void ShowFloatBar()
+    private void ShowFloatBar() => ShowFloatBar(fromSwitch: false);
+
+    private void ShowFloatBar(bool fromSwitch)
     {
         if (!IsSessionFullScreen) return;
         _floatHideTimer.Stop();
         UpdateFloatTabs();
-        FloatBar.Margin = new Avalonia.Thickness(0, MenuBarHeight, 0, 0);
+        // From the top edge, macOS shows its menu bar above ours; after a swipe it does not.
+        FloatBar.Margin = new Avalonia.Thickness(0, fromSwitch ? 8 : MenuBarHeight, 0, 0);
         FloatBar.IsVisible = true;
         FloatBar.Opacity = 1;
         FloatShift.Y = 0;
@@ -732,7 +735,7 @@ public partial class MainWindow : Window
     private void SwipeStep(int step, string source)
     {
         if (!SessionHost.IsVisible || _open.Count < 2) return;
-        if ((DateTime.UtcNow - _lastSwipe).TotalMilliseconds < 600) return;
+        if ((DateTime.UtcNow - _lastSwipe).TotalMilliseconds < 250) return;
         _lastSwipe = DateTime.UtcNow;
         SwitchBy(step);
         Logger.Info($"Touchpad ({source}): {(step > 0 ? "sonraki" : "önceki")} oturum");
@@ -750,11 +753,68 @@ public partial class MainWindow : Window
         }
     }
 
+    // No wrap-around: past the first or the last session the picture stretches a little and springs back.
     private void SwitchBy(int step)
     {
-        if (_shown is not { } c || _open.Count < 2) return;
-        var i = (_open.IndexOf(c) + step + _open.Count) % _open.Count;
+        if (_shown is not { } c || _open.Count < 1) return;
+        var i = _open.IndexOf(c) + step;
+        if (i < 0 || i >= _open.Count)
+        {
+            if (_sessions.TryGetValue(c.Id, out var entry)) Bounce(entry.View, step);
+            ShowSwitchHud(c, MacText.T(step > 0 ? "Mac.LastSession" : "Mac.FirstSession"));
+            return;
+        }
         SwitchSession(_open[i]);
+        ShowSwitchHud(_open[i]);
+    }
+
+    private int _hudId;
+
+    // Name, "2 / 3" and a dot per open session, for a moment in the middle; the top bar comes down too.
+    private void ShowSwitchHud(RdpConnection c, string? note = null)
+    {
+        var index = _open.IndexOf(c);
+        HudName.Text = c.Name;
+        HudInfo.Text = note ?? $"{index + 1} / {_open.Count}";
+        HudDots.Children.Clear();
+        for (var k = 0; k < _open.Count; k++)
+            HudDots.Children.Add(new Border
+            {
+                Width = k == index ? 18 : 7, Height = 7, CornerRadius = new Avalonia.CornerRadius(4),
+                Background = new Avalonia.Media.SolidColorBrush(k == index ? Avalonia.Media.Colors.White : Avalonia.Media.Color.Parse("#66FFFFFF")),
+            });
+        SwitchHud.IsVisible = true;
+        SwitchHud.Opacity = 1;
+        var id = ++_hudId;
+        DispatcherTimer.RunOnce(() =>
+        {
+            if (id != _hudId) return;
+            SwitchHud.Opacity = 0;
+            DispatcherTimer.RunOnce(() => { if (id == _hudId) SwitchHud.IsVisible = false; }, TimeSpan.FromMilliseconds(200));
+        }, TimeSpan.FromMilliseconds(1100));
+        if (IsSessionFullScreen) ShowFloatBar(fromSwitch: true);
+    }
+
+    private void Bounce(SessionView view, int step)
+    {
+        var id = ++_slideId; // stops a slide still running
+        foreach (var (_, v) in _sessions.Values) if (v != view) { v.RenderTransform = null; v.IsVisible = false; }
+        var shift = new Avalonia.Media.TranslateTransform();
+        view.RenderTransform = shift;
+        DateTime? started = null;
+        const double duration = 320, distance = 56;
+        void Frame(TimeSpan _)
+        {
+            if (id != _slideId) return;
+            started ??= DateTime.UtcNow;
+            var t = Math.Min(1.0, (DateTime.UtcNow - started.Value).TotalMilliseconds / duration);
+            // Out fast, back with a small overshoot.
+            shift.X = -step * distance * Math.Sin(Math.PI * t) * (1 - t * 0.35);
+            if (t < 1) RequestAnimationFrame(Frame);
+            else view.RenderTransform = null;
+        }
+        RequestAnimationFrame(Frame);
+        DispatcherTimer.RunOnce(() => { if (id == _slideId) view.RenderTransform = null; }, TimeSpan.FromMilliseconds(duration + 400));
     }
 
     // ----- Clipboard: both directions, text -----

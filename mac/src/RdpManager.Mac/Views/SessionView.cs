@@ -38,6 +38,7 @@ public sealed class SessionView : Control
     private static DateTime _lastWheel;
     private static bool _swipeDone;
     private static DateTime _swipeDoneAt;
+    private static double _momentumMin = double.MaxValue;
     private const double SwipeThreshold = 3.0;
 
     public SessionView(RdpSession session)
@@ -214,11 +215,28 @@ public sealed class SessionView : Control
     private bool HandleSwipe(PointerWheelEventArgs e)
     {
         var now = DateTime.UtcNow;
-        // A new gesture starts after a pause; right after a switch, wait a little longer so the
-        // momentum of the same swipe cannot switch again.
-        if ((now - _lastWheel).TotalMilliseconds > 300 && (now - _swipeDoneAt).TotalMilliseconds > 1000)
-        { _swipeX = 0; _swipeY = 0; _swipeDone = false; }
+        var gap = (now - _lastWheel).TotalMilliseconds;
         _lastWheel = now;
+        var size = Math.Abs(e.Delta.X) + Math.Abs(e.Delta.Y);
+        if (!_swipeDone)
+        {
+            // Trackpad events come every ~16 ms while the fingers move: a pause starts a new gesture.
+            if (gap > 120) { _swipeX = 0; _swipeY = 0; }
+        }
+        else
+        {
+            // After a switch the rest of that swipe (its momentum, fading out) is ignored. A new swipe
+            // starts after a short pause, or when the deltas grow again while the momentum fades
+            // (macOS can start the next swipe without a gap). So no click is needed in between.
+            _momentumMin = Math.Min(_momentumMin, size);
+            var since = (now - _swipeDoneAt).TotalMilliseconds;
+            if (since > 250 && (gap > 120 || (size > 3 * _momentumMin && size > 0.3)))
+            {
+                _swipeDone = false;
+                _swipeX = 0;
+                _swipeY = 0;
+            }
+        }
         if (SwipeEnabled?.Invoke() != true) return false;
         _swipeX += e.Delta.X;
         _swipeY += Math.Abs(e.Delta.Y);
@@ -228,6 +246,7 @@ public sealed class SessionView : Control
         {
             _swipeDone = true;
             _swipeDoneAt = now;
+            _momentumMin = double.MaxValue;
             // Natural scrolling: fingers to the left give a negative delta and bring the next session.
             var step = _swipeX < 0 ? 1 : -1;
             Logger.Info($"İki parmak kaydırma ({_swipeX:0.0}): {(step > 0 ? "sonraki" : "önceki")} oturum");

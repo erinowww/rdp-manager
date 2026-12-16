@@ -95,6 +95,19 @@
       <Setter Property="HorizontalContentAlignment" Value="Center" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
+    <!-- Session tabs in the full-screen bar: the shown session stands out. -->
+    <Style Selector="Button.tab">
+      <Setter Property="Padding" Value="10,5" />
+      <Setter Property="CornerRadius" Value="8" />
+    </Style>
+    <Style Selector="Button.tab.current /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="Button.tab.current TextBlock">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
     <Style Selector="Button.play.small">
       <Setter Property="Width" Value="30" />
       <Setter Property="Height" Value="30" />
@@ -327,6 +340,20 @@
       </Border>
       <Panel>
         <Panel x:Name="SessionArea" ClipToBounds="True" />
+        <!-- Shown for a moment after switching: which session this is and where it is in the row. -->
+        <Border x:Name="SwitchHud" IsVisible="False" Opacity="0" IsHitTestVisible="False"
+                HorizontalAlignment="Center" VerticalAlignment="Center" CornerRadius="16" Padding="26,16"
+                Background="#D91C1C1E" BoxShadow="0 8 30 0 #50000000">
+          <Border.Transitions>
+            <Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.15" /></Transitions>
+          </Border.Transitions>
+          <StackPanel Spacing="8" HorizontalAlignment="Center">
+            <TextBlock x:Name="HudName" Foreground="White" FontSize="22" FontWeight="SemiBold"
+                       HorizontalAlignment="Center" MaxWidth="520" TextTrimming="CharacterEllipsis" />
+            <TextBlock x:Name="HudInfo" Foreground="#B3FFFFFF" FontSize="13" HorizontalAlignment="Center" />
+            <StackPanel x:Name="HudDots" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Border>
         <!-- Full screen: moving the pointer to the top edge brings down the session bar. -->
         <Border x:Name="TopHotZone" Height="6" VerticalAlignment="Top" Background="Transparent" IsVisible="False"
                 PointerEntered="TopHotZone_PointerEntered" />

@@ -73,5 +73,7 @@
   "Mac.GroupHidden": "Servers in \"{0}\" no longer show in All connections.",
   "Mac.GroupShown": "Servers in \"{0}\" show in All connections again.",
   "Mac.AllHidden": "Every connection here is in a hidden group. Open the group, or right-click it and choose Show in All connections.",
-  "Mac.HiddenTip": "Hidden from All connections"
+  "Mac.HiddenTip": "Hidden from All connections",
+  "Mac.LastSession": "This is the last open session",
+  "Mac.FirstSession": "This is the first open session"
 }

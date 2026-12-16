@@ -73,5 +73,7 @@
   "Mac.GroupHidden": "\"{0}\" grubundaki sunucular artık Tüm bağlantılar'da görünmüyor.",
   "Mac.GroupShown": "\"{0}\" grubundaki sunucular yeniden Tüm bağlantılar'da.",
   "Mac.AllHidden": "Buradaki tüm bağlantılar gizli gruplarda. Görmek için grubu açın veya gruba sağ tıklayıp Tüm bağlantılarda göster'i seçin.",
-  "Mac.HiddenTip": "Tüm bağlantılar'da gizli"
+  "Mac.HiddenTip": "Tüm bağlantılar'da gizli",
+  "Mac.LastSession": "Son açık bağlantıdasın",
+  "Mac.FirstSession": "İlk açık bağlantıdasın"
 }
