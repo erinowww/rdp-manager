@@ -37,6 +37,8 @@ function Settings($tile, $theme) {
 }
 Settings "true" 2
 wsl.exe -d Ubuntu-24.04 -u root -- bash -c "echo $Lang > /opt/demo/lang" 2>$null
+# Make sure the demo RDP servers (xrdp in WSL) are running; WSL may have stopped them.
+wsl.exe -d Ubuntu-24.04 -u root -- bash -c "pgrep -x xrdp-sesman >/dev/null || /usr/sbin/xrdp-sesman; pgrep -x xrdp >/dev/null || /usr/sbin/xrdp; sleep 2; pgrep -a xrdp"
 $markers = "$Out\markers.txt"
 $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 $SW = $screen.Width; $SH = $screen.Height
