@@ -481,8 +481,10 @@ public partial class MainWindow : Window
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     private static extern bool GetCursorPos(out NativePoint point);
 
+    // GetKeyState (GetAsyncKeyState değil): yalnızca bu uygulamanın kendi girdi durumunu okur. Uzak masaüstü
+    // penceresi de bu iş parçacığında olduğu için fare tuşları burada görünür; klavyeye hiç bakılmaz.
     [System.Runtime.InteropServices.DllImport("user32.dll")]
-    private static extern short GetAsyncKeyState(int key);
+    private static extern short GetKeyState(int key);
 
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     private static extern IntPtr GetForegroundWindow();
@@ -581,7 +583,7 @@ public partial class MainWindow : Window
         bottom = Math.Min(bottom, monitor.Bottom);
         if (right - left < 200 || bottom - top < 200) return;
         const int VK_LBUTTON = 0x01, VK_RBUTTON = 0x02, VK_MBUTTON = 0x04;
-        var buttonDown = GetAsyncKeyState(VK_LBUTTON) < 0 || GetAsyncKeyState(VK_RBUTTON) < 0 || GetAsyncKeyState(VK_MBUTTON) < 0;
+        var buttonDown = GetKeyState(VK_LBUTTON) < 0 || GetKeyState(VK_RBUTTON) < 0 || GetKeyState(VK_MBUTTON) < 0;
         var shownArrow = _edge.Shown == EdgeSide.Left ? _leftArrow : _edge.Shown == EdgeSide.Right ? _rightArrow : null;
         var overArrow = shownArrow?.ContainsScreenPoint(p.X, p.Y, (int)(24 * scale.M11)) == true;
 
