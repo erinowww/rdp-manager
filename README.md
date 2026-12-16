@@ -30,21 +30,15 @@
   <img src="docs/screenshots/kare-gorunum.png" width="820" alt="RDP Manager tile view with session thumbnails">
 </p>
 
-<!--
-Media area. Add files here once they exist; nothing is linked until then, so there are no broken links.
-  GIF:   docs/media/switching.gif   10-15 s, full screen, 3 sessions, switching with the top bar and a
-         three-finger swipe, about 1280x720, under 8 MB. Use test servers only.
-  Video: a 60-90 s walkthrough (YouTube link or a GitHub-hosted .mp4).
-Then replace this comment with:
-  <p align="center"><img src="docs/media/switching.gif" width="820" alt="Sliding between full-screen sessions"></p>
--->
+<p align="center"><img src="docs/media/switching.gif" width="820" alt="Sliding between three full-screen sessions with the edge arrows"></p>
+<p align="center"><sub>Recorded with the real app on a disposable test machine; the servers and their dashboards are made up.</sub></p>
 
 | | |
 | --- | --- |
 | **Lightweight** | Uses the Remote Desktop engine built into Windows. No extra client, no background polling. |
 | **Portable** | One exe. No installation, no .NET install, no administrator rights. |
 | **Multi-session** | Keep many servers connected at once; switching never disconnects anyone. |
-| **Seamless full-screen switching** | Slide between full-screen sessions from the top bar or with a three-finger touchpad swipe. |
+| **Seamless full-screen switching** | Slide between full-screen sessions with the edge arrows, from the top bar or with a three-finger touchpad swipe. |
 | **Secure** | Passwords only in Windows Credential Manager. Server certificates checked by default. |
 | **No telemetry** | The app makes no internet connections of its own. |
 | **English and Turkish** | Follows the Windows language; switch any time in Settings. |
@@ -60,6 +54,7 @@ If you look after several Windows servers, you know the routine: one `mstsc` win
 - In-app sessions with the Windows Remote Desktop control (the same engine as `mstsc`).
 - Several sessions open at once; inactive ones are only hidden.
 - Full screen with an auto-hiding bar at the top: pick a session number and the desktop slides over, like switching desktops on a Mac.
+- **Edge arrows** in full screen: rest the mouse on the left or right edge and an arrow slides in with the name of the session on that side; click it to slide there. Click again to keep going.
 - **Three-finger swipe** on a Precision Touchpad: left for the next session, right for the previous one.
 - Open another connection, take a remote-only screenshot, disconnect or leave full screen from the same bar.
 - Windows shortcuts (Alt+Tab, Win+R ...) go to the remote computer in full screen. Automatic reconnect after short network drops.
@@ -105,10 +100,10 @@ The exe is not code-signed yet, so Windows SmartScreen may say "Windows protecte
 
 1. Click **New connection**, enter the server, and optionally a user name and password (stored in Windows Credential Manager) or a credential profile.
 2. Double-click the connection. It opens inside the window, in full screen if the connection is set to.
-3. In full screen, move the mouse to the top edge to show the session bar, or swipe left/right with three fingers on the touchpad.
+3. In full screen, move the mouse to the top edge to show the session bar, rest it on the left or right edge for an arrow to the neighbouring session, or swipe left/right with three fingers on the touchpad.
 4. **Disconnect** closes the connection but leaves your session on the server running, just like closing `mstsc`.
 
-Settings (logo menu > **Settings**): language, theme, three-finger swipe, full screen for new connections, confirm before closing, printer redirection, update folder.
+Settings (logo menu > **Settings**): language, theme, three-finger swipe, edge arrows, full screen for new connections, confirm before closing, printer redirection, update folder.
 
 > **Three-finger swipe and Windows:** Windows uses three-finger swipes itself (switch apps). Set **Settings > Bluetooth & devices > Touchpad > Three-finger gestures > Swipes** to **Nothing** so only RDP Manager reacts. The swipe works only while RDP Manager is the active window.
 
