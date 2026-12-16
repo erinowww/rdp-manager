@@ -87,6 +87,16 @@ If you look after several Windows servers, you know the routine: one `mstsc` win
   </tr>
 </table>
 
+## macOS version
+
+<p align="center"><img src="docs/media/mac-demo.gif" width="720" alt="RDP Manager for macOS: sample connections, groups and two-finger switching between full-screen sessions"></p>
+
+A separate macOS app lives in [`mac/`](mac/README.md) (Apple silicon and Intel, macOS 12+). It has its own
+built-in RDP engine (FreeRDP), so no other app is needed. Sessions open inside the window; in full screen you
+switch between open connections with a two-finger swipe or the top bar. Text and file clipboard work both ways,
+passwords stay in the macOS Keychain, and connections can be sorted into your own groups. The demo above uses
+made-up sample servers. Details and install steps: [mac/README.md](mac/README.md).
+
 ## Download and install
 
 1. Download `RDPManager-<version>-win-x64.exe` and `SHA256SUMS.txt` from the **[latest release](https://github.com/erinowww/rdp-manager/releases/latest)**.

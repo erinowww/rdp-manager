@@ -1,0 +1,137 @@
+name: macOS
+
+# Only the macOS app (mac/) and the shared files it compiles in. The Windows workflows are separate
+# and unchanged.
+on:
+  push:
+    branches: [main, macos]
+    paths:
+      - "mac/**"
+      - "src/RdpManager/Models/CredentialProfile.cs"
+      - "src/RdpManager/Services/AppSettings.cs"
+      - "src/RdpManager/Services/AtomicFile.cs"
+      - "src/RdpManager/Services/ConnectionStore.cs"
+      - "src/RdpManager/Services/DataBackup.cs"
+      - "src/RdpManager/Services/Loc.cs"
+      - "src/RdpManager/Services/Logger.cs"
+      - "src/RdpManager/Services/ProfileStore.cs"
+      - "src/RdpManager/Localization/**"
+      - ".github/workflows/mac.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "mac/**"
+      - "src/RdpManager/Models/CredentialProfile.cs"
+      - "src/RdpManager/Services/AppSettings.cs"
+      - "src/RdpManager/Services/AtomicFile.cs"
+      - "src/RdpManager/Services/ConnectionStore.cs"
+      - "src/RdpManager/Services/DataBackup.cs"
+      - "src/RdpManager/Services/Loc.cs"
+      - "src/RdpManager/Services/Logger.cs"
+      - "src/RdpManager/Services/ProfileStore.cs"
+      - "src/RdpManager/Localization/**"
+      - ".github/workflows/mac.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  AVALONIA_TELEMETRY_OPTOUT: 1
+
+jobs:
+  test:
+    name: Unit tests (macOS)
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 8.0.x
+
+      # A throw-away, unlocked keychain so the Keychain round-trip test can run without a prompt.
+      - name: Temporary keychain
+        run: |
+          security create-keychain -p ci ci.keychain
+          security default-keychain -s ci.keychain
+          security unlock-keychain -p ci ci.keychain
+          security set-keychain-settings ci.keychain
+
+      # Synthetic data only, in a temporary data folder (RDPMANAGER_DATA). No network, no real servers.
+      - name: Run tests
+        env:
+          RDPMANAGER_KEYCHAIN_TEST: "1"
+        run: dotnet test mac/RdpManager.Mac.sln -c Debug --logger "trx;LogFileName=results.trx" --results-directory TestResults
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: mac-test-results
+          path: TestResults
+          retention-days: 7
+
+  build:
+    name: Build app (${{ matrix.rid }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - rid: osx-arm64
+            os: macos-latest
+          - rid: osx-x64
+            os: macos-15-intel
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Build tools
+        run: brew install ninja pkgconf
+
+      # FreeRDP takes a few minutes to compile; keep the result until the script or version changes.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            mac/native/work/prefix-${{ matrix.rid }}
+            mac/native/work/openssl-${{ matrix.rid }}
+          key: freerdp-${{ matrix.rid }}-${{ hashFiles('mac/native/build-native.sh') }}
+
+      - name: Build RDP engine (FreeRDP + bridge)
+        run: mac/native/build-native.sh ${{ matrix.rid }}
+
+      - name: Build and sign app (ad-hoc)
+        run: mac/build-app.sh ${{ matrix.rid }}
+
+      # Start the app for a few seconds and check that it stays up, logs its start and finds the RDP engine.
+      - name: Smoke test
+        run: |
+          export RDPMANAGER_DATA="$RUNNER_TEMP/rdpm-data"
+          app="mac/dist/${{ matrix.rid }}/RDP Manager.app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          otool -L "$app/Contents/MacOS/librdpbridge.dylib"
+          "$app/Contents/MacOS/RDPManager" &
+          pid=$!
+          sleep 10
+          kill -0 "$pid"
+          kill "$pid"
+          cat "$RDPMANAGER_DATA"/logs/*.log
+          grep -q "Uygulama başlatıldı" "$RDPMANAGER_DATA"/logs/*.log
+          grep -q "RDP motoru: FreeRDP 3" "$RDPMANAGER_DATA"/logs/*.log
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: RDPManager-mac-${{ matrix.rid }}-${{ github.sha }}
+          path: mac/dist/*.zip
+          retention-days: 14

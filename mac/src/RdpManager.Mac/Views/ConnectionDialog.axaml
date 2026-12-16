@@ -1,0 +1,49 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="RdpManager.Views.ConnectionDialog"
+        Title="{DynamicResource L.Conn.NewTitle}"
+        Width="480" SizeToContent="Height" CanResize="False" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner" Background="{DynamicResource WindowBrush}">
+  <StackPanel Margin="24">
+    <TextBlock Classes="label" Margin="0,0,0,4" Text="{DynamicResource L.Conn.Name}" />
+    <TextBox x:Name="NameBox" Watermark="{DynamicResource L.Conn.NamePlaceholder}" />
+
+    <Grid ColumnDefinitions="*,12,100">
+      <StackPanel>
+        <TextBlock Classes="label" Text="{DynamicResource L.Conn.Host}" />
+        <TextBox x:Name="HostBox" Watermark="{DynamicResource L.Conn.HostPlaceholder}" />
+      </StackPanel>
+      <StackPanel Grid.Column="2">
+        <TextBlock Classes="label" Text="{DynamicResource L.Conn.Port}" />
+        <TextBox x:Name="PortBox" Text="3389" />
+      </StackPanel>
+    </Grid>
+
+    <DockPanel Margin="0,10,0,4">
+      <Button DockPanel.Dock="Right" Classes="icon" Padding="4,0" Foreground="{DynamicResource AccentBrush}"
+              Content="{DynamicResource L.Conn.ManageProfiles}" Click="ManageProfiles_Click" />
+      <TextBlock FontWeight="SemiBold" VerticalAlignment="Center" Text="{DynamicResource L.Conn.Credential}" />
+    </DockPanel>
+    <ComboBox x:Name="ProfileBox" HorizontalAlignment="Stretch" SelectionChanged="ProfileBox_SelectionChanged" />
+
+    <StackPanel x:Name="ManualCredPanel">
+      <TextBlock Classes="label" Text="{DynamicResource L.Common.Username}" />
+      <TextBox x:Name="UserBox" Watermark="{DynamicResource L.Common.UserPlaceholder}" />
+      <CheckBox x:Name="SavePasswordCheck" Margin="0,10,0,0" Content="{DynamicResource L.Conn.SavePassword}"
+                IsCheckedChanged="SavePasswordCheck_Changed" />
+      <TextBox x:Name="PasswordBox" PasswordChar="•" Classes="revealPasswordButton" IsEnabled="False" Margin="0,4,0,0"
+               Watermark="{DynamicResource L.Common.Password}" />
+      <TextBlock x:Name="PasswordHint" Classes="hint" Text="{DynamicResource L.Conn.SavePasswordHint}" />
+    </StackPanel>
+
+    <CheckBox x:Name="FullScreenCheck" Margin="0,12,0,0" Content="{DynamicResource L.Conn.FullScreen}" />
+    <CheckBox x:Name="IgnoreCertCheck" Content="{DynamicResource L.Conn.IgnoreCert}" />
+    <TextBlock Classes="hint" Text="{DynamicResource L.Conn.IgnoreCertHint}" />
+
+    <TextBlock x:Name="ErrorText" Classes="error" IsVisible="False" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,20,0,0">
+      <Button Content="{DynamicResource L.Common.Cancel}" IsCancel="True" MinWidth="90" Click="Cancel_Click" />
+      <Button Content="{DynamicResource L.Common.Save}" IsDefault="True" MinWidth="90" Classes="accent" Click="Save_Click" />
+    </StackPanel>
+  </StackPanel>
+</Window>
