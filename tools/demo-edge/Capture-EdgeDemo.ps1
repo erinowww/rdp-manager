@@ -1,0 +1,183 @@
+# Records the full-screen edge-arrow demo on a disposable Windows machine (GitHub Actions).
+# Everything is synthetic: local test users on this machine, loopback addresses, made-up server names.
+# Output: $Out\screen.mkv (ffmpeg gdigrab recording), $Out\markers.txt (ms since recording start), $Out\stills\*.png
+param(
+    [Parameter(Mandatory)] [string]$Exe,
+    [Parameter(Mandatory)] [string]$Out
+)
+$ErrorActionPreference = "Stop"
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
+Add-Type -Namespace Demo -Name Win -MemberDefinition @'
+[DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+[DllImport("user32.dll")] public static extern void mouse_event(uint f, uint dx, uint dy, uint d, IntPtr e);
+[DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int cx, int cy, uint f);
+[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+'@
+$A = [System.Windows.Automation.AutomationElement]
+$TS = [System.Windows.Automation.TreeScope]
+New-Item -ItemType Directory -Force "$Out\stills" | Out-Null
+$markers = "$Out\markers.txt"
+$screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+$SW = $screen.Width; $SH = $screen.Height
+
+# --- recorder: ffmpeg at 30 fps; Matroska survives an abrupt stop ---
+$ff = (Get-Command ffmpeg).Source
+$psi = New-Object System.Diagnostics.ProcessStartInfo $ff
+$psi.Arguments = "-hide_banner -loglevel warning -f gdigrab -framerate 30 -draw_mouse 1 -i desktop -c:v libx264 -preset ultrafast -crf 16 -pix_fmt yuv420p `"$Out\screen.mkv`""
+$psi.UseShellExecute = $false; $psi.RedirectStandardInput = $true
+$rec = [System.Diagnostics.Process]::Start($psi)
+Start-Sleep -Milliseconds 1500
+$t0 = Get-Date
+function Mark($label) { "{0} {1}" -f [int]((Get-Date) - $t0).TotalMilliseconds, $label | Add-Content $markers; Write-Host "[mark] $label" }
+
+function AppWindows {
+    $all = @()
+    foreach ($w in $A::RootElement.FindAll($TS::Children, [System.Windows.Automation.Condition]::TrueCondition)) {
+        if ($w.Current.ProcessId -ne $script:app.Id) { continue }
+        $all += $w
+    }
+    $all
+}
+function Find($root, $id, $timeout = 20) {
+    $cond = New-Object System.Windows.Automation.PropertyCondition($A::AutomationIdProperty, $id)
+    $end = (Get-Date).AddSeconds($timeout)
+    while ((Get-Date) -lt $end) { $e = $root.FindFirst($TS::Descendants, $cond); if ($e) { return $e }; Start-Sleep -Milliseconds 200 }
+    throw "Element '$id' not found"
+}
+function FindInApp($prop, $value, $timeout = 10) {
+    $cond = New-Object System.Windows.Automation.PropertyCondition($prop, $value)
+    $end = (Get-Date).AddSeconds($timeout)
+    while ((Get-Date) -lt $end) {
+        foreach ($w in (AppWindows)) { $e = $w.FindFirst($TS::Descendants, $cond); if ($e) { return $e } }
+        Start-Sleep -Milliseconds 200
+    }
+    throw "Element '$value' not found in app windows"
+}
+# Smooth, eased mouse movement (looks natural in the GIF).
+function Glide($x, $y, $ms = 600) {
+    $p = [System.Windows.Forms.Cursor]::Position
+    $steps = [Math]::Max(8, [int]($ms / 12))
+    for ($i = 1; $i -le $steps; $i++) {
+        $t = $i / $steps; $e = 0.5 - 0.5 * [Math]::Cos([Math]::PI * $t)
+        [Demo.Win]::SetCursorPos([int]($p.X + ($x - $p.X) * $e), [int]($p.Y + ($y - $p.Y) * $e)) | Out-Null
+        Start-Sleep -Milliseconds 12
+    }
+}
+function ClickHere { [Demo.Win]::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); Start-Sleep -Milliseconds 70; [Demo.Win]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero) }
+function Click($el, [switch]$Double, $ms = 600) {
+    $r = $el.Current.BoundingRectangle
+    Glide ([int]($r.X + $r.Width / 2)) ([int]($r.Y + $r.Height / 2)) $ms
+    Start-Sleep -Milliseconds 200
+    ClickHere
+    if ($Double) { Start-Sleep -Milliseconds 60; ClickHere }
+    Start-Sleep -Milliseconds 300
+}
+function Still($name) {
+    $bmp = New-Object System.Drawing.Bitmap $SW, $SH
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    $g.CopyFromScreen(0, 0, 0, 0, $bmp.Size)
+    $bmp.Save("$Out\stills\$name.png", [System.Drawing.Imaging.ImageFormat]::Png)
+    $g.Dispose(); $bmp.Dispose()
+}
+function Sessions { (qwinsta 2>&1 | Out-String).Trim() }
+# Wait until a demo user's session shell has started (the dashboard needs a few more seconds).
+function WaitLogon($user, $timeout = 150) {
+    $end = (Get-Date).AddSeconds($timeout)
+    while ((Get-Date) -lt $end) {
+        $q = qwinsta 2>&1 | Out-String
+        if ($q -match "\s$user\s+\d+\s+Active") { Start-Sleep -Seconds 12; return $true }
+        Start-Sleep -Seconds 2
+    }
+    Write-Host "Session for $user did not become active:`n$(Sessions)"
+    return $false
+}
+# Open another saved connection from the full-screen top bar (+ menu).
+function OpenFromBar($name) {
+    Glide ([int]($SW / 2 - 60)) 2 700
+    Start-Sleep -Milliseconds 900
+    Click (FindInApp $A::AutomationIdProperty "NewButton") -ms 400
+    Start-Sleep -Milliseconds 700
+    Click (FindInApp $A::NameProperty $name) -ms 500
+}
+# Rest at an edge until the arrow slides in, then click it.
+function UseArrow($side, $y, $clicks = 1) {
+    $x = if ($side -eq "left") { 0 } else { $SW - 1 }
+    $inX = if ($side -eq "left") { $SW * 0.12 } else { $SW * 0.88 }
+    Glide ([int]$inX) $y 500
+    Start-Sleep -Milliseconds 400
+    Glide $x $y 700
+    Start-Sleep -Milliseconds 1100
+    Mark "arrow-$side"
+    Still "arrow-$side"
+    # The arrow is ~60 px wide from the edge; nudge onto it.
+    $ax = if ($side -eq "left") { 30 } else { $SW - 31 }
+    Glide $ax $y 250
+    Start-Sleep -Milliseconds 500
+    for ($i = 0; $i -lt $clicks; $i++) {
+        ClickHere
+        Mark "arrow-click-$side"
+        Start-Sleep -Milliseconds 1700
+    }
+}
+
+try {
+    $script:app = Start-Process $Exe -PassThru
+    $end = (Get-Date).AddSeconds(60)
+    while ($app.MainWindowHandle -eq 0 -and (Get-Date) -lt $end) { Start-Sleep -Milliseconds 300; $app.Refresh() }
+    $ww = [Math]::Min(1100, $SW - 80); $wh = [Math]::Min(760, $SH - 80)
+    [Demo.Win]::SetWindowPos($app.MainWindowHandle, [IntPtr]::Zero, [int](($SW - $ww) / 2), [int](($SH - $wh) / 2), $ww, $wh, 0x0040) | Out-Null
+    [Demo.Win]::SetForegroundWindow($app.MainWindowHandle) | Out-Null
+    $main = $A::FromHandle($app.MainWindowHandle)
+    Glide ([int]($SW / 2)) ([int]($SH / 2)) 300
+    Start-Sleep -Seconds 2
+    Mark "intro"
+    Start-Sleep -Seconds 2
+
+    # 1. Connect to the first server from the tile view; it opens full screen.
+    $list = Find $main "ConnectionList"
+    Click (FindInApp $A::NameProperty "File Server") -Double -ms 900
+    Mark "connect-1"
+    if (-not (WaitLogon "demo1")) { throw "first session failed" }
+    Mark "ready-1"
+    Start-Sleep -Seconds 2
+
+    # 2. Two more servers from the top bar.
+    OpenFromBar "Build Agent"
+    Mark "connect-2"
+    $ok2 = WaitLogon "demo2"
+    Mark "ready-2"
+    Start-Sleep -Seconds 1
+    OpenFromBar "Database"
+    Mark "connect-3"
+    $ok3 = WaitLogon "demo3"
+    Mark "ready-3"
+    Write-Host "Sessions after connecting:`n$(Sessions)"
+    Start-Sleep -Seconds 2
+    Glide ([int]($SW / 2)) ([int]($SH / 2)) 500
+    Start-Sleep -Seconds 1
+
+    # 3. The feature: edge arrows. Now on the last session; go back twice, then forward twice.
+    Mark "edge-start"
+    UseArrow "left" ([int]($SH * 0.5)) 2
+    Glide ([int]($SW * 0.5)) ([int]($SH * 0.55)) 700
+    Start-Sleep -Seconds 1
+    UseArrow "right" ([int]($SH * 0.45)) 2
+    Glide ([int]($SW * 0.5)) ([int]($SH * 0.5)) 700
+    Start-Sleep -Seconds 1
+    Mark "edge-end"
+
+    # 4. The top bar shows all live sessions.
+    Glide ([int]($SW / 2)) 2 700
+    Start-Sleep -Seconds 2
+    Still "bar"
+    Mark "bar"
+    Glide ([int]($SW / 2)) ([int]($SH / 2)) 600
+    Start-Sleep -Seconds 2
+    Mark "end"
+}
+finally {
+    Write-Host "Final sessions:`n$(Sessions)"
+    try { $rec.StandardInput.Write("q"); $rec.StandardInput.Flush(); $rec.WaitForExit(20000) | Out-Null } catch { }
+    if (-not $rec.HasExited) { $rec.Kill() }
+    Get-ChildItem "$env:RDPMANAGER_DATA\logs" -ErrorAction SilentlyContinue | Copy-Item -Destination $Out
+}
