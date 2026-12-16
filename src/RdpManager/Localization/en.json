@@ -126,5 +126,12 @@
   "Main.FavoriteRemove": "Remove from favorites",
   "Main.MoreOptions": "More options",
   "Settings.Swipe": "Switch sessions with a three-finger swipe",
-  "Settings.SwipeHint": "On the touchpad, left: next session, right: previous. Set Windows' own three-finger gesture to \"Nothing\" in Settings > Touchpad."
+  "Settings.SwipeHint": "On the touchpad, left: next session, right: previous. Set Windows' own three-finger gesture to \"Nothing\" in Settings > Touchpad.",
+  "Settings.EdgeArrows": "Switch sessions with edge arrows in full screen",
+  "Settings.EdgeArrowsHint": "In full screen, rest the mouse on the left or right edge: if another session is open in that direction an arrow slides in; click it to slide to that session without disconnecting.",
+  "Main.Display": "Display",
+  "Main.DisplayTip": "Text and icon size on the remote Windows (applies to open sessions at once)",
+  "Main.ScaleAuto": "Automatic (this screen, {0}%)",
+  "Main.ScalePercent": "{0}%",
+  "Main.ScaleZoomOut": "{0}% (zoom out, more fits on screen)"
 }

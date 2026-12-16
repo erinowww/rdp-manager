@@ -17,6 +17,7 @@ public partial class SessionBar : Window
     public event Action? DisconnectRequested;
     public event Action? ScreenshotRequested;
     public event Action<FrameworkElement>? NewRequested;
+    public event Action<FrameworkElement>? DisplayRequested;
 
     // Açılan menü kapanana kadar çubuk gizlenmesin.
     public bool KeepOpen { get; set; }
@@ -33,15 +34,11 @@ public partial class SessionBar : Window
         };
     }
 
-    [System.Runtime.InteropServices.DllImport("user32.dll")]
-    private static extern bool SetWindowDisplayAffinity(IntPtr hwnd, uint affinity);
-
     // Geçiş animasyonu için alınan anlık görüntülere çubuğun kendisi girmesin.
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
-        const uint excludeFromCapture = 0x11;
-        SetWindowDisplayAffinity(new System.Windows.Interop.WindowInteropHelper(this).Handle, excludeFromCapture);
+        OverlayCapture.Apply(new System.Windows.Interop.WindowInteropHelper(this).Handle);
     }
 
     // Ekranın (fiziksel değil, WPF birimiyle) üst ortasına yerleş.
@@ -99,6 +96,8 @@ public partial class SessionBar : Window
     private void Screenshot_Click(object sender, RoutedEventArgs e) => ScreenshotRequested?.Invoke();
 
     private void New_Click(object sender, RoutedEventArgs e) => NewRequested?.Invoke(NewButton);
+
+    private void Display_Click(object sender, RoutedEventArgs e) => DisplayRequested?.Invoke(DisplayButton);
 
     // Sekmeler sığmadığında fare tekerleği yana kaydırır.
     private void SessionScroll_PreviewMouseWheel(object sender, System.Windows.Input.MouseWheelEventArgs e)

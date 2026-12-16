@@ -26,11 +26,15 @@
                             ToolTip="{DynamicResource L.Bar.New}" Click="New_Click">
                         <TextBlock Text="&#xE710;" Style="{StaticResource IconText}" FontSize="14"/>
                     </Button>
+                    <Button x:Name="DisplayButton" Style="{StaticResource SubtleButton}" Height="32" Margin="0,0,2,0"
+                            ToolTip="{DynamicResource L.Main.DisplayTip}" Click="Display_Click">
+                        <TextBlock Text="&#xE8E9;" Style="{StaticResource IconText}" FontSize="14"/>
+                    </Button>
                     <Button Style="{StaticResource SubtleButton}" Height="32" Margin="0,0,2,0"
                             ToolTip="{DynamicResource L.Bar.Screenshot}" Click="Screenshot_Click">
                         <TextBlock Text="&#xE722;" Style="{StaticResource IconText}" FontSize="14"/>
                     </Button>
-                    <Button Style="{StaticResource SubtleButton}" Height="32" ToolTip="{DynamicResource L.Bar.ExitFullScreen}" Click="Exit_Click">
+                    <Button x:Name="ExitButton" Style="{StaticResource SubtleButton}" Height="32" ToolTip="{DynamicResource L.Bar.ExitFullScreen}" Click="Exit_Click">
                         <TextBlock Text="&#xE73F;" Style="{StaticResource IconText}" FontSize="14"/>
                     </Button>
                     <Button Style="{StaticResource SubtleButton}" Height="32" Margin="2,0,0,0" ToolTip="{DynamicResource L.Bar.Disconnect}"

@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+- Full screen: edge arrows. Rest the mouse on the left or right edge and an arrow slides in with the name and position of the open session on that side; click it to slide there without disconnecting anything. The arrow comes back after the slide, so several clicks walk through the sessions. Only the middle of each edge reacts, and not while a mouse button is held. Can be turned off in Settings.
+- Display menu (session toolbar and full-screen bar): text and icon size on the remote Windows. Automatic follows this computer's display scale (for example 150 % on a laptop set to 150 %), or pick 100-300 %. 50 % and 75 % zoom out: a larger desktop is sent and shrunk to fit, so more fits on screen. Applies to open sessions at once and is remembered.
+- README split into an overview and one page per app: [WINDOWS.md](WINDOWS.md) and [MACOS.md](MACOS.md) (Turkish: `WINDOWS.tr.md`, `MACOS.tr.md`), with an English demo of the Windows app.
+- `RDPMANAGER_CAPTURE_OVERLAYS=1` lets screen recordings include the full-screen bar and the edge arrows (they are left out of screenshots by default).
+
+### Fixed
+- Turkish headings (for example *Bağlantılar* on the home page) were drawn in a different font from the English ones; headings now use Segoe UI in both languages.
+- After switching sessions, the keyboard goes to the session that is shown.
+- Windows shortcuts (Win, Win+R, Alt+Tab ...) go to the remote computer whenever you are working in a session. Before, they went to the remote computer only for connections set to open in full screen.
+
 ## [1.4.0] - 2026-12-14
 
 First release prepared for public distribution on GitHub.

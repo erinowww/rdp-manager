@@ -176,7 +176,7 @@ public partial class MainWindow : Window
             try
             {
                 var (w, h) = SessionSizePx();
-                session.Connect(w, h, password);
+                session.Connect(w, h, password, RemoteScalePercent(), SystemScale());
                 c.LastConnectedAt = DateTime.Now;
                 _store.Save(_all);
             }
@@ -197,7 +197,7 @@ public partial class MainWindow : Window
         {
             await Task.Delay(1000); // oturum açılır açılmaz çözünürlük değişikliği reddedilebiliyor
             var (w, h) = SessionSizePx();
-            if (w > 0 && h > 0 && _sessions.ContainsValue(session)) session.Resize(w, h);
+            if (w > 0 && h > 0 && _sessions.ContainsValue(session)) session.Resize(w, h, RemoteScalePercent(), SystemScale());
 
             // Kare görünüm için ilk önizleme: masaüstü yerleşsin diye biraz bekle, tek seferlik.
             await Task.Delay(5000);
@@ -255,6 +255,7 @@ public partial class MainWindow : Window
     private void ShowSession(RdpConnection c, bool keepOutgoing = true)
     {
         if (!_sessions.TryGetValue(c.Id, out var session)) return;
+        EndCover();
         if (keepOutgoing) KeepOutgoingSnapshot(c.Id);
         _shownId = c.Id;
         HomeNav.IsChecked = false;
@@ -272,6 +273,13 @@ public partial class MainWindow : Window
         // Gizliyken pencere boyutu değişmiş olabilir; çözünürlüğü uydur (boyut aynıysa hiçbir şey yapılmaz).
         _resizeTimer.Stop();
         _resizeTimer.Start();
+        if (IsActive || IsAppForeground())
+            Dispatcher.BeginInvoke(() =>
+            {
+                if (_shownId != c.Id) return;
+                if (!IsActive) Activate(); // ör. tam ekran çubuğu ya da kenar oku etkin kaldıysa
+                session.FocusInput();
+            }, System.Windows.Threading.DispatcherPriority.Input);
     }
 
     private void ShowHome()
@@ -440,6 +448,7 @@ public partial class MainWindow : Window
             _bar.PlaceAt(new Rect(topLeft.X / scale, topLeft.Y / scale, ActualWidth, ActualHeight));
             _bar.Show();
             _bar.Peek();
+            StartEdgeArrows();
         }, System.Windows.Threading.DispatcherPriority.Loaded);
     }
 
@@ -448,6 +457,7 @@ public partial class MainWindow : Window
         if (!_isFullScreen) return;
         _isFullScreen = false;
         _bar?.Hide();
+        StopEdgeArrows();
         WindowStyle = WindowStyle.SingleBorderWindow;
         ResizeMode = ResizeMode.CanResize;
         WindowState = _savedState;
@@ -457,6 +467,164 @@ public partial class MainWindow : Window
         ContentBorder.CornerRadius = new CornerRadius(8, 0, 0, 0);
     }
 
+    // --- Tam ekran kenar okları: fare sol/sağ kenarda kısa bir süre durunca o yönde açık oturum varsa
+    // kenardan bir ok kayarak çıkar; tıklayınca o oturuma kayarak geçilir. Oturumlar açık kalır, hiçbiri
+    // yeniden bağlanmaz. RDP bileşeni fare olaylarını WPF'e vermediği için imleç konumu kısa aralıkla okunur;
+    // kenarda görünmez bir şerit yoktur, yani uzak masaüstüne giden tıklamalar engellenmez.
+    private readonly System.Windows.Threading.DispatcherTimer _edgeTimer = new() { Interval = TimeSpan.FromMilliseconds(40) };
+    private readonly EdgeHover _edge = new();
+    private readonly System.Diagnostics.Stopwatch _edgeClock = System.Diagnostics.Stopwatch.StartNew();
+    private EdgeArrow? _leftArrow, _rightArrow;
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct NativePoint { public int X, Y; }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool GetCursorPos(out NativePoint point);
+
+    // GetKeyState (GetAsyncKeyState değil): yalnızca bu uygulamanın kendi girdi durumunu okur. Uzak masaüstü
+    // penceresi de bu iş parçacığında olduğu için fare tuşları burada görünür; klavyeye hiç bakılmaz.
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern short GetKeyState(int key);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint processId);
+
+    // Öndeki pencere bu uygulamanın mı (ana pencere ya da ok/çubuk)? Oka basılırken ana pencere bir anlığına
+    // etkin olmaktan çıkabiliyor; IsActive'e bakılırsa ok tam tıklanırken kayboluyordu.
+    private static bool IsAppForeground()
+    {
+        var fg = GetForegroundWindow();
+        if (fg == IntPtr.Zero) return false;
+        GetWindowThreadProcessId(fg, out var pid);
+        return pid == (uint)Environment.ProcessId;
+    }
+
+    private void StartEdgeArrows()
+    {
+        if (!AppSettings.Current.EdgeArrows) return;
+        if (_leftArrow is null)
+        {
+            _leftArrow = new EdgeArrow(left: true) { Owner = this };
+            _rightArrow = new EdgeArrow(left: false) { Owner = this };
+            _leftArrow.TargetChosen += EdgeArrow_Chosen;
+            _rightArrow.TargetChosen += EdgeArrow_Chosen;
+            _edgeTimer.Tick += EdgeTimer_Tick;
+        }
+        _edge.Reset();
+        _edgeTimer.Start();
+    }
+
+    private void StopEdgeArrows()
+    {
+        _edgeTimer.Stop();
+        _edge.Dismiss();
+        _rearmSide = EdgeSide.None;
+        _leftArrow?.HideNow();
+        _rightArrow?.HideNow();
+    }
+
+    // Tıklanan ok kayma sırasında gizlenir; fare hâlâ onun yerindeyse ve o yönde başka oturum varsa geçiş bitince
+    // beklemeden yeniden çıkar, böylece art arda tıklayarak birkaç oturum ilerlenebilir.
+    private EdgeSide _rearmSide;
+    private System.Drawing.Rectangle _rearmRect;
+    private bool _edgeSwitchPending; // tıklama ile kaymanın başlaması arasında ok yeniden çıkmasın
+
+    private async void EdgeArrow_Chosen(EdgeArrow arrow, RdpConnection target)
+    {
+        if (_animating || !_isFullScreen || _leftArrow is null || _rightArrow is null) return;
+        _rearmSide = arrow.IsLeft ? EdgeSide.Left : EdgeSide.Right;
+        _rearmRect = arrow.ScreenBounds();
+        _edge.Dismiss();
+        _leftArrow.HideNow();
+        _rightArrow.HideNow();
+        Logger.Perf($"edge_arrow side={_rearmSide} rect={_rearmRect} sessions={_sessions.Count}");
+        _edgeSwitchPending = true;
+        try
+        {
+            // Ok ekran görüntülerinden dışlanmamışsa (tanıtım kaydı), kaymanın ilk karesine girmesin.
+            if (!OverlayCapture.Excluded) await Task.Delay(50);
+            SwitchTo(target);
+        }
+        finally
+        {
+            _edgeSwitchPending = false;
+        }
+    }
+
+    private void EdgeTimer_Tick(object? sender, EventArgs e)
+    {
+        if (_leftArrow is null || _rightArrow is null) return;
+        if (!_isFullScreen || !AppSettings.Current.EdgeArrows)
+        {
+            StopEdgeArrows();
+            return;
+        }
+        var current = CurrentSession;
+        var index = current is null ? -1 : _open.IndexOf(current.Connection);
+        // Başka bir uygulamaya geçildiyse ya da kayma sürüyorsa yeni ok açılmaz.
+        var usable = index >= 0 && !_animating && IsAppForeground() && SessionPanel.Visibility == Visibility.Visible;
+        var canLeft = usable && index > 0;
+        var canRight = usable && index < _open.Count - 1;
+
+        var source = PresentationSource.FromVisual(this);
+        if (source?.CompositionTarget is null || !GetCursorPos(out var p)) return;
+        var scale = source.CompositionTarget.TransformToDevice;
+        var origin = SessionArea.PointToScreen(new Point(0, 0));
+        int left = (int)origin.X, top = (int)origin.Y;
+        int right = left + (int)(SessionArea.ActualWidth * scale.M11), bottom = top + (int)(SessionArea.ActualHeight * scale.M22);
+        // Pencere ekrandan taşıyorsa kenar, ekranın kenarıdır (fare oraya kadar gidebilir).
+        var monitor = System.Windows.Forms.Screen.FromHandle(new System.Windows.Interop.WindowInteropHelper(this).Handle).Bounds;
+        left = Math.Max(left, monitor.Left);
+        top = Math.Max(top, monitor.Top);
+        right = Math.Min(right, monitor.Right);
+        bottom = Math.Min(bottom, monitor.Bottom);
+        if (right - left < 200 || bottom - top < 200) return;
+        const int VK_LBUTTON = 0x01, VK_RBUTTON = 0x02, VK_MBUTTON = 0x04;
+        var buttonDown = GetKeyState(VK_LBUTTON) < 0 || GetKeyState(VK_RBUTTON) < 0 || GetKeyState(VK_MBUTTON) < 0;
+        var shownArrow = _edge.Shown == EdgeSide.Left ? _leftArrow : _edge.Shown == EdgeSide.Right ? _rightArrow : null;
+        var overArrow = shownArrow?.ContainsScreenPoint(p.X, p.Y, (int)(24 * scale.M11)) == true;
+
+        _edge.EdgeWidth = Math.Max(2, (int)Math.Round(3 * scale.M11)); // DPI ile değişir (ör. pencere başka ekrana taşındı)
+        bool changed;
+        if (_rearmSide != EdgeSide.None)
+        {
+            if (_animating || _edgeSwitchPending) return;
+            var side = _rearmSide;
+            _rearmSide = EdgeSide.None;
+            var rect = _rearmRect;
+            rect.Inflate((int)(24 * scale.M11), (int)(24 * scale.M11));
+            changed = rect.Contains(p.X, p.Y) && (side == EdgeSide.Left ? canLeft : canRight);
+            if (changed) _edge.ShowNow(side, _rearmRect.Top + _rearmRect.Height / 2);
+            Logger.Perf($"edge_rearm side={side} shown={changed} cursor={p.X},{p.Y} rect={rect} left={canLeft} right={canRight}");
+        }
+        else
+        {
+            changed = _edge.Update(left, top, right, bottom, p.X, p.Y, _edgeClock.ElapsedMilliseconds,
+                canLeft, canRight, buttonDown, overArrow);
+        }
+
+        // Görünen okun hedefi (ör. bir geçişten sonra) güncel olsun.
+        if (_edge.Shown == EdgeSide.Left) _leftArrow.SetTarget(_open[index - 1], index, _open.Count);
+        else if (_edge.Shown == EdgeSide.Right) _rightArrow.SetTarget(_open[index + 1], index + 2, _open.Count);
+        if (!changed) return;
+        Logger.Perf($"edge_state shown={_edge.Shown} cursor={p.X},{p.Y} over={overArrow} left={canLeft} right={canRight} foreground={IsAppForeground()} animating={_animating}");
+
+        if (_edge.Shown == EdgeSide.None)
+        {
+            _leftArrow.SlideOut();
+            _rightArrow.SlideOut();
+            return;
+        }
+        var arrow = _edge.Shown == EdgeSide.Left ? _leftArrow : _rightArrow;
+        (_edge.Shown == EdgeSide.Left ? _rightArrow : _leftArrow).SlideOut();
+        var screen = new Rect(left / scale.M11, top / scale.M22, (right - left) / scale.M11, (bottom - top) / scale.M22);
+        arrow.SlideIn(screen, _edge.AnchorY / scale.M22);
+    }
+
     private SessionBar CreateBar()
     {
         var bar = new SessionBar(_open) { Owner = this };
@@ -464,6 +632,7 @@ public partial class MainWindow : Window
         bar.ExitRequested += ExitFullScreen;
         bar.ScreenshotRequested += TakeScreenshot;
         bar.NewRequested += ShowNewSessionMenu;
+        bar.DisplayRequested += ShowDisplayMenu;
         bar.DisconnectRequested += () =>
         {
             if (CurrentSession is { } s) DisconnectSession(s);
@@ -473,8 +642,72 @@ public partial class MainWindow : Window
 
     private (int, int) SessionSizePx()
     {
-        var scale = PresentationSource.FromVisual(this)?.CompositionTarget?.TransformToDevice.M11 ?? 1.0;
+        var scale = SystemScale();
         return ((int)(SessionArea.ActualWidth * scale), (int)(SessionArea.ActualHeight * scale));
+    }
+
+    private double SystemScale() => PresentationSource.FromVisual(this)?.CompositionTarget?.TransformToDevice.M11 ?? 1.0;
+
+    private int RemoteScalePercent() => DisplayScale.Effective(SystemScale(), AppSettings.Current.RemoteScale);
+
+    // Uzak Windows'ta yazı/simge boyutu: tüm açık oturumlara hemen uygulanır ve sonraki bağlantılar için saklanır.
+    private void ShowDisplayMenu(FrameworkElement anchor)
+    {
+        var menu = new ContextMenu { PlacementTarget = anchor, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+        var current = AppSettings.Current.RemoteScale;
+        foreach (var choice in DisplayScale.Choices)
+        {
+            var value = choice;
+            var item = new MenuItem
+            {
+                Header = value == 0
+                    ? Loc.T("Main.ScaleAuto", DisplayScale.Effective(SystemScale(), 0))
+                    : Loc.T(value < 100 ? "Main.ScaleZoomOut" : "Main.ScalePercent", value),
+                Icon = value == current ? new TextBlock { Text = "\uE73E", FontFamily = (FontFamily)FindResource("IconFont") } : null,
+            };
+            item.Click += (_, _) => SetRemoteScale(value);
+            menu.Items.Add(item);
+        }
+        if (_bar is { } bar && _isFullScreen)
+        {
+            bar.KeepOpen = true;
+            menu.Closed += (_, _) =>
+            {
+                bar.KeepOpen = false;
+                bar.ScheduleHide();
+            };
+        }
+        menu.IsOpen = true;
+    }
+
+    private void SetRemoteScale(int value)
+    {
+        AppSettings.Current.RemoteScale = value;
+        try { AppSettings.Current.Save(); }
+        catch (Exception ex) { Logger.Warn($"Ölçek ayarı kaydedilemedi: {ex.Message}"); }
+        var (w, h) = SessionSizePx();
+        if (w <= 0 || h <= 0) return;
+        var percent = RemoteScalePercent();
+        foreach (var s in _sessions.Values)
+        {
+            if (s != CurrentSession) s.Resize(w, h, percent, SystemScale());
+            else
+            {
+                // Menü kapanıp ekrandan silinsin, sonra son görüntü alınsın.
+                var shown = s;
+                _ = Dispatcher.InvokeAsync(async () =>
+                {
+                    await Task.Delay(200);
+                    if (_sessions.ContainsValue(shown)) ResizeCovered(shown, w, h, percent);
+                });
+            }
+        }
+        Logger.Info($"Uzak ekran ölçeği: {(value == 0 ? "otomatik" : value + "%")} -> %{percent}");
+    }
+
+    private void Display_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement anchor) ShowDisplayMenu(anchor);
     }
 
     private void HomeNav_Checked(object sender, RoutedEventArgs e)
@@ -627,7 +860,58 @@ public partial class MainWindow : Window
     {
         _resizeTimer.Stop();
         var (w, h) = SessionSizePx();
-        if (w > 0 && h > 0) CurrentSession?.Resize(w, h);
+        if (w > 0 && h > 0 && CurrentSession is { } session) ResizeCovered(session, w, h, RemoteScalePercent());
+    }
+
+    // Uzak masaüstünün boyutu değişirken Windows ekranı baştan çizer: arada kısa bir siyah ya da yarım çizilmiş
+    // kare görünüyordu (ör. %50'de tam ekrandan çıkınca). Bu sürede oturumun üstünde son görüntü gösterilir;
+    // sunucu yeni boyutu uygulayıp ekranı yeniden çizince kaldırılır (en fazla 1,5 sn).
+    private int _coverId;
+    private ResizeCover? _cover;
+
+    private async void ResizeCovered(RdpSession session, int w, int h, int percent)
+    {
+        var systemScale = SystemScale();
+        if (_animating || _cover?.IsVisible == true || _shownId != session.Connection.Id
+            || session.Host.Visibility != Visibility.Visible || SessionPanel.Visibility != Visibility.Visible
+            || !IsVisible || WindowState == WindowState.Minimized || !session.NeedsResize(w, h, percent)
+            || CaptureScreen(SessionArea, half: false) is not { } shot)
+        {
+            session.Resize(w, h, percent, systemScale);
+            return;
+        }
+
+        var id = ++_coverId;
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var applied = new TaskCompletionSource();
+        void OnApplied(RdpSession s) => applied.TrySetResult();
+        session.RemoteSizeApplied += OnApplied;
+        try
+        {
+            var origin = SessionArea.PointToScreen(new Point(0, 0));
+            var scale = PresentationSource.FromVisual(this)?.CompositionTarget?.TransformToDevice.M11 ?? 1.0;
+            _cover ??= new ResizeCover { Owner = this };
+            _cover.ShowOver(new Rect(origin.X / scale, origin.Y / scale, SessionArea.ActualWidth, SessionArea.ActualHeight), shot);
+            await Task.Delay(80); // önce örtü ekrana gelsin
+            if (id != _coverId) return;
+            session.Resize(w, h, percent, systemScale);
+            var got = await Task.WhenAny(applied.Task, Task.Delay(1500)) == applied.Task;
+            if (id != _coverId) return;
+            // Bileşen yeni boyutu bildirdikten sonra ekranı baştan çizmesi biraz sürüyor.
+            if (got) await Task.Delay(450);
+            Logger.Perf($"event=resize_cover ms={clock.ElapsedMilliseconds} applied={got}");
+        }
+        finally
+        {
+            session.RemoteSizeApplied -= OnApplied;
+            if (id == _coverId) EndCover();
+        }
+    }
+
+    private void EndCover()
+    {
+        _coverId++;
+        if (_cover?.IsVisible == true) _cover.HideCover();
     }
 
     private void MstscMenu_Click(object sender, RoutedEventArgs e)

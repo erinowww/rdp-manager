@@ -3,7 +3,7 @@
 A macOS version of RDP Manager. It lives in this folder and is built and released separately;
 the Windows app in `src/` is not changed by it.
 
-<p align="center"><img src="../docs/media/mac-demo.gif" width="820" alt="RDP Manager on macOS: library, groups, full screen and sliding between sessions (sample test servers)"></p>
+<p align="center"><img src="../docs/media/mac-demo-en.gif" width="820" alt="RDP Manager on macOS: library, groups, full screen and sliding between sessions (sample test servers)"></p>
 
 > **Status: 1.0.10.** Used daily on an Apple silicon Mac; built and tested for Apple silicon and Intel.
 > Please report what you find in the issues.
