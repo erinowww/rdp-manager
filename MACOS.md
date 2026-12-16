@@ -13,7 +13,7 @@
   <a href="https://github.com/erinowww/rdp-manager/releases/latest"><img src="https://img.shields.io/badge/Download-macOS%20app-000000?style=for-the-badge&logo=apple&logoColor=white" alt="Download the latest macOS release"></a>
 </p>
 
-<p align="center"><img src="docs/media/mac-demo.gif" width="820" alt="RDP Manager on macOS: library, groups, full screen and sliding between sessions (sample test servers)"></p>
+<p align="center"><img src="docs/media/mac-demo-en.gif" width="820" alt="RDP Manager on macOS: library, groups, full screen and sliding between sessions (sample test servers)"></p>
 <p align="center"><sub>Recorded with sample connections and made-up test servers.</sub></p>
 
 > **Status: 1.0.10.** Used daily on an Apple silicon Mac; built and tested for Apple silicon and Intel.

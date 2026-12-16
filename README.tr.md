@@ -28,7 +28,7 @@
     <th width="50%"><a href="MACOS.tr.md">🍎 macOS</a></th>
   </tr>
   <tr>
-    <td align="center"><a href="WINDOWS.tr.md"><img src="docs/media/windows-demo.gif" width="400" alt="RDP Manager Windows: tam ekran ve kenar oklarıyla oturumlar arasında kayarak geçiş"></a></td>
+    <td align="center"><a href="WINDOWS.tr.md"><img src="docs/media/windows-demo-tr.gif" width="400" alt="RDP Manager Windows: tam ekran ve kenar oklarıyla oturumlar arasında kayarak geçiş"></a></td>
     <td align="center"><a href="MACOS.tr.md"><img src="docs/media/mac-demo.gif" width="400" alt="RDP Manager macOS: gruplar ve tam ekranda iki parmakla geçiş"></a></td>
   </tr>
   <tr>

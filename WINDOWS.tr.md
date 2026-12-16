@@ -13,8 +13,8 @@
   <a href="https://github.com/erinowww/rdp-manager/releases/latest"><img src="https://img.shields.io/badge/%C4%B0ndir-Windows%20exe-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="Son Windows sürümünü indir"></a>
 </p>
 
-<p align="center"><img src="docs/media/windows-demo.gif" width="820" alt="RDP Manager Windows: bağlanma, tam ekran, kenar oklarıyla üç oturum arasında kayarak geçiş, pencereye dönüş ve Görüntü menüsü"></p>
-<p align="center"><sub>Gerçek uygulamayla (İngilizce arayüz), geçici bir test makinesinde kaydedildi; sunucular ve ekranlarındaki veriler uydurmadır.</sub></p>
+<p align="center"><img src="docs/media/windows-demo-tr.gif" width="820" alt="RDP Manager Windows: bağlanma, tam ekran, kenar oklarıyla üç oturum arasında kayarak geçiş, pencereye dönüş ve Görüntü menüsü"></p>
+<p align="center"><sub>Gerçek uygulamayla, geçici bir test makinesinde kaydedildi; sunucular ve ekranlarındaki veriler uydurmadır.</sub></p>
 
 ## Özellikler
 
@@ -42,11 +42,11 @@
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/kare-gorunum.png" width="400" alt="Kare görünüm"><br><sub>Kare görünüm</sub></td>
-    <td align="center"><img src="docs/screenshots/liste-koyu.png" width="400" alt="Liste görünümü, koyu tema"><br><sub>Liste görünümü, koyu tema</sub></td>
+    <td align="center"><img src="docs/screenshots/tr/kare-gorunum.png" width="400" alt="Kare görünüm"><br><sub>Kare görünüm</sub></td>
+    <td align="center"><img src="docs/screenshots/tr/liste-koyu.png" width="400" alt="Liste görünümü, koyu tema"><br><sub>Liste görünümü, koyu tema</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/yeni-baglanti.png" width="240" alt="Yeni bağlantı penceresi"><br><sub>Yeni bağlantı</sub></td>
+    <td align="center"><img src="docs/screenshots/tr/yeni-baglanti.png" width="240" alt="Yeni bağlantı penceresi"><br><sub>Yeni bağlantı</sub></td>
     <td><sub>Görüntülerde örnek test sunucuları kullanılmıştır, gerçek veri yoktur.</sub></td>
   </tr>
 </table>

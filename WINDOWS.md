@@ -42,12 +42,12 @@
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/kare-gorunum.png" width="400" alt="Tile view"><br><sub>Tile view</sub></td>
-    <td align="center"><img src="docs/screenshots/liste-koyu.png" width="400" alt="List view, dark theme"><br><sub>List view, dark theme</sub></td>
+    <td align="center"><img src="docs/screenshots/en/tiles.png" width="400" alt="Tile view"><br><sub>Tile view</sub></td>
+    <td align="center"><img src="docs/screenshots/en/list-dark.png" width="400" alt="List view, dark theme"><br><sub>List view, dark theme</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/yeni-baglanti.png" width="240" alt="New connection dialog"><br><sub>New connection</sub></td>
-    <td><sub>Screenshots show the Turkish interface with made-up test servers.</sub></td>
+    <td align="center"><img src="docs/screenshots/en/new-connection.png" width="240" alt="New connection dialog"><br><sub>New connection</sub></td>
+    <td><sub>Screenshots show made-up test servers.</sub></td>
   </tr>
 </table>
 

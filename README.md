@@ -29,7 +29,7 @@
   </tr>
   <tr>
     <td align="center"><a href="WINDOWS.md"><img src="docs/media/windows-demo.gif" width="400" alt="RDP Manager for Windows: full screen and edge arrows sliding between sessions"></a></td>
-    <td align="center"><a href="MACOS.md"><img src="docs/media/mac-demo.gif" width="400" alt="RDP Manager for macOS: groups and two-finger switching between full-screen sessions"></a></td>
+    <td align="center"><a href="MACOS.md"><img src="docs/media/mac-demo-en.gif" width="400" alt="RDP Manager for macOS: groups and two-finger switching between full-screen sessions"></a></td>
   </tr>
   <tr>
     <td>Windows 10 and 11, 64-bit. One portable exe that uses the Remote Desktop engine built into Windows. Edge arrows, top bar and three-finger swipe in full screen, Display menu with zoom out.<br><br><b><a href="WINDOWS.md">Windows page: features, download, quick start</a></b></td>
