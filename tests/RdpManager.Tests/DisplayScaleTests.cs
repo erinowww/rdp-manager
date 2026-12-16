@@ -13,6 +13,8 @@ public class DisplayScaleTests
     [InlineData(1.0, 175, 175)]
     [InlineData(1.0, 130, 100)] // not a menu choice: automatic
     [InlineData(0.9, 0, 100)]
+    [InlineData(1.5, 50, 50)]
+    [InlineData(1.0, 75, 75)]
     public void Effective_uses_this_screen_unless_a_choice_is_set(double system, int setting, int expected) =>
         Assert.Equal(expected, DisplayScale.Effective(system, setting));
 
@@ -30,5 +32,23 @@ public class DisplayScaleTests
     {
         Assert.Equal(508u, DisplayScale.Millimetres(1920, 1.0));
         Assert.Equal(339u, DisplayScale.Millimetres(1920, 1.5));
+    }
+
+    [Fact]
+    public void Zooming_out_sends_a_larger_desktop_with_normal_text()
+    {
+        Assert.Equal((3840, 2160), DisplayScale.DesktopSize(1920, 1080, 50));
+        Assert.Equal((2560, 1440), DisplayScale.DesktopSize(1920, 1080, 75));
+        Assert.Equal((1920, 1080), DisplayScale.DesktopSize(1920, 1080, 150));
+        Assert.Equal(100, DisplayScale.RemoteText(50));
+        Assert.Equal(150, DisplayScale.RemoteText(150));
+    }
+
+    [Fact]
+    public void Desktop_never_exceeds_the_rdp_limit()
+    {
+        var (w, h) = DisplayScale.DesktopSize(5120, 2880, 50);
+        Assert.True(w <= 8192 && h <= 8192);
+        Assert.Equal(16.0 / 9, (double)w / h, 2);
     }
 }

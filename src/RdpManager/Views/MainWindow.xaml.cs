@@ -661,7 +661,7 @@ public partial class MainWindow : Window
             {
                 Header = value == 0
                     ? Loc.T("Main.ScaleAuto", DisplayScale.Effective(SystemScale(), 0))
-                    : Loc.T("Main.ScalePercent", value),
+                    : Loc.T(value < 100 ? "Main.ScaleZoomOut" : "Main.ScalePercent", value),
                 Icon = value == current ? new TextBlock { Text = "\uE73E", FontFamily = (FontFamily)FindResource("IconFont") } : null,
             };
             item.Click += (_, _) => SetRemoteScale(value);

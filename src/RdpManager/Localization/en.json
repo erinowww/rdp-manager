@@ -132,5 +132,6 @@
   "Main.Display": "Display",
   "Main.DisplayTip": "Text and icon size on the remote Windows (applies to open sessions at once)",
   "Main.ScaleAuto": "Automatic (this screen, {0}%)",
-  "Main.ScalePercent": "{0}%"
+  "Main.ScalePercent": "{0}%",
+  "Main.ScaleZoomOut": "{0}% (zoom out, more fits on screen)"
 }

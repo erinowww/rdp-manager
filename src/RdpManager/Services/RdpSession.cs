@@ -46,11 +46,12 @@ public sealed class RdpSession : IDisposable
             user = user[(slash + 1)..];
         }
         ocx.UserName = user;
-        ocx.DesktopWidth = Math.Clamp(widthPx, 640, 8192);
-        ocx.DesktopHeight = Math.Clamp(heightPx, 480, 8192);
+        var (desktopW, desktopH) = DisplayScale.DesktopSize(widthPx, heightPx, scalePercent);
+        ocx.DesktopWidth = Math.Clamp(desktopW, 640, 8192);
+        ocx.DesktopHeight = Math.Clamp(desktopH, 480, 8192);
         (_appliedWidth, _appliedHeight) = (widthPx, heightPx);
         // Olmazsa oturum açılınca UpdateSessionDisplaySettings ile yeniden denenir.
-        _appliedScale = ApplyScaleBeforeConnect(scalePercent) ? scalePercent : 100;
+        _appliedScale = ApplyScaleBeforeConnect(DisplayScale.RemoteText(scalePercent)) ? scalePercent : 100;
         ocx.ColorDepth = 32;
         ocx.ConnectingText = Loc.T("Session.Connecting");
         ocx.FullScreenTitle = c.Name;
@@ -129,10 +130,12 @@ public sealed class RdpSession : IDisposable
         }
         try
         {
+            var (desktopW, desktopH) = DisplayScale.DesktopSize(widthPx, heightPx, scalePercent);
+            var text = DisplayScale.RemoteText(scalePercent);
             _client.Ocx.UpdateSessionDisplaySettings(
-                (uint)Math.Clamp(widthPx, 640, 8192), (uint)Math.Clamp(heightPx, 480, 8192),
+                (uint)Math.Clamp(desktopW, 640, 8192), (uint)Math.Clamp(desktopH, 480, 8192),
                 DisplayScale.Millimetres(widthPx, systemScale), DisplayScale.Millimetres(heightPx, systemScale),
-                0u, (uint)scalePercent, DisplayScale.DeviceScale(scalePercent));
+                0u, (uint)text, DisplayScale.DeviceScale(text));
             _appliedWidth = widthPx;
             _appliedHeight = heightPx;
             _appliedScale = scalePercent;
