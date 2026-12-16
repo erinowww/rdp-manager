@@ -3,7 +3,8 @@
 # Output: $Out\screen.mkv (ffmpeg gdigrab recording), $Out\markers.txt (ms since recording start), $Out\stills\*.png
 param(
     [Parameter(Mandatory)] [string]$Exe,
-    [Parameter(Mandatory)] [string]$Out
+    [Parameter(Mandatory)] [string]$Out,
+    [ValidateSet("en", "tr")] [string]$Lang = "en"
 )
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
@@ -19,6 +20,23 @@ Add-Type -Namespace Demo -Name Win -MemberDefinition @'
 $A = [System.Windows.Automation.AutomationElement]
 $TS = [System.Windows.Automation.TreeScope]
 New-Item -ItemType Directory -Force "$Out\stills" | Out-Null
+# Made-up connections in the interface language; the demo dashboards switch language too.
+$N = if ($Lang -eq "tr") { @("Dosya Sunucusu", "Derleme Ajanı", "Veritabanı", "Yedek NAS") } else { @("File Server", "Build Agent", "Database", "Backup NAS") }
+$idp = if ($Lang -eq "tr") { "1" } else { "0" }
+$data = $env:RDPMANAGER_DATA
+$conns = @(
+    @{ Id = "0f3c6a50-2b1e-4c55-9a51-6d1b7f0a20${idp}1"; Name = $N[0]; Host = "127.0.0.2"; Port = 3390; Username = "demo1"; SavePassword = $true; FullScreen = $true; IgnoreCertificateWarning = $true; IsFavorite = $true; CreatedAt = "2026-11-02T09:00:00"; LastConnectedAt = "2026-12-15T16:40:00" },
+    @{ Id = "0f3c6a50-2b1e-4c55-9a51-6d1b7f0a20${idp}2"; Name = $N[1]; Host = "127.0.0.3"; Port = 3390; Username = "demo2"; SavePassword = $true; FullScreen = $true; IgnoreCertificateWarning = $true; IsFavorite = $false; CreatedAt = "2026-11-05T10:00:00"; LastConnectedAt = "2026-12-14T11:15:00" },
+    @{ Id = "0f3c6a50-2b1e-4c55-9a51-6d1b7f0a20${idp}3"; Name = $N[2]; Host = "127.0.0.4"; Port = 3390; Username = "demo3"; SavePassword = $true; FullScreen = $true; IgnoreCertificateWarning = $true; IsFavorite = $false; CreatedAt = "2026-11-06T10:00:00"; LastConnectedAt = "2026-12-13T09:05:00" },
+    @{ Id = "0f3c6a50-2b1e-4c55-9a51-6d1b7f0a20${idp}4"; Name = $N[3]; Host = "10.0.40.12"; Port = 3389; Username = "backup"; SavePassword = $false; FullScreen = $true; IgnoreCertificateWarning = $false; IsFavorite = $false; CreatedAt = "2026-11-08T10:00:00"; LastConnectedAt = "2026-12-01T08:30:00" }
+)
+ConvertTo-Json $conns -Depth 3 | Set-Content "$data\connections.json" -Encoding UTF8
+function Settings($tile, $theme) {
+    ('{ "Language": "' + $Lang + '", "ShowSplash": false, "TileView": ' + $tile + ', "FullScreenByDefault": true, "Theme": ' + $theme + ', "EdgeArrows": true }') |
+        Set-Content "$data\settings.json" -Encoding UTF8
+}
+Settings "true" 2
+wsl.exe -d Ubuntu-24.04 -u root -- bash -c "echo $Lang > /opt/demo/lang" 2>$null
 $markers = "$Out\markers.txt"
 $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 $SW = $screen.Width; $SH = $screen.Height
@@ -144,7 +162,7 @@ try {
 
     # 1. Connect to the first server from the tile view; it opens full screen.
     $list = Find $main "ConnectionList"
-    Click (FindInApp $A::NameProperty "File Server") -Double -ms 900
+    Click (FindInApp $A::NameProperty $N[0]) -Double -ms 900
     Mark "connect-1"
     if (-not (WaitLogon "demo1")) { throw "first session failed" }
     Mark "ready-1"
@@ -153,12 +171,12 @@ try {
     Start-Sleep -Seconds 2
 
     # 2. Two more servers from the top bar.
-    OpenFromBar "Build Agent"
+    OpenFromBar $N[1]
     Mark "connect-2"
     $ok2 = WaitLogon "demo2"
     Mark "ready-2"
     Start-Sleep -Seconds 1
-    OpenFromBar "Database"
+    OpenFromBar $N[2]
     Mark "connect-3"
     $ok3 = WaitLogon "demo3"
     Mark "ready-3"
@@ -194,7 +212,7 @@ try {
     foreach ($w in (AppWindows)) {
         foreach ($e in $w.FindAll($TS::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) {
             $r = $e.Current.BoundingRectangle
-            if ($e.Current.Name -like "*File Server*" -and $r.X -lt 260 -and $r.Width -gt 0) { $item = $e; break }
+            if ($e.Current.Name -like "*$($N[0])*" -and $r.X -lt 260 -and $r.Width -gt 0) { $item = $e; break }
         }
         if ($item) { break }
     }
@@ -209,6 +227,33 @@ try {
     Glide ([int]($SW * 0.6)) ([int]($SH * 0.55)) 600
     Start-Sleep -Seconds 1
     Mark "finish"
+
+    # 6. Screenshots for the documentation (sessions are left; tiles show their last picture).
+    function Relaunch($tile, $theme) {
+        try { $script:app.Kill() } catch { }
+        Start-Sleep -Seconds 2
+        Settings $tile $theme
+        $script:app = Start-Process $Exe -PassThru
+        $end = (Get-Date).AddSeconds(60)
+        while ($script:app.MainWindowHandle -eq 0 -and (Get-Date) -lt $end) { Start-Sleep -Milliseconds 300; $script:app.Refresh() }
+        [Demo.Win]::SetForegroundWindow($script:app.MainWindowHandle) | Out-Null
+        [Demo.Win]::SetCursorPos($SW - 2, $SH - 2) | Out-Null
+        Start-Sleep -Seconds 4
+    }
+    Relaunch "true" 1
+    Still "shot-tiles"
+    Relaunch "false" 2
+    Still "shot-list-dark"
+    Relaunch "true" 1
+    Click (FindInApp $A::AutomationIdProperty "AddButton") -ms 300
+    Start-Sleep -Seconds 2
+    [Demo.Win]::SetCursorPos($SW - 2, $SH - 2) | Out-Null
+    Start-Sleep -Milliseconds 500
+    $dlg = $null
+    foreach ($w in (AppWindows)) { if ($w.Current.NativeWindowHandle -ne [int]$script:app.MainWindowHandle -and $w.Current.BoundingRectangle.Width -gt 200) { $dlg = $w } }
+    Still "shot-new-connection"
+    if ($dlg) { $r = $dlg.Current.BoundingRectangle; "$([int]$r.X) $([int]$r.Y) $([int]$r.Width) $([int]$r.Height)" | Set-Content "$Out\dialog-rect.txt" }
+    [System.Windows.Forms.SendKeys]::SendWait("{ESC}")
 }
 finally {
     Write-Host "Final sessions:`n$(Sessions)"

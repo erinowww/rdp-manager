@@ -131,31 +131,29 @@ jobs:
           choco install ffmpeg -y --no-progress | Out-Null
           Add-Type -AssemblyName System.Windows.Forms
           "Screen: " + [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-      - name: Capture
+      - name: Capture (English, then Turkish)
         shell: pwsh
         run: |
-          # xrdp in WSL 1 lives as long as this wsl.exe does.
-          Start-Process wsl.exe -WindowStyle Hidden -ArgumentList "-d Ubuntu-24.04 -u root -- bash -c 'mkdir -p /run/xrdp; xrdp-sesman --nodaemon > /tmp/sesman.out 2>&1 & exec xrdp --nodaemon > /tmp/xrdp.out 2>&1'"
-          Start-Sleep -Seconds 5
-          Test-NetConnection 127.0.0.3 -Port 3390 | Select-Object TcpTestSucceeded
-          ./tools/demo-edge/Capture-EdgeDemo.ps1 -Exe "$PWD\publish\RDPManager.exe" -Out "$env:RUNNER_TEMP\demo"
-      - name: Heading stills (Turkish and English home page)
-        if: always()
-        shell: pwsh
-        run: |
+          ./tools/demo-edge/Capture-EdgeDemo.ps1 -Exe "$PWD\publish\RDPManager.exe" -Out "$env:RUNNER_TEMP\demo-en" -Lang en
           Get-Process RDPManager -ErrorAction SilentlyContinue | Stop-Process -Force
-          ./tools/demo-edge/Font-Test.ps1 -Exe "$PWD\publish\RDPManager.exe" -Out "$env:RUNNER_TEMP\demo"
+          Start-Sleep -Seconds 3
+          ./tools/demo-edge/Capture-EdgeDemo.ps1 -Exe "$PWD\publish\RDPManager.exe" -Out "$env:RUNNER_TEMP\demo-tr" -Lang tr
       - name: Commit recording to this branch
         if: always()
         shell: pwsh
         run: |
-          $d = "$env:RUNNER_TEMP\demo"
           $out = "media-edge"
           New-Item -ItemType Directory -Force $out | Out-Null
-          if (Test-Path "$d\screen.mkv") {
-            ffmpeg -y -hide_banner -loglevel warning -i "$d\screen.mkv" -c:v libx264 -preset slow -crf 21 -pix_fmt yuv420p -movflags +faststart "$out\recording.mp4"
+          foreach ($lang in "en", "tr") {
+            $d = "$env:RUNNER_TEMP\demo-$lang"
+            if (Test-Path "$d\screen.mkv") {
+              ffmpeg -y -hide_banner -loglevel warning -i "$d\screen.mkv" -c:v libx264 -preset slow -crf 21 -pix_fmt yuv420p -movflags +faststart "$out\recording-$lang.mp4"
+            }
+            Get-ChildItem "$d\stills\*.png" -ErrorAction SilentlyContinue | ForEach-Object { Copy-Item $_.FullName "$out\$lang-$($_.Name)" }
+            Copy-Item "$d\markers.txt" "$out\markers-$lang.txt" -ErrorAction SilentlyContinue
+            Copy-Item "$d\dialog-rect.txt" "$out\dialog-rect-$lang.txt" -ErrorAction SilentlyContinue
+            Get-ChildItem "$d\*.log" -ErrorAction SilentlyContinue | ForEach-Object { Copy-Item $_.FullName "$out\$lang-$($_.Name)" }
           }
-          Copy-Item "$d\stills\*.png", "$d\fonts.txt", "$d\markers.txt", "$d\*.log" $out -ErrorAction SilentlyContinue
           Copy-Item test-output.txt $out -ErrorAction SilentlyContinue
           wsl -d Ubuntu-24.04 -u root -- bash -c "tail -n 80 /var/log/xrdp.log /var/log/xrdp-sesman.log /tmp/xrdp.out /tmp/sesman.out 2>&1; ps aux" | Out-File "$out\xrdp.txt"
           & { qwinsta; Get-WinEvent -LogName "Microsoft-Windows-TerminalServices-LocalSessionManager/Operational" -MaxEvents 60 -ErrorAction SilentlyContinue | Format-List TimeCreated, Id, Message;
