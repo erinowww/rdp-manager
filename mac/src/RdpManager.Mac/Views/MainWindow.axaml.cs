@@ -43,10 +43,6 @@ public partial class MainWindow : Window
         _floatHideTimer.Tick += (_, _) => { _floatHideTimer.Stop(); HideFloatBar(); };
         Activated += async (_, _) => await PushLocalClipboardAsync();
         AddHandler(PointerPressedEvent, TitleBar_PointerPressed, RoutingStrategies.Bubble);
-        // Three-finger trackpad swipe (macOS sends it when "Swipe between pages" uses three fingers).
-        Opened += (_, _) => TrackpadSwipe.Install(this);
-        TrackpadSwipe.Swiped += step => SwipeStep(step, "üç parmak");
-        AddHandler(Gestures.PointerTouchPadGestureSwipeEvent, OnTrackpadSwipe, RoutingStrategies.Tunnel | RoutingStrategies.Bubble, handledEventsToo: true);
         MacText.Changed += OnLanguageChanged;
         Closed += (_, _) => MacText.Changed -= OnLanguageChanged;
         KeyDown += Window_KeyDown;
@@ -420,6 +416,9 @@ public partial class MainWindow : Window
         }
 
         var view = new SessionView(session) { BeforePaste = () => PushLocalClipboardAsync() };
+        view.SwipeEnabled = () => WindowState == WindowState.FullScreen && _open.Count >= 2;
+        view.SwipeRequested += step => SwipeStep(step, "iki parmak");
+        view.ResizeSent += (w, h) => ResizeOthers(view, w, h);
         session.VerifyCertificate = AskCertificateAsync;
         session.Connected += () => { if (_shown == c) UpdateSessionBar(); };
         session.Ended += (error, message) => OnSessionEnded(c, error, message);
@@ -729,15 +728,7 @@ public partial class MainWindow : Window
 
     private DateTime _lastSwipe;
 
-    private void OnTrackpadSwipe(object? sender, PointerDeltaEventArgs e)
-    {
-        if (Math.Abs(e.Delta.X) < 0.5) return;
-        if (SessionHost.IsVisible && _open.Count >= 2) e.Handled = true;
-        // Content follows the fingers, as in Windows App: fingers to the left (delta < 0) bring the next session.
-        SwipeStep(e.Delta.X < 0 ? 1 : -1, "macOS kaydırma");
-    }
-
-    // Both the raw-touch reader and the macOS swipe event can report the same gesture: act once.
+    // One swipe can report more than once (momentum): act once.
     private void SwipeStep(int step, string source)
     {
         if (!SessionHost.IsVisible || _open.Count < 2) return;
@@ -745,6 +736,18 @@ public partial class MainWindow : Window
         _lastSwipe = DateTime.UtcNow;
         SwitchBy(step);
         Logger.Info($"Touchpad ({source}): {(step > 0 ? "sonraki" : "önceki")} oturum");
+    }
+
+    // All sessions share the same area: when the shown one changes size, the hidden ones follow at once,
+    // so switching (or the slide) never shows an old-size picture that then jumps.
+    private void ResizeOthers(SessionView from, int width, int height)
+    {
+        foreach (var (session, view) in _sessions.Values)
+        {
+            if (view == from || !session.IsConnected) continue;
+            if (session.Frame is { } f && f.PixelSize.Width == width && f.PixelSize.Height == height) continue;
+            if (session.Resize(width, height)) Logger.Info($"Arka plandaki oturum {width}x{height} boyutuna getirildi.");
+        }
     }
 
     private void SwitchBy(int step)

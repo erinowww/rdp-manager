@@ -25,6 +25,21 @@ public sealed class SessionView : Control
 
     public RdpSession Session => _session;
 
+    // Two-finger horizontal swipe: when SwipeEnabled says yes (full screen), a mostly sideways swipe
+    // switches sessions (+1 next, -1 previous) instead of scrolling the server sideways.
+    public Func<bool>? SwipeEnabled { get; set; }
+    public event Action<int>? SwipeRequested;
+
+    // Raised after this view asked the server for a new size, so the other sessions can follow.
+    public event Action<int, int>? ResizeSent;
+
+    // Shared by all views: the momentum of one swipe keeps arriving on the session it switched to.
+    private static double _swipeX, _swipeY;
+    private static DateTime _lastWheel;
+    private static bool _swipeDone;
+    private static DateTime _swipeDoneAt;
+    private const double SwipeThreshold = 3.0;
+
     public SessionView(RdpSession session)
     {
         _session = session;
@@ -42,7 +57,7 @@ public sealed class SessionView : Control
             var wrong = _session.Frame is { } f && (f.PixelSize.Width != w || f.PixelSize.Height != h);
             if (_forceResize || wrong)
             {
-                if (_session.Resize(w, h)) _forceResize = false;
+                if (_session.Resize(w, h)) { _forceResize = false; ResizeSent?.Invoke(w, h); }
                 // The server can drop a request (e.g. one sent while the full-screen animation was still
                 // running): look again a little later and ask again, a few times.
                 if (_resizeChecks++ < 6)
@@ -189,10 +204,36 @@ public sealed class SessionView : Control
     protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
     {
         base.OnPointerWheelChanged(e);
+        if (HandleSwipe(e)) { e.Handled = true; return; }
         var (x, y) = ToRemote(e.GetPosition(this));
         SendWheel(e.Delta.Y, RdpBridge.PtrWheel, x, y);
         SendWheel(-e.Delta.X, RdpBridge.PtrHWheel, x, y);
         e.Handled = true;
+    }
+
+    private bool HandleSwipe(PointerWheelEventArgs e)
+    {
+        var now = DateTime.UtcNow;
+        // A new gesture starts after a pause; right after a switch, wait a little longer so the
+        // momentum of the same swipe cannot switch again.
+        if ((now - _lastWheel).TotalMilliseconds > 300 && (now - _swipeDoneAt).TotalMilliseconds > 1000)
+        { _swipeX = 0; _swipeY = 0; _swipeDone = false; }
+        _lastWheel = now;
+        if (SwipeEnabled?.Invoke() != true) return false;
+        _swipeX += e.Delta.X;
+        _swipeY += Math.Abs(e.Delta.Y);
+        if (_swipeDone) return true; // rest of a swipe that already switched (incl. momentum)
+        if (Math.Abs(e.Delta.X) <= Math.Abs(e.Delta.Y)) return false; // vertical: scroll the server
+        if (Math.Abs(_swipeX) >= SwipeThreshold && Math.Abs(_swipeX) > 2 * _swipeY)
+        {
+            _swipeDone = true;
+            _swipeDoneAt = now;
+            // Natural scrolling: fingers to the left give a negative delta and bring the next session.
+            var step = _swipeX < 0 ? 1 : -1;
+            Logger.Info($"İki parmak kaydırma ({_swipeX:0.0}): {(step > 0 ? "sonraki" : "önceki")} oturum");
+            SwipeRequested?.Invoke(step);
+        }
+        return true;
     }
 
     private void SendWheel(double delta, int kind, int x, int y)
