@@ -19,6 +19,9 @@ public sealed class RdpSession : IDisposable
     // Hata yoksa null; varsa okunabilir açıklama.
     public event Action<RdpSession, string?>? Ended;
 
+    // Sunucu yeni masaüstü boyutunu uyguladı ve görüntü pencereye sığdırıldı.
+    public event Action<RdpSession>? RemoteSizeApplied;
+
     // Oturum açıldı; çözünürlük ancak bundan sonra değiştirilebilir.
     public event Action<RdpSession>? LoggedIn;
 
@@ -44,7 +47,12 @@ public sealed class RdpSession : IDisposable
         Logger.Perf($"event=remote_size w={width} h={height}");
         try
         {
-            if (!_client.IsDisposed && _client.IsHandleCreated) _client.BeginInvoke(ReassertSmartSizing);
+            if (!_client.IsDisposed && _client.IsHandleCreated)
+                _client.BeginInvoke(() =>
+                {
+                    ReassertSmartSizing();
+                    RemoteSizeApplied?.Invoke(this);
+                });
         }
         catch (InvalidOperationException) { }
     }
@@ -180,6 +188,14 @@ public sealed class RdpSession : IDisposable
             Logger.Warn($"RDP ölçeği ayarlanamadı: {ex.Message}");
             return false;
         }
+    }
+
+    // Resize bu değerlerle gerçekten yeni bir boyut gönderecek mi (bağlı ve boyut/ölçek farklı)?
+    public bool NeedsResize(int widthPx, int heightPx, int scalePercent)
+    {
+        if (widthPx == _appliedWidth && heightPx == _appliedHeight && scalePercent == _appliedScale) return false;
+        try { return (int)_client.Ocx.Connected == 1; }
+        catch { return false; }
     }
 
     // Pencere boyutu ya da ölçek değişince uzak masaüstünün çözünürlüğünü ve ölçeğini de uydur.
