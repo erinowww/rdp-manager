@@ -82,6 +82,16 @@ Birden fazla Windows sunucusu yönetiyorsanız her sunucu için ayrı bir `mstsc
   </tr>
 </table>
 
+## macOS sürümü
+
+<p align="center"><img src="docs/media/mac-demo.gif" width="720" alt="RDP Manager macOS: örnek bağlantılar, gruplar ve tam ekranda iki parmakla geçiş"></p>
+
+Ayrı bir macOS uygulaması [`mac/`](mac/README.md) klasöründedir (Apple silikon ve Intel, macOS 12+). Kendi
+içindeki RDP motoruyla (FreeRDP) bağlanır, başka uygulama gerekmez. Oturumlar pencere içinde açılır; tam ekranda
+açık bağlantılar arasında iki parmakla kaydırarak ya da üst çubuktan geçilir. Metin ve dosya panosu iki yönlü
+çalışır, şifreler macOS Anahtar Zinciri'nde kalır, bağlantılar kendi gruplarınıza ayrılabilir. Tanıtımdaki
+sunucular örnektir. Ayrıntılar ve kurulum: [mac/README.md](mac/README.md#türkçe-özet).
+
 ## İndirme ve kurulum
 
 1. **[Son sürümden](https://github.com/erinowww/rdp-manager/releases/latest)** `RDPManager-<sürüm>-win-x64.exe` ve `SHA256SUMS.txt` dosyalarını indirin.
