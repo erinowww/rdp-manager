@@ -1,5 +1,14 @@
-2026-12-16 12:49:50 [INFO ] Uygulama başlatıldı (sürüm 1.4.0).
-2026-12-16 12:49:51 [INFO ] 4 kayıtlı bağlantı yüklendi.
-2026-12-16 12:50:01 [INFO ] Bağlantı başlatıldı (uygulama içi): File Server (127.0.0.2:3389, kullanıcı: demo1)
-2026-12-16 12:50:43 [INFO ] Bağlantı başlatıldı (uygulama içi): Build Agent (127.0.0.3:3390, kullanıcı: demo2)
-2026-12-16 12:50:56 [INFO ] Bağlantı başlatıldı (uygulama içi): Database (127.0.0.4:3390, kullanıcı: demo3)
+2026-12-16 13:03:36 [INFO ] Uygulama başlatıldı (sürüm 1.4.0).
+2026-12-16 13:03:37 [INFO ] 4 kayıtlı bağlantı yüklendi.
+2026-12-16 13:03:45 [PERF ] event=connect sessions=1
+2026-12-16 13:03:46 [INFO ] Bağlantı başlatıldı (uygulama içi): File Server (127.0.0.2:3389, kullanıcı: demo1)
+2026-12-16 13:04:29 [PERF ] event=connect sessions=2
+2026-12-16 13:04:29 [INFO ] Bağlantı başlatıldı (uygulama içi): Build Agent (127.0.0.3:3390, kullanıcı: demo2)
+2026-12-16 13:04:42 [PERF ] event=connect sessions=3
+2026-12-16 13:04:42 [INFO ] Bağlantı başlatıldı (uygulama içi): Database (127.0.0.4:3390, kullanıcı: demo3)
+2026-12-16 13:04:54 [PERF ] edge_slide_in left=True at=0,413 size=136x74 visible=True
+2026-12-16 13:04:56 [PERF ] edge_arrow side=None rect={X=0,Y=0,Width=0,Height=0} sessions=3
+2026-12-16 13:04:57 [PERF ] switch_ms=686 sessions=3
+2026-12-16 13:05:04 [PERF ] edge_slide_in left=False at=1304,368 size=136x74 visible=True
+2026-12-16 13:05:06 [PERF ] edge_arrow side=None rect={X=0,Y=0,Width=0,Height=0} sessions=3
+2026-12-16 13:05:07 [PERF ] switch_ms=660 sessions=3
