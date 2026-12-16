@@ -255,6 +255,7 @@ public partial class MainWindow : Window
     private void ShowSession(RdpConnection c, bool keepOutgoing = true)
     {
         if (!_sessions.TryGetValue(c.Id, out var session)) return;
+        EndCover();
         if (keepOutgoing) KeepOutgoingSnapshot(c.Id);
         _shownId = c.Id;
         HomeNav.IsChecked = false;
@@ -687,7 +688,20 @@ public partial class MainWindow : Window
         var (w, h) = SessionSizePx();
         if (w <= 0 || h <= 0) return;
         var percent = RemoteScalePercent();
-        foreach (var s in _sessions.Values) s.Resize(w, h, percent, SystemScale());
+        foreach (var s in _sessions.Values)
+        {
+            if (s != CurrentSession) s.Resize(w, h, percent, SystemScale());
+            else
+            {
+                // Menü kapanıp ekrandan silinsin, sonra son görüntü alınsın.
+                var shown = s;
+                _ = Dispatcher.InvokeAsync(async () =>
+                {
+                    await Task.Delay(200);
+                    if (_sessions.ContainsValue(shown)) ResizeCovered(shown, w, h, percent);
+                });
+            }
+        }
         Logger.Info($"Uzak ekran ölçeği: {(value == 0 ? "otomatik" : value + "%")} -> %{percent}");
     }
 
@@ -846,7 +860,67 @@ public partial class MainWindow : Window
     {
         _resizeTimer.Stop();
         var (w, h) = SessionSizePx();
-        if (w > 0 && h > 0) CurrentSession?.Resize(w, h, RemoteScalePercent(), SystemScale());
+        if (w > 0 && h > 0 && CurrentSession is { } session) ResizeCovered(session, w, h, RemoteScalePercent());
+    }
+
+    // Uzak masaüstünün boyutu değişirken Windows ekranı baştan çizer: arada kısa bir siyah ya da yarım çizilmiş
+    // kare görünüyordu (ör. %50'de tam ekrandan çıkınca). Bu sürede son görüntü ekranda tutulur; sunucu yeni
+    // boyutu uygulayıp görüntü pencereye sığdırılınca RDP penceresi yeniden gösterilir (en fazla 1,5 sn).
+    private int _coverId;
+    private bool _covering;
+
+    private async void ResizeCovered(RdpSession session, int w, int h, int percent)
+    {
+        var systemScale = SystemScale();
+        if (_animating || _covering || _shownId != session.Connection.Id || session.Host.Visibility != Visibility.Visible
+            || SessionPanel.Visibility != Visibility.Visible || !session.NeedsResize(w, h, percent)
+            || CaptureScreen(SessionArea, half: false) is not { } shot)
+        {
+            session.Resize(w, h, percent, systemScale);
+            return;
+        }
+
+        var id = ++_coverId;
+        _covering = _animating = true;
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var applied = new TaskCompletionSource();
+        void OnApplied(RdpSession s) => applied.TrySetResult();
+        session.RemoteSizeApplied += OnApplied;
+        try
+        {
+            var shift = (TranslateTransform)SlideFrom.RenderTransform;
+            shift.BeginAnimation(TranslateTransform.XProperty, null);
+            shift.X = 0;
+            SlideFrom.Width = SessionArea.ActualWidth;
+            SlideFrom.Height = SessionArea.ActualHeight;
+            SlideFrom.Source = shot;
+            SlideTo.Source = null;
+            AnimationLayer.Visibility = Visibility.Visible;
+            await Task.Delay(60); // önce son kare çizilsin
+            if (id != _coverId) return;
+            session.Host.Visibility = Visibility.Hidden;
+            session.Resize(w, h, percent, systemScale);
+            var got = await Task.WhenAny(applied.Task, Task.Delay(1500)) == applied.Task;
+            if (id != _coverId) return;
+            if (_shownId == session.Connection.Id) session.Host.Visibility = Visibility.Visible;
+            RepaintNow(session.Connection);
+            await Task.Delay(200); // RDP penceresi çizilene kadar son kare altta kalsın
+            Logger.Perf($"event=resize_cover ms={clock.ElapsedMilliseconds} applied={got}");
+        }
+        finally
+        {
+            session.RemoteSizeApplied -= OnApplied;
+            if (id == _coverId) EndCover();
+        }
+    }
+
+    private void EndCover()
+    {
+        if (!_covering) return;
+        _coverId++;
+        _covering = _animating = false;
+        AnimationLayer.Visibility = Visibility.Collapsed;
+        SlideFrom.Source = null;
     }
 
     private void MstscMenu_Click(object sender, RoutedEventArgs e)
