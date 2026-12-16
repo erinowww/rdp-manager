@@ -13,6 +13,7 @@ public class RdpClientControl : AxHost
     public event Action? Connected;
     public event Action? LoginComplete;
     public event Action<int>? Disconnected;
+    public event Action<int, int>? RemoteDesktopSizeChanged;
 
     public RdpClientControl() : base("8B918B82-7985-4C24-89DF-C33AD2BBFBCD")
     {
@@ -53,6 +54,7 @@ public class RdpClientControl : AxHost
         public void OnConnected() => _owner.Connected?.Invoke();
         public void OnLoginComplete() => _owner.LoginComplete?.Invoke();
         public void OnDisconnected(int discReason) => _owner.Disconnected?.Invoke(discReason);
+        public void OnRemoteDesktopSizeChange(int width, int height) => _owner.RemoteDesktopSizeChanged?.Invoke(width, height);
     }
 }
 
@@ -63,6 +65,7 @@ public interface IMsTscAxEvents
     [DispId(2)] void OnConnected();
     [DispId(3)] void OnLoginComplete();
     [DispId(4)] void OnDisconnected(int discReason);
+    [DispId(12)] void OnRemoteDesktopSizeChange(int width, int height);
 }
 
 [ComImport, Guid("C1E6743A-41C1-4A74-832A-0DD06C1C7A0E"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]

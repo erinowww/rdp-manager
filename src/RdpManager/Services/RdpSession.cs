@@ -28,6 +28,7 @@ public sealed class RdpSession : IDisposable
         Host = new WindowsFormsHost { Child = _client };
         _client.Disconnected += OnDisconnected;
         _client.LoginComplete += OnLoginComplete;
+        _client.RemoteDesktopSizeChanged += OnRemoteDesktopSizeChanged;
     }
 
     private void OnLoginComplete()
@@ -35,6 +36,17 @@ public sealed class RdpSession : IDisposable
         LoggedIn?.Invoke(this);
         RefitPicture();
         Later(3000, () => LogDisplay("oturum açıldı"));
+    }
+
+    // Sunucu yeni boyutu uyguladığı anda görüntüyü pencereye sığdır (beklemeden; kesik kare görünmesin).
+    private void OnRemoteDesktopSizeChanged(int width, int height)
+    {
+        Logger.Perf($"event=remote_size w={width} h={height}");
+        try
+        {
+            if (!_client.IsDisposed && _client.IsHandleCreated) _client.BeginInvoke(ReassertSmartSizing);
+        }
+        catch (InvalidOperationException) { }
     }
 
     // Uzak masaüstü oturum sırasında büyüyünce (%50 / %75 uzaklaştırma) bileşen görüntüyü pencereye yeniden
