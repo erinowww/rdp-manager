@@ -547,6 +547,13 @@ public partial class MainWindow : Window
         var origin = SessionArea.PointToScreen(new Point(0, 0));
         int left = (int)origin.X, top = (int)origin.Y;
         int right = left + (int)(SessionArea.ActualWidth * scale.M11), bottom = top + (int)(SessionArea.ActualHeight * scale.M22);
+        // Pencere ekrandan taşıyorsa kenar, ekranın kenarıdır (fare oraya kadar gidebilir).
+        var monitor = System.Windows.Forms.Screen.FromHandle(new System.Windows.Interop.WindowInteropHelper(this).Handle).Bounds;
+        left = Math.Max(left, monitor.Left);
+        top = Math.Max(top, monitor.Top);
+        right = Math.Min(right, monitor.Right);
+        bottom = Math.Min(bottom, monitor.Bottom);
+        if (right - left < 200 || bottom - top < 200) return;
         const int VK_LBUTTON = 0x01, VK_RBUTTON = 0x02, VK_MBUTTON = 0x04;
         var buttonDown = GetAsyncKeyState(VK_LBUTTON) < 0 || GetAsyncKeyState(VK_RBUTTON) < 0 || GetAsyncKeyState(VK_MBUTTON) < 0;
         var shownArrow = _edge.Shown == EdgeSide.Left ? _leftArrow : _edge.Shown == EdgeSide.Right ? _rightArrow : null;
