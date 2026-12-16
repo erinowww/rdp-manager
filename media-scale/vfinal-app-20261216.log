@@ -1,0 +1,21 @@
+2026-12-16 18:50:19 [INFO ] Uygulama başlatıldı (sürüm 1.4.0).
+2026-12-16 18:50:20 [INFO ] 1 kayıtlı bağlantı yüklendi.
+2026-12-16 18:50:25 [PERF ] event=connect sessions=1
+2026-12-16 18:50:26 [INFO ] Bağlantı başlatıldı (uygulama içi): File Server (127.0.0.2:3389, kullanıcı: demo1)
+2026-12-16 18:50:26 [PERF ] event=remote_size w=2438 h=1552
+2026-12-16 18:50:57 [INFO ] Ekran [oturum açıldı]: uzak masaüstü 2438x1552, pencere 1219x776, SmartSizing True, ölçek %50
+2026-12-16 18:51:15 [INFO ] Uzak ekran ölçeği: 75% -> %75
+2026-12-16 18:51:15 [PERF ] event=remote_size w=1624 h=1035
+2026-12-16 18:51:18 [INFO ] Ekran [boyut 1625x1035 istendi]: uzak masaüstü 1624x1035, pencere 1219x776, SmartSizing True, ölçek %75
+2026-12-16 18:51:24 [INFO ] Uzak ekran ölçeği: 100% -> %100
+2026-12-16 18:51:24 [PERF ] event=remote_size w=1218 h=776
+2026-12-16 18:51:27 [INFO ] Ekran [boyut 1219x776 istendi]: uzak masaüstü 1218x776, pencere 1219x776, SmartSizing True, ölçek %100
+2026-12-16 18:51:33 [INFO ] Uzak ekran ölçeği: 50% -> %50
+2026-12-16 18:51:33 [PERF ] event=remote_size w=2438 h=1552
+2026-12-16 18:51:36 [INFO ] Ekran [boyut 2438x1552 istendi]: uzak masaüstü 2438x1552, pencere 1219x776, SmartSizing True, ölçek %50
+2026-12-16 18:51:41 [PERF ] event=remote_size w=2880 h=1800
+2026-12-16 18:51:44 [INFO ] Ekran [boyut 2880x1800 istendi]: uzak masaüstü 2880x1800, pencere 1440x900, SmartSizing True, ölçek %50
+2026-12-16 18:51:53 [PERF ] event=remote_size w=2438 h=1552
+2026-12-16 18:51:56 [INFO ] Ekran [boyut 2438x1552 istendi]: uzak masaüstü 2438x1552, pencere 1219x776, SmartSizing True, ölçek %50
+2026-12-16 18:52:00 [PERF ] event=remote_size w=2880 h=1800
+2026-12-16 18:52:03 [INFO ] Ekran [boyut 2880x1800 istendi]: uzak masaüstü 2880x1800, pencere 1440x900, SmartSizing True, ölçek %50
