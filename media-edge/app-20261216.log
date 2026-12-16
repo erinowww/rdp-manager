@@ -1,3 +1,7 @@
-2026-12-16 12:15:13 [INFO ] Uygulama başlatıldı (sürüm 1.4.0).
-2026-12-16 12:15:13 [INFO ] 4 kayıtlı bağlantı yüklendi.
-2026-12-16 12:15:22 [INFO ] Bağlantı başlatıldı (uygulama içi): File Server (127.0.0.2:3389, kullanıcı: demo1)
+2026-12-16 12:22:52 [INFO ] Uygulama başlatıldı (sürüm 1.4.0).
+2026-12-16 12:22:53 [INFO ] 4 kayıtlı bağlantı yüklendi.
+2026-12-16 12:23:02 [INFO ] Bağlantı başlatıldı (uygulama içi): File Server (127.0.0.2:3389, kullanıcı: demo1)
+2026-12-16 12:23:43 [INFO ] Bağlantı başlatıldı (uygulama içi): Build Agent (127.0.0.3:3389, kullanıcı: demo2)
+2026-12-16 12:24:16 [INFO ] Bağlantı kapandı: Build Agent (kod 2)
+2026-12-16 12:26:21 [INFO ] Bağlantı başlatıldı (uygulama içi): Database (127.0.0.4:3389, kullanıcı: demo3)
+2026-12-16 12:26:54 [INFO ] Bağlantı kapandı: Database (kod 2)
