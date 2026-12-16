@@ -1,0 +1,9 @@
+tail: cannot open '/var/log/xrdp.log' for reading: No such file or directory
+tail: cannot open '/var/log/xrdp-sesman.log' for reading: No such file or directory
+tail: cannot open '/tmp/xrdp.out' for reading: No such file or directory
+tail: cannot open '/tmp/sesman.out' for reading: No such file or directory
+USER       PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND
+root         1 60.0  0.0  11868  1176 ?        Ssl  19:16   0:00 /init
+root         5  0.0  0.0  11852   672 ?        Sl   19:16   0:00 plan9 --control-socket 6 --log-level 4 --server-fd 7 --pipe-fd 9 --socket-path /mnt/c/Users/runneradmin/AppData/Local/wsl/{5f491cce-afe8-451f-b59a-dacbf5ff24a4}/fsserver --log-truncate
+root         8 25.0  0.0  11884   620 tty1     Ss   19:16   0:00 /init
+root         9 50.0  0.0  16324  2720 tty1     R    19:16   0:00 ps aux
