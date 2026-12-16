@@ -57,7 +57,7 @@ Birden fazla Windows sunucusu yönetiyorsanız her sunucu için ayrı bir `mstsc
 - Tam ekranda **kenar okları**: fareyi sol ya da sağ kenarda kısa bir süre bekletin, o taraftaki oturumun adıyla bir ok kayarak çıkar; tıklayınca o oturuma kayarak geçilir. Tekrar tıklayıp devam edebilirsiniz.
 - Precision Touchpad'de **üç parmakla kaydırma**: sola sonraki oturum, sağa önceki oturum.
 - Aynı çubuktan yeni bağlantı, yalnızca uzak ekranın görüntüsü, bağlantıyı kesme ve tam ekrandan çıkma.
-- Tam ekranda Windows kısayolları (Alt+Tab, Win+R ...) uzak bilgisayara gider. Kısa ağ kopmalarında otomatik yeniden bağlanma.
+- Windows kısayolları (Alt+Tab, Win+R ...) oturumda çalışırken uzak bilgisayara gider; tam ekranda da pencerede de. Kısa ağ kopmalarında otomatik yeniden bağlanma.
 
 **Düzenli bağlantılar**
 - Son ekran görüntüleriyle kare görünüm ya da liste görünümü. Arama ve favoriler.

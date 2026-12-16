@@ -82,15 +82,28 @@ public partial class EdgeArrow : Window
     // screen: tam ekran alanı (WPF birimi), anchorY: okun dikey ortası.
     public void SlideIn(Rect screen, double anchorY)
     {
+        // Önceki animasyonların son değerleri (görünür, yerinde) bırakılırsa pencere açıldığı an bir kare tam
+        // görünüp sonra kenara zıplayıp kayarak geliyordu. Önce görünmez ve kenarın dışında, doğru yerde hazırla.
+        BeginAnimation(OpacityProperty, null);
+        Shift.BeginAnimation(TranslateTransform.XProperty, null);
+        ChevronShift.BeginAnimation(TranslateTransform.XProperty, null);
+        Opacity = 0;
+        Root.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        var size = Root.DesiredSize;
+        var w = ActualWidth > 0 ? Math.Max(ActualWidth, size.Width) : size.Width;
+        var h = ActualHeight > 0 ? Math.Max(ActualHeight, size.Height) : size.Height;
+        Shift.X = IsLeft ? -w : w;
+        Left = IsLeft ? screen.Left : screen.Right - w;
+        Top = Math.Clamp(anchorY - h / 2, screen.Top, Math.Max(screen.Top, screen.Bottom - h));
         if (!_shown)
         {
             _shown = true;
-            Opacity = 0;
             Show();
         }
         UpdateLayout();
-        var w = ActualWidth;
-        var h = ActualHeight;
+        // Ad uzunluğu değişince boyut değişir; gösterildikten sonra sağ kenara yeniden hizala.
+        w = ActualWidth;
+        h = ActualHeight;
         Left = IsLeft ? screen.Left : screen.Right - w;
         Top = Math.Clamp(anchorY - h / 2, screen.Top, Math.Max(screen.Top, screen.Bottom - h));
         Logger.Perf($"edge_slide_in left={IsLeft} at={Left:0},{Top:0} size={w:0}x{h:0} visible={IsVisible}");

@@ -10,6 +10,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 - After switching sessions, the keyboard goes to the session that is shown.
+- Windows shortcuts (Win, Win+R, Alt+Tab ...) go to the remote computer whenever you are working in a session. Before, they went to the remote computer only for connections set to open in full screen.
 
 ## [1.4.0] - 2026-12-14
 

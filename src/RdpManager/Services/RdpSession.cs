@@ -61,10 +61,11 @@ public sealed class RdpSession : IDisposable
         // Yazıcılar: bu bilgisayarın yazıcıları uzak oturumda görünür (Easy Print sürücüsüyle).
         if (AppSettings.Current.RedirectPrinters)
             Try("RedirectPrinters", () => adv.RedirectPrinters = true);
-        // Tam ekranda Win, Alt+Tab, Win+Shift+S (ekran alıntısı) gibi kısayollar uzak bilgisayarda çalışsın;
-        // pencere modunda bu bilgisayarda kalsın. (1: hep uzak, 2: yalnızca tam ekranda — bizim tam ekranımız
-        // bileşenin kendi tam ekranı olmadığı için 2 hiç devreye girmez.)
-        var hookMode = c.FullScreen ? 1 : 2;
+        // Win, Win+R, Alt+Tab, Win+Shift+S gibi kısayollar, uzak masaüstü odaktayken (içine tıklanmışken) uzak
+        // bilgisayara gider; uygulamanın listesinde ya da başka bir pencerede iken bu bilgisayarda kalır.
+        // (1: odaktayken hep uzak. 2: yalnızca bileşenin kendi tam ekranında; bizim tam ekranımız o olmadığı için
+        // 2 hiç devreye girmiyor ve kısayollar bu bilgisayarda açılıyordu.)
+        const int hookMode = 1;
         try { ocx.SecuredSettings3.KeyboardHookMode = hookMode; }
         catch { Try("KeyboardHookMode", () => ocx.SecuredSettings2.KeyboardHookMode = hookMode); }
         // Pencere boyutu çözünürlükten farklıysa ölçekle; normalde çözünürlük pencereye uydurulur (Resize).

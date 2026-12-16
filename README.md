@@ -57,7 +57,7 @@ If you look after several Windows servers, you know the routine: one `mstsc` win
 - **Edge arrows** in full screen: rest the mouse on the left or right edge and an arrow slides in with the name of the session on that side; click it to slide there. Click again to keep going.
 - **Three-finger swipe** on a Precision Touchpad: left for the next session, right for the previous one.
 - Open another connection, take a remote-only screenshot, disconnect or leave full screen from the same bar.
-- Windows shortcuts (Alt+Tab, Win+R ...) go to the remote computer in full screen. Automatic reconnect after short network drops.
+- Windows shortcuts (Alt+Tab, Win+R ...) go to the remote computer while you work in a session, in full screen and in a window. Automatic reconnect after short network drops.
 
 **Organised connections**
 - Tile view with the last screenshot of each server, or a compact list view. Search and favourites.
