@@ -30,7 +30,62 @@ public sealed class RdpSession : IDisposable
         _client.LoginComplete += OnLoginComplete;
     }
 
-    private void OnLoginComplete() => LoggedIn?.Invoke(this);
+    private void OnLoginComplete()
+    {
+        LoggedIn?.Invoke(this);
+        RefitPicture();
+        Later(3000, () => LogDisplay("oturum açıldı"));
+    }
+
+    // Uzak masaüstü oturum sırasında büyüyünce (%50 / %75 uzaklaştırma) bileşen görüntüyü pencereye yeniden
+    // sığdırmıyor, 1:1 gösterip kesiyordu. SmartSizing'i kapatıp açmak sığdırmayı yeniler. Sunucu yeni boyutu
+    // biraz geç uyguladığı için iki kez yapılır (gerçek Windows oturumunda denendi).
+    private void RefitPicture()
+    {
+        Later(800, ReassertSmartSizing);
+        Later(2500, ReassertSmartSizing);
+    }
+
+    private void ReassertSmartSizing()
+    {
+        try
+        {
+            dynamic adv = _client.Ocx.AdvancedSettings9;
+            adv.SmartSizing = false;
+            adv.SmartSizing = true;
+        }
+        catch (Exception ex)
+        {
+            Logger.Warn($"SmartSizing yeniden uygulanamadı: {ex.Message}");
+        }
+    }
+
+    // Bir işi kısa süre sonra, bileşenin kendi iş parçacığında yap.
+    private void Later(int ms, Action action) =>
+        _ = Task.Delay(ms).ContinueWith(_ =>
+        {
+            try
+            {
+                if (!_client.IsDisposed && _client.IsHandleCreated) _client.BeginInvoke(action);
+            }
+            catch (InvalidOperationException) { } // pencere kapanmış
+        });
+
+    // Uzak masaüstünün boyutu ve küçültme ayarı (yalnızca sayılar; sorun ayıklamak için).
+    internal void LogDisplay(string when)
+    {
+        try
+        {
+            dynamic ocx = _client.Ocx;
+            bool smart = ocx.AdvancedSettings9.SmartSizing;
+            Logger.Info($"Ekran [{when}]: uzak masaüstü {ocx.DesktopWidth}x{ocx.DesktopHeight}, "
+                + $"pencere {_client.ClientSize.Width}x{_client.ClientSize.Height}, SmartSizing {smart}, ölçek %{_appliedScale}");
+        }
+        catch (Exception ex)
+        {
+            Logger.Warn($"Ekran bilgisi okunamadı: {ex.Message}");
+        }
+    }
 
     public void Connect(int widthPx, int heightPx, string? password, int scalePercent = 100, double systemScale = 1.0)
     {
@@ -139,6 +194,8 @@ public sealed class RdpSession : IDisposable
             _appliedWidth = widthPx;
             _appliedHeight = heightPx;
             _appliedScale = scalePercent;
+            RefitPicture();
+            Later(3000, () => LogDisplay($"boyut {desktopW}x{desktopH} istendi"));
         }
         catch (Exception ex)
         {
