@@ -176,7 +176,7 @@ public partial class MainWindow : Window
             try
             {
                 var (w, h) = SessionSizePx();
-                session.Connect(w, h, password);
+                session.Connect(w, h, password, RemoteScalePercent(), SystemScale());
                 c.LastConnectedAt = DateTime.Now;
                 _store.Save(_all);
             }
@@ -197,7 +197,7 @@ public partial class MainWindow : Window
         {
             await Task.Delay(1000); // oturum açılır açılmaz çözünürlük değişikliği reddedilebiliyor
             var (w, h) = SessionSizePx();
-            if (w > 0 && h > 0 && _sessions.ContainsValue(session)) session.Resize(w, h);
+            if (w > 0 && h > 0 && _sessions.ContainsValue(session)) session.Resize(w, h, RemoteScalePercent(), SystemScale());
 
             // Kare görünüm için ilk önizleme: masaüstü yerleşsin diye biraz bekle, tek seferlik.
             await Task.Delay(5000);
@@ -481,8 +481,10 @@ public partial class MainWindow : Window
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     private static extern bool GetCursorPos(out NativePoint point);
 
+    // GetKeyState (GetAsyncKeyState değil): yalnızca bu uygulamanın kendi girdi durumunu okur. Uzak masaüstü
+    // penceresi de bu iş parçacığında olduğu için fare tuşları burada görünür; klavyeye hiç bakılmaz.
     [System.Runtime.InteropServices.DllImport("user32.dll")]
-    private static extern short GetAsyncKeyState(int key);
+    private static extern short GetKeyState(int key);
 
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     private static extern IntPtr GetForegroundWindow();
@@ -581,7 +583,7 @@ public partial class MainWindow : Window
         bottom = Math.Min(bottom, monitor.Bottom);
         if (right - left < 200 || bottom - top < 200) return;
         const int VK_LBUTTON = 0x01, VK_RBUTTON = 0x02, VK_MBUTTON = 0x04;
-        var buttonDown = GetAsyncKeyState(VK_LBUTTON) < 0 || GetAsyncKeyState(VK_RBUTTON) < 0 || GetAsyncKeyState(VK_MBUTTON) < 0;
+        var buttonDown = GetKeyState(VK_LBUTTON) < 0 || GetKeyState(VK_RBUTTON) < 0 || GetKeyState(VK_MBUTTON) < 0;
         var shownArrow = _edge.Shown == EdgeSide.Left ? _leftArrow : _edge.Shown == EdgeSide.Right ? _rightArrow : null;
         var overArrow = shownArrow?.ContainsScreenPoint(p.X, p.Y, (int)(24 * scale.M11)) == true;
 
@@ -629,6 +631,7 @@ public partial class MainWindow : Window
         bar.ExitRequested += ExitFullScreen;
         bar.ScreenshotRequested += TakeScreenshot;
         bar.NewRequested += ShowNewSessionMenu;
+        bar.DisplayRequested += ShowDisplayMenu;
         bar.DisconnectRequested += () =>
         {
             if (CurrentSession is { } s) DisconnectSession(s);
@@ -638,8 +641,59 @@ public partial class MainWindow : Window
 
     private (int, int) SessionSizePx()
     {
-        var scale = PresentationSource.FromVisual(this)?.CompositionTarget?.TransformToDevice.M11 ?? 1.0;
+        var scale = SystemScale();
         return ((int)(SessionArea.ActualWidth * scale), (int)(SessionArea.ActualHeight * scale));
+    }
+
+    private double SystemScale() => PresentationSource.FromVisual(this)?.CompositionTarget?.TransformToDevice.M11 ?? 1.0;
+
+    private int RemoteScalePercent() => DisplayScale.Effective(SystemScale(), AppSettings.Current.RemoteScale);
+
+    // Uzak Windows'ta yazı/simge boyutu: tüm açık oturumlara hemen uygulanır ve sonraki bağlantılar için saklanır.
+    private void ShowDisplayMenu(FrameworkElement anchor)
+    {
+        var menu = new ContextMenu { PlacementTarget = anchor, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+        var current = AppSettings.Current.RemoteScale;
+        foreach (var choice in DisplayScale.Choices)
+        {
+            var value = choice;
+            var item = new MenuItem
+            {
+                Header = value == 0
+                    ? Loc.T("Main.ScaleAuto", DisplayScale.Effective(SystemScale(), 0))
+                    : Loc.T(value < 100 ? "Main.ScaleZoomOut" : "Main.ScalePercent", value),
+                Icon = value == current ? new TextBlock { Text = "\uE73E", FontFamily = (FontFamily)FindResource("IconFont") } : null,
+            };
+            item.Click += (_, _) => SetRemoteScale(value);
+            menu.Items.Add(item);
+        }
+        if (_bar is { } bar && _isFullScreen)
+        {
+            bar.KeepOpen = true;
+            menu.Closed += (_, _) =>
+            {
+                bar.KeepOpen = false;
+                bar.ScheduleHide();
+            };
+        }
+        menu.IsOpen = true;
+    }
+
+    private void SetRemoteScale(int value)
+    {
+        AppSettings.Current.RemoteScale = value;
+        try { AppSettings.Current.Save(); }
+        catch (Exception ex) { Logger.Warn($"Ölçek ayarı kaydedilemedi: {ex.Message}"); }
+        var (w, h) = SessionSizePx();
+        if (w <= 0 || h <= 0) return;
+        var percent = RemoteScalePercent();
+        foreach (var s in _sessions.Values) s.Resize(w, h, percent, SystemScale());
+        Logger.Info($"Uzak ekran ölçeği: {(value == 0 ? "otomatik" : value + "%")} -> %{percent}");
+    }
+
+    private void Display_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement anchor) ShowDisplayMenu(anchor);
     }
 
     private void HomeNav_Checked(object sender, RoutedEventArgs e)
@@ -792,7 +846,7 @@ public partial class MainWindow : Window
     {
         _resizeTimer.Stop();
         var (w, h) = SessionSizePx();
-        if (w > 0 && h > 0) CurrentSession?.Resize(w, h);
+        if (w > 0 && h > 0) CurrentSession?.Resize(w, h, RemoteScalePercent(), SystemScale());
     }
 
     private void MstscMenu_Click(object sender, RoutedEventArgs e)

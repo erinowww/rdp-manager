@@ -326,6 +326,13 @@
                         </StackPanel>
                     </Button>
                     <Button Style="{StaticResource SubtleButton}" Height="32" Margin="0,0,6,0"
+                            ToolTip="{DynamicResource L.Main.DisplayTip}" Click="Display_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE8E9;" Style="{StaticResource IconText}" FontSize="14"/>
+                            <TextBlock Text="{DynamicResource L.Main.Display}" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource SubtleButton}" Height="32" Margin="0,0,6,0"
                             ToolTip="{DynamicResource L.Main.FullScreen}" Click="FullScreen_Click">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE740;" Style="{StaticResource IconText}" FontSize="14"/>

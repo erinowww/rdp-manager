@@ -32,7 +32,7 @@ public sealed class RdpSession : IDisposable
 
     private void OnLoginComplete() => LoggedIn?.Invoke(this);
 
-    public void Connect(int widthPx, int heightPx, string? password)
+    public void Connect(int widthPx, int heightPx, string? password, int scalePercent = 100, double systemScale = 1.0)
     {
         var c = Connection;
         dynamic ocx = _client.Ocx;
@@ -46,9 +46,12 @@ public sealed class RdpSession : IDisposable
             user = user[(slash + 1)..];
         }
         ocx.UserName = user;
-        ocx.DesktopWidth = Math.Clamp(widthPx, 640, 8192);
-        ocx.DesktopHeight = Math.Clamp(heightPx, 480, 8192);
+        var (desktopW, desktopH) = DisplayScale.DesktopSize(widthPx, heightPx, scalePercent);
+        ocx.DesktopWidth = Math.Clamp(desktopW, 640, 8192);
+        ocx.DesktopHeight = Math.Clamp(desktopH, 480, 8192);
         (_appliedWidth, _appliedHeight) = (widthPx, heightPx);
+        // Olmazsa oturum açılınca UpdateSessionDisplaySettings ile yeniden denenir.
+        _appliedScale = ApplyScaleBeforeConnect(DisplayScale.RemoteText(scalePercent)) ? scalePercent : 100;
         ocx.ColorDepth = 32;
         ocx.ConnectingText = Loc.T("Session.Connecting");
         ocx.FullScreenTitle = c.Name;
@@ -61,10 +64,11 @@ public sealed class RdpSession : IDisposable
         // Yazıcılar: bu bilgisayarın yazıcıları uzak oturumda görünür (Easy Print sürücüsüyle).
         if (AppSettings.Current.RedirectPrinters)
             Try("RedirectPrinters", () => adv.RedirectPrinters = true);
-        // Tam ekranda Win, Alt+Tab, Win+Shift+S (ekran alıntısı) gibi kısayollar uzak bilgisayarda çalışsın;
-        // pencere modunda bu bilgisayarda kalsın. (1: hep uzak, 2: yalnızca tam ekranda — bizim tam ekranımız
-        // bileşenin kendi tam ekranı olmadığı için 2 hiç devreye girmez.)
-        var hookMode = c.FullScreen ? 1 : 2;
+        // Win, Win+R, Alt+Tab, Win+Shift+S gibi kısayollar, uzak masaüstü odaktayken (içine tıklanmışken) uzak
+        // bilgisayara gider; uygulamanın listesinde ya da başka bir pencerede iken bu bilgisayarda kalır.
+        // (1: odaktayken hep uzak. 2: yalnızca bileşenin kendi tam ekranında; bizim tam ekranımız o olmadığı için
+        // 2 hiç devreye girmiyor ve kısayollar bu bilgisayarda açılıyordu.)
+        const int hookMode = 1;
         try { ocx.SecuredSettings3.KeyboardHookMode = hookMode; }
         catch { Try("KeyboardHookMode", () => ocx.SecuredSettings2.KeyboardHookMode = hookMode); }
         // Pencere boyutu çözünürlükten farklıysa ölçekle; normalde çözünürlük pencereye uydurulur (Resize).
@@ -91,11 +95,31 @@ public sealed class RdpSession : IDisposable
         Logger.Info($"Bağlantı başlatıldı (uygulama içi): {c.Name} ({c.Host}:{c.Port}, kullanıcı: {ProfileStore.UsernameFor(c)})");
     }
 
-    // Pencere boyutu değişince uzak masaüstünün çözünürlüğünü de uydur.
-    public void Resize(int widthPx, int heightPx)
+    // Uzak Windows'a yazı/simge ölçeğini bağlanmadan önce bildir (ilk açılışta doğru boyutta gelsin).
+    private bool ApplyScaleBeforeConnect(int percent)
+    {
+        if (percent == 100) return true;
+        try
+        {
+            if (_client.GetOcx() is not IMsRdpExtendedSettings ext) return false;
+            object desktop = (uint)percent;
+            object device = DisplayScale.DeviceScale(percent);
+            ext.PutProperty("DesktopScaleFactor", ref desktop);
+            ext.PutProperty("DeviceScaleFactor", ref device);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Logger.Warn($"RDP ölçeği ayarlanamadı: {ex.Message}");
+            return false;
+        }
+    }
+
+    // Pencere boyutu ya da ölçek değişince uzak masaüstünün çözünürlüğünü ve ölçeğini de uydur.
+    public void Resize(int widthPx, int heightPx, int scalePercent = 100, double systemScale = 1.0)
     {
         // Aynı boyuta tekrar çözünürlük göndermek uzak ekranı baştan çizdirir (siyah yanıp sönme); atla.
-        if (widthPx == _appliedWidth && heightPx == _appliedHeight) return;
+        if (widthPx == _appliedWidth && heightPx == _appliedHeight && scalePercent == _appliedScale) return;
         try
         {
             if ((int)_client.Ocx.Connected != 1) return; // bağlanmadan önce çözünürlük değiştirilemez
@@ -106,11 +130,15 @@ public sealed class RdpSession : IDisposable
         }
         try
         {
+            var (desktopW, desktopH) = DisplayScale.DesktopSize(widthPx, heightPx, scalePercent);
+            var text = DisplayScale.RemoteText(scalePercent);
             _client.Ocx.UpdateSessionDisplaySettings(
-                (uint)Math.Clamp(widthPx, 640, 8192), (uint)Math.Clamp(heightPx, 480, 8192),
-                (uint)widthPx, (uint)heightPx, 0u, 100u, 100u);
+                (uint)Math.Clamp(desktopW, 640, 8192), (uint)Math.Clamp(desktopH, 480, 8192),
+                DisplayScale.Millimetres(widthPx, systemScale), DisplayScale.Millimetres(heightPx, systemScale),
+                0u, (uint)text, DisplayScale.DeviceScale(text));
             _appliedWidth = widthPx;
             _appliedHeight = heightPx;
+            _appliedScale = scalePercent;
         }
         catch (Exception ex)
         {
@@ -118,7 +146,7 @@ public sealed class RdpSession : IDisposable
         }
     }
 
-    private int _appliedWidth, _appliedHeight;
+    private int _appliedWidth, _appliedHeight, _appliedScale = 100;
 
     // Sadece bağlantıyı keser; sunucudaki oturum kapanmaz (logoff değil).
     // Klavye bu oturuma gitsin: gizlenen oturumda odak kalırsa yazılanlar görünmeyen bağlantıya gider.

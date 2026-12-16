@@ -71,7 +71,7 @@ Record: app version, Windows version, monitors (resolution and scaling), input d
 - [ ] Enter and leave full screen; the window returns to its previous size.
 - [ ] The top bar appears on hover, hides after a moment, and stays while its menu is open.
 - [ ] With 8+ sessions the bar's buttons stay visible and the tabs scroll with the mouse wheel.
-- [ ] Windows shortcuts (Alt+Tab, Win+R) go to the remote computer in full screen.
+- [ ] Windows shortcuts (Alt+Tab, Win+R) go to the remote computer while the session has focus, in full screen and in a window.
 - [ ] Screenshot button saves a PNG of the remote desktop only to `Pictures\RDP Manager` and copies it to the clipboard.
 
 ### Display and DPI

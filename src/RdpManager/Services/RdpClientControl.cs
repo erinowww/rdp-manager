@@ -70,3 +70,11 @@ internal interface IMsTscNonScriptable
 {
     void SetClearTextPassword([MarshalAs(UnmanagedType.BStr)] string password);
 }
+
+// Ek bağlantı ayarları (ör. uzak masaüstü ölçeği): "DesktopScaleFactor", "DeviceScaleFactor".
+[ComImport, Guid("302D8188-0052-4807-806A-362B628F9AC5"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+internal interface IMsRdpExtendedSettings
+{
+    void PutProperty([MarshalAs(UnmanagedType.BStr)] string name, [In, MarshalAs(UnmanagedType.Struct)] ref object value);
+    void GetProperty([MarshalAs(UnmanagedType.BStr)] string name, [MarshalAs(UnmanagedType.Struct)] out object value);
+}
