@@ -32,4 +32,4 @@ Backups are plain copies of the JSON files and contain no passwords. To roll bac
 
 ## GitHub Releases
 
-Public releases on GitHub are separate from this mechanism. They are downloaded by hand; the app does not check GitHub. See [README](../README.md#download-and-install) for verifying a download with `SHA256SUMS.txt`.
+Public releases on GitHub are separate from this mechanism. They are downloaded by hand; the app does not check GitHub. See [WINDOWS.md](../WINDOWS.md#download-and-install) for verifying a download with `SHA256SUMS.txt`.
