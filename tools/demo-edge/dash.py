@@ -3,6 +3,8 @@
 # session is hidden, which shows the connection stays live.
 import getpass
 import math
+import re
+import subprocess
 import time
 import tkinter as tk
 
@@ -31,7 +33,25 @@ def rr(x, y, w, h, r, fill):
         cv.create_oval(cx, cy, cx + 2 * r, cy + 2 * r, fill=fill, width=0)
 
 
+def screen_size():
+    # The remote desktop can change size during the demo (leaving full screen); follow it.
+    try:
+        out = subprocess.run(["xrandr", "--current"], capture_output=True, text=True, timeout=2).stdout
+        m = re.search(r"current (\d+) x (\d+)", out)
+        if m:
+            return int(m.group(1)), int(m.group(2))
+    except Exception:
+        pass
+    return W, H
+
+
 def draw():
+    global W, H
+    w, h = screen_size()
+    if (w, h) != (W, H):
+        W, H = w, h
+        root.geometry(f"{W}x{H}+0+0")
+        cv.config(width=W, height=H)
     cv.delete("all")
     now = time.time()
     t = now - start

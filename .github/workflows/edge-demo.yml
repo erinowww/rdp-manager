@@ -34,7 +34,7 @@ jobs:
         shell: wsl-bash -u root {0}
         run: |
           for i in 1 2 3 4 5 6; do
-            if apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -y -q xrdp tigervnc-standalone-server python3-tk fonts-dejavu-core; then exit 0; fi
+            if apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -y -q xrdp tigervnc-standalone-server python3-tk fonts-dejavu-core x11-xserver-utils; then exit 0; fi
             echo "apt failed, retry $i"; sleep 40
           done
           exit 1
