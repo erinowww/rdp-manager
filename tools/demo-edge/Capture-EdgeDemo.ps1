@@ -189,7 +189,16 @@ try {
     Mark "windowed"
     Glide ([int]($SW * 0.6)) ([int]($SH * 0.55)) 600
     Start-Sleep -Seconds 3
-    Click (FindInApp $A::NameProperty "File Server") -ms 700
+    # Sidebar entry of the first session (its text is e.g. "1  File Server").
+    $item = $null
+    foreach ($w in (AppWindows)) {
+        foreach ($e in $w.FindAll($TS::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) {
+            $r = $e.Current.BoundingRectangle
+            if ($e.Current.Name -like "*File Server*" -and $r.X -lt 260 -and $r.Width -gt 0) { $item = $e; break }
+        }
+        if ($item) { break }
+    }
+    if ($item) { Click $item -ms 700 } else { Write-Host "sidebar item not found"; Glide 110 182 700; ClickHere }
     Mark "sidebar-switch"
     Start-Sleep -Seconds 2
     Click (FindInApp $A::AutomationIdProperty "DisplayButton") -ms 700
