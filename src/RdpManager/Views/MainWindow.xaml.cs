@@ -510,6 +510,7 @@ public partial class MainWindow : Window
     // beklemeden yeniden çıkar, böylece art arda tıklayarak birkaç oturum ilerlenebilir.
     private EdgeSide _rearmSide;
     private System.Drawing.Rectangle _rearmRect;
+    private bool _edgeSwitchPending; // tıklama ile kaymanın başlaması arasında ok yeniden çıkmasın
 
     private async void EdgeArrow_Chosen(RdpConnection target)
     {
@@ -521,9 +522,17 @@ public partial class MainWindow : Window
         _leftArrow.HideNow();
         _rightArrow.HideNow();
         Logger.Perf($"edge_arrow side={_rearmSide} sessions={_sessions.Count}");
-        // Ok ekran görüntülerinden dışlanmamışsa (tanıtım kaydı), kaymanın ilk karesine girmesin.
-        if (!OverlayCapture.Excluded) await Task.Delay(50);
-        SwitchTo(target);
+        _edgeSwitchPending = true;
+        try
+        {
+            // Ok ekran görüntülerinden dışlanmamışsa (tanıtım kaydı), kaymanın ilk karesine girmesin.
+            if (!OverlayCapture.Excluded) await Task.Delay(50);
+            SwitchTo(target);
+        }
+        finally
+        {
+            _edgeSwitchPending = false;
+        }
     }
 
     private void EdgeTimer_Tick(object? sender, EventArgs e)
@@ -563,7 +572,7 @@ public partial class MainWindow : Window
         bool changed;
         if (_rearmSide != EdgeSide.None)
         {
-            if (_animating) return;
+            if (_animating || _edgeSwitchPending) return;
             var side = _rearmSide;
             _rearmSide = EdgeSide.None;
             var rect = _rearmRect;
