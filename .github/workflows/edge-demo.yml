@@ -3,8 +3,7 @@ name: Edge arrow demo (temporary)
 # Temporary: runs the tests on Windows and records the full-screen edge-arrow demo with synthetic data
 # on a disposable runner. Lives only on the temporary edge-demo branch.
 on:
-  push:
-    branches: [edge-demo]
+  workflow_dispatch:
 
 permissions:
   contents: write # only to commit the recording back to this temporary branch

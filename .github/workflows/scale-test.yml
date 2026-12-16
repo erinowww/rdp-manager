@@ -1,0 +1,85 @@
+name: Display zoom out test (temporary)
+
+# Temporary: checks 50 % / 75 % zoom out against a real Windows RDP session (loopback, synthetic user).
+on:
+  push:
+    branches: [edge-demo]
+
+permissions:
+  contents: write # only to commit the stills back to this temporary branch
+
+jobs:
+  scale:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 8.0.x
+      - name: Publish
+        run: dotnet publish src/RdpManager/RdpManager.csproj -c Release -o publish
+      - name: Prepare synthetic test machine
+        shell: pwsh
+        run: |
+          $pw = "Dm-" + [guid]::NewGuid().ToString("N").Substring(0, 16) + "!a1"
+          "::add-mask::$pw"
+          Set-ItemProperty "HKLM:\System\CurrentControlSet\Control\Terminal Server" fDenyTSConnections 0
+          Enable-NetFirewallRule -DisplayGroup "Remote Desktop" -ErrorAction SilentlyContinue
+          Add-Type -Namespace Demo -Name Disp -MemberDefinition @'
+          [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Ansi)] public struct DEVMODE {
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string dmDeviceName;
+            public short dmSpecVersion, dmDriverVersion, dmSize, dmDriverExtra; public int dmFields, dmPositionX, dmPositionY, dmDisplayOrientation, dmDisplayFixedOutput;
+            public short dmColor, dmDuplex, dmYResolution, dmTTOption, dmCollate;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string dmFormName;
+            public short dmLogPixels; public int dmBitsPerPel, dmPelsWidth, dmPelsHeight, dmDisplayFlags, dmDisplayFrequency;
+            public int dmICMMethod, dmICMIntent, dmMediaType, dmDitherType, dmReserved1, dmReserved2, dmPanningWidth, dmPanningHeight; }
+          [DllImport("user32.dll")] public static extern int EnumDisplaySettings(string d, int m, ref DEVMODE dm);
+          [DllImport("user32.dll")] public static extern int ChangeDisplaySettings(ref DEVMODE dm, int f);
+          '@
+          $dm = New-Object Demo.Disp+DEVMODE; $dm.dmSize = [Runtime.InteropServices.Marshal]::SizeOf($dm)
+          [void][Demo.Disp]::EnumDisplaySettings($null, -1, [ref]$dm)
+          foreach ($r in @(@(1440, 900), @(1280, 800))) {
+            $dm.dmPelsWidth = $r[0]; $dm.dmPelsHeight = $r[1]; $dm.dmFields = 0x180000
+            $res = [Demo.Disp]::ChangeDisplaySettings([ref]$dm, 0)
+            "ChangeDisplaySettings $($r[0])x$($r[1]) -> $res"
+            if ($res -eq 0) { break }
+          }
+          net user demo1 $pw /add /y | Out-Null
+          net localgroup "Remote Desktop Users" demo1 /add | Out-Null
+          # A few synthetic desktop icons, so their size is easy to judge in the stills.
+          Remove-Item "C:\Users\Public\Desktop\*" -Force -ErrorAction SilentlyContinue
+          foreach ($n in "Quarterly report", "Inventory", "Notes", "Backup plan", "Contacts", "Tickets") {
+            "synthetic" | Set-Content "C:\Users\Public\Desktop\$n.txt"
+          }
+          $data = "$env:RUNNER_TEMP\rdpdata"
+          New-Item -ItemType Directory -Force $data | Out-Null
+          "RDPMANAGER_DATA=$data" >> $env:GITHUB_ENV
+          @'
+          [
+            { "Id": "0f3c6a50-2b1e-4c55-9a51-6d1b7f0a2001", "Name": "File Server", "Host": "127.0.0.2", "Port": 3389,
+              "Username": "demo1", "SavePassword": true, "FullScreen": false, "IgnoreCertificateWarning": true,
+              "IsFavorite": true, "CreatedAt": "2026-11-02T09:00:00", "LastConnectedAt": "2026-12-15T16:40:00" }
+          ]
+          '@ | Set-Content "$data\connections.json" -Encoding UTF8
+          cmdkey /generic:TERMSRV/127.0.0.2 /user:demo1 /pass:$pw | Out-Null
+          Add-Type -AssemblyName System.Windows.Forms
+          "Screen: " + [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+      - name: Test zoom out
+        shell: pwsh
+        run: ./tools/demo-edge/Scale-Test.ps1 -Exe "$PWD\publish\RDPManager.exe" -Out "$env:RUNNER_TEMP\scale"
+      - name: Commit stills to this branch
+        if: always()
+        shell: pwsh
+        run: |
+          $d = "$env:RUNNER_TEMP\scale"
+          $out = "media-scale"
+          Remove-Item $out -Recurse -Force -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Force $out | Out-Null
+          Copy-Item "$d\stills\*.png", "$d\*.log" $out -ErrorAction SilentlyContinue
+          Get-ChildItem $out | Format-Table Name, Length
+          git config user.name erinowww
+          git config user.email erinowww@users.noreply.github.com
+          git add $out
+          git commit -m "Zoom out test results (temporary)"
+          git push origin HEAD:edge-demo
