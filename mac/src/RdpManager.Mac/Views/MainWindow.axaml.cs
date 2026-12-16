@@ -44,6 +44,8 @@ public partial class MainWindow : Window
         Activated += async (_, _) => await PushLocalClipboardAsync();
         AddHandler(PointerPressedEvent, TitleBar_PointerPressed, RoutingStrategies.Bubble);
         // Three-finger trackpad swipe (macOS sends it when "Swipe between pages" uses three fingers).
+        Opened += (_, _) => TrackpadSwipe.Install(this);
+        TrackpadSwipe.Swiped += step => SwipeStep(step, "üç parmak");
         AddHandler(Gestures.PointerTouchPadGestureSwipeEvent, OnTrackpadSwipe, RoutingStrategies.Tunnel | RoutingStrategies.Bubble, handledEventsToo: true);
         MacText.Changed += OnLanguageChanged;
         Closed += (_, _) => MacText.Changed -= OnLanguageChanged;
@@ -729,14 +731,20 @@ public partial class MainWindow : Window
 
     private void OnTrackpadSwipe(object? sender, PointerDeltaEventArgs e)
     {
-        if (!SessionHost.IsVisible || _open.Count < 2 || Math.Abs(e.Delta.X) < 0.5) return;
-        e.Handled = true;
-        // One gesture can arrive on several controls (tunnel and bubble); act once.
-        if ((DateTime.UtcNow - _lastSwipe).TotalMilliseconds < 350) return;
-        _lastSwipe = DateTime.UtcNow;
+        if (Math.Abs(e.Delta.X) < 0.5) return;
+        if (SessionHost.IsVisible && _open.Count >= 2) e.Handled = true;
         // Content follows the fingers, as in Windows App: fingers to the left (delta < 0) bring the next session.
-        SwitchBy(e.Delta.X < 0 ? 1 : -1);
-        Logger.Info($"Touchpad kaydırma: {(e.Delta.X < 0 ? "sonraki" : "önceki")} oturum");
+        SwipeStep(e.Delta.X < 0 ? 1 : -1, "macOS kaydırma");
+    }
+
+    // Both the raw-touch reader and the macOS swipe event can report the same gesture: act once.
+    private void SwipeStep(int step, string source)
+    {
+        if (!SessionHost.IsVisible || _open.Count < 2) return;
+        if ((DateTime.UtcNow - _lastSwipe).TotalMilliseconds < 600) return;
+        _lastSwipe = DateTime.UtcNow;
+        SwitchBy(step);
+        Logger.Info($"Touchpad ({source}): {(step > 0 ? "sonraki" : "önceki")} oturum");
     }
 
     private void SwitchBy(int step)
