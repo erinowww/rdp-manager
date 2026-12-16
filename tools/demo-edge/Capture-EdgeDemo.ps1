@@ -182,9 +182,24 @@ try {
     Start-Sleep -Seconds 2
     Still "bar"
     Mark "bar"
-    Glide ([int]($SW / 2)) ([int]($SH / 2)) 600
-    Start-Sleep -Seconds 2
     Mark "end"
+
+    # 5. Leave full screen: the sessions stay open in the sidebar; the Display menu sets the remote scale.
+    Click (FindInApp $A::AutomationIdProperty "ExitButton") -ms 500
+    Mark "windowed"
+    Glide ([int]($SW * 0.6)) ([int]($SH * 0.55)) 600
+    Start-Sleep -Seconds 3
+    Click (FindInApp $A::NameProperty "File Server") -ms 700
+    Mark "sidebar-switch"
+    Start-Sleep -Seconds 2
+    Click (FindInApp $A::AutomationIdProperty "DisplayButton") -ms 700
+    Mark "display-menu"
+    Start-Sleep -Milliseconds 2500
+    Still "display-menu"
+    [System.Windows.Forms.SendKeys]::SendWait("{ESC}")
+    Glide ([int]($SW * 0.6)) ([int]($SH * 0.55)) 600
+    Start-Sleep -Seconds 1
+    Mark "finish"
 }
 finally {
     Write-Host "Final sessions:`n$(Sessions)"
