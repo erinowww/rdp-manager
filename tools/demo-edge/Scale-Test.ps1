@@ -108,6 +108,26 @@ foreach ($v in $Variants) {
         [Demo.Win]::SetCursorPos([int]($SW / 2), [int]($SH / 2)) | Out-Null
         Start-Sleep -Seconds 8
         Still "v$v-5-fullscreen-50"
+        # Film leaving and entering full screen at 50 % (Anex saw a brief cut-off picture there).
+        $ff = (Get-Command ffmpeg).Source
+        $psi = New-Object System.Diagnostics.ProcessStartInfo $ff
+        $psi.Arguments = "-hide_banner -loglevel warning -f gdigrab -framerate 30 -draw_mouse 1 -i desktop -c:v libx264 -preset ultrafast -crf 20 -pix_fmt yuv420p `"$Out\v$v-transitions.mkv`""
+        $psi.UseShellExecute = $false; $psi.RedirectStandardInput = $true
+        $rec = [System.Diagnostics.Process]::Start($psi)
+        Start-Sleep -Seconds 2
+        [Demo.Win]::SetCursorPos([int]($SW / 2), 1) | Out-Null
+        Start-Sleep -Milliseconds 1200
+        Click (FindInApp $A::AutomationIdProperty "ExitButton")
+        Write-Host "[t] exit full screen clicked"
+        [Demo.Win]::SetCursorPos($SW - 5, [int]($SH / 2)) | Out-Null
+        Start-Sleep -Seconds 6
+        Still "v$v-6-windowed-again-50"
+        Click (FindInApp $A::AutomationIdProperty "FullScreenButton")
+        Write-Host "[t] full screen clicked"
+        [Demo.Win]::SetCursorPos([int]($SW / 2), [int]($SH / 2)) | Out-Null
+        Start-Sleep -Seconds 6
+        Still "v$v-7-fullscreen-again-50"
+        try { $rec.StandardInput.Write("q"); $rec.StandardInput.Flush(); $rec.WaitForExit(20000) | Out-Null } catch { }
     }
     catch { Write-Host "variant $v failed: $_" }
     finally {

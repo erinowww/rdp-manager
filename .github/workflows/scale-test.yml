@@ -22,6 +22,7 @@ jobs:
       - name: Prepare synthetic test machine
         shell: pwsh
         run: |
+          choco install ffmpeg -y --no-progress | Out-Null
           $pw = "Dm-" + [guid]::NewGuid().ToString("N").Substring(0, 16) + "!a1"
           "::add-mask::$pw"
           Set-ItemProperty "HKLM:\System\CurrentControlSet\Control\Terminal Server" fDenyTSConnections 0
@@ -55,6 +56,7 @@ jobs:
           $data = "$env:RUNNER_TEMP\rdpdata"
           New-Item -ItemType Directory -Force $data | Out-Null
           "RDPMANAGER_DATA=$data" >> $env:GITHUB_ENV
+          "RDPMANAGER_PERFLOG=1" >> $env:GITHUB_ENV
           @'
           [
             { "Id": "0f3c6a50-2b1e-4c55-9a51-6d1b7f0a2001", "Name": "File Server", "Host": "127.0.0.2", "Port": 3389,
@@ -77,6 +79,8 @@ jobs:
           Remove-Item $out -Recurse -Force -ErrorAction SilentlyContinue
           New-Item -ItemType Directory -Force $out | Out-Null
           Copy-Item "$d\stills\*.png", "$d\*.log" $out -ErrorAction SilentlyContinue
+          Get-ChildItem "$d\*.mkv" -ErrorAction SilentlyContinue | ForEach-Object {
+            ffmpeg -y -hide_banner -loglevel warning -i $_.FullName -c:v libx264 -preset slow -crf 23 -pix_fmt yuv420p "$out\$($_.BaseName).mp4" }
           Get-ChildItem $out | Format-Table Name, Length
           git config user.name erinowww
           git config user.email erinowww@users.noreply.github.com
