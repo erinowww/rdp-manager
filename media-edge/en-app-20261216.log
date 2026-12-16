@@ -1,0 +1,14 @@
+2026-12-16 20:08:38 [INFO ] Uygulama başlatıldı (sürüm 1.4.0).
+2026-12-16 20:08:39 [INFO ] 4 kayıtlı bağlantı yüklendi.
+2026-12-16 20:08:49 [PERF ] event=connect sessions=1
+2026-12-16 20:08:51 [INFO ] Bağlantı başlatıldı (uygulama içi): File Server (127.0.0.2:3390, kullanıcı: demo1)
+2026-12-16 20:08:51 [PERF ] event=remote_size w=1440 h=900
+2026-12-16 20:09:07 [WARN ] File Server: Remote Desktop can't connect to the remote computer for one of these reasons:
+
+1) Remote access to the server is not enabled
+2) The remote computer is turned off
+3) The remote computer is not available on the network
+
+Make sure the remote computer is turned on and connected to the network, and that remote access is enabled. (kod 516)
+2026-12-16 20:09:07 [INFO ] Bağlantı kapandı: File Server (kod 516)
+2026-12-16 20:09:07 [PERF ] event=close sessions=0
