@@ -99,7 +99,8 @@ function WaitLogon($user, $timeout = 150) {
 }
 # Open another saved connection from the full-screen top bar (+ menu).
 function OpenFromBar($name) {
-    Glide ([int]($SW / 2 - 60)) 2 700
+    $r = New-Object Demo.Win+RECT; [Demo.Win]::GetWindowRect($app.MainWindowHandle, [ref]$r) | Out-Null
+    Glide ([int](($r.Left + $r.Right) / 2 - 60)) ($r.Top + 2) 700
     Start-Sleep -Milliseconds 900
     Click (FindInApp $A::AutomationIdProperty "NewButton") -ms 400
     Start-Sleep -Milliseconds 700
@@ -130,9 +131,7 @@ try {
     $script:app = Start-Process $Exe -PassThru
     $end = (Get-Date).AddSeconds(60)
     while ($app.MainWindowHandle -eq 0 -and (Get-Date) -lt $end) { Start-Sleep -Milliseconds 300; $app.Refresh() }
-    $ww = [Math]::Min(1100, $SW - 80); $wh = [Math]::Min(760, $SH - 80)
-    [Demo.Win]::SetWindowPos($app.MainWindowHandle, [IntPtr]::Zero, [int](($SW - $ww) / 2), [int](($SH - $wh) / 2), $ww, $wh, 0x0040) | Out-Null
-    [Demo.Win]::ShowWindow($app.MainWindowHandle, 3) | Out-Null # maximized, as most people use it
+    # The app opens maximized by itself; moving it from outside would confuse its saved window position.
     [Demo.Win]::SetForegroundWindow($app.MainWindowHandle) | Out-Null
     $main = $A::FromHandle($app.MainWindowHandle)
     Glide ([int]($SW / 2)) ([int]($SH / 2)) 300
