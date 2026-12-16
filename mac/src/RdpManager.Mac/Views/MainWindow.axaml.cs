@@ -43,6 +43,8 @@ public partial class MainWindow : Window
         _floatHideTimer.Tick += (_, _) => { _floatHideTimer.Stop(); HideFloatBar(); };
         Activated += async (_, _) => await PushLocalClipboardAsync();
         AddHandler(PointerPressedEvent, TitleBar_PointerPressed, RoutingStrategies.Bubble);
+        // Three-finger trackpad swipe (macOS sends it when "Swipe between pages" uses three fingers).
+        AddHandler(Gestures.PointerTouchPadGestureSwipeEvent, OnTrackpadSwipe, RoutingStrategies.Tunnel | RoutingStrategies.Bubble, handledEventsToo: true);
         MacText.Changed += OnLanguageChanged;
         Closed += (_, _) => MacText.Changed -= OnLanguageChanged;
         KeyDown += Window_KeyDown;
@@ -713,6 +715,20 @@ public partial class MainWindow : Window
         _floatHideTimer.Stop();
         menu.Closed += (_, _) => { _floatMenuOpen = false; _floatHideTimer.Start(); };
         menu.Open(anchor);
+    }
+
+    private DateTime _lastSwipe;
+
+    private void OnTrackpadSwipe(object? sender, PointerDeltaEventArgs e)
+    {
+        if (!SessionHost.IsVisible || _open.Count < 2 || Math.Abs(e.Delta.X) < 0.5) return;
+        e.Handled = true;
+        // One gesture can arrive on several controls (tunnel and bubble); act once.
+        if ((DateTime.UtcNow - _lastSwipe).TotalMilliseconds < 350) return;
+        _lastSwipe = DateTime.UtcNow;
+        // Content follows the fingers, as in Windows App: fingers to the left (delta < 0) bring the next session.
+        SwitchBy(e.Delta.X < 0 ? 1 : -1);
+        Logger.Info($"Touchpad kaydırma: {(e.Delta.X < 0 ? "sonraki" : "önceki")} oturum");
     }
 
     private void SwitchBy(int step)
