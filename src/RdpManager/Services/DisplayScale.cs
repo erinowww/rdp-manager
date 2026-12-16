@@ -13,8 +13,8 @@ public static class DisplayScale
     // Percent to send, for a screen whose Windows scale is systemScale (1.0 = 100 %).
     public static int Effective(double systemScale, int setting)
     {
-        var percent = Choices.Contains(setting) && setting > 0 ? setting : (int)Math.Round(systemScale * 100);
-        return Math.Clamp(percent, 50, 500);
+        if (setting > 0 && Choices.Contains(setting)) return setting;
+        return Math.Clamp((int)Math.Round(systemScale * 100), 100, 500); // automatic never zooms out
     }
 
     // The remote Windows text scale: never below 100 %.
