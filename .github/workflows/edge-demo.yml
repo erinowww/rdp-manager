@@ -101,6 +101,7 @@ jobs:
           New-Item -ItemType Directory -Force $data | Out-Null
           "RDPMANAGER_DATA=$data" >> $env:GITHUB_ENV
           "RDPMANAGER_CAPTURE_OVERLAYS=1" >> $env:GITHUB_ENV
+          "RDPMANAGER_PERFLOG=1" >> $env:GITHUB_ENV
           @'
           [
             { "Id": "0f3c6a50-2b1e-4c55-9a51-6d1b7f0a2001", "Name": "File Server", "Host": "127.0.0.2", "Port": 3389,
