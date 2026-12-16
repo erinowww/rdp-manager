@@ -4,6 +4,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using RdpManager.Models;
+using RdpManager.Services;
 
 namespace RdpManager.Views;
 
@@ -92,6 +93,7 @@ public partial class EdgeArrow : Window
         var h = ActualHeight;
         Left = IsLeft ? screen.Left : screen.Right - w;
         Top = Math.Clamp(anchorY - h / 2, screen.Top, Math.Max(screen.Top, screen.Bottom - h));
+        Logger.Perf($"edge_slide_in left={IsLeft} at={Left:0},{Top:0} size={w:0}x{h:0} visible={IsVisible}");
 
         var duration = TimeSpan.FromMilliseconds(220);
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };

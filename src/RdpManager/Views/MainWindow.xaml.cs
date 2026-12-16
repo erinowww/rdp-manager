@@ -521,7 +521,7 @@ public partial class MainWindow : Window
         _edge.Dismiss();
         _leftArrow.HideNow();
         _rightArrow.HideNow();
-        Logger.Perf($"edge_arrow side={_rearmSide} sessions={_sessions.Count}");
+        Logger.Perf($"edge_arrow side={_rearmSide} rect={_rearmRect} sessions={_sessions.Count}");
         _edgeSwitchPending = true;
         try
         {
@@ -579,6 +579,7 @@ public partial class MainWindow : Window
             rect.Inflate((int)(24 * scale.M11), (int)(24 * scale.M11));
             changed = rect.Contains(p.X, p.Y) && (side == EdgeSide.Left ? canLeft : canRight);
             if (changed) _edge.ShowNow(side, _rearmRect.Top + _rearmRect.Height / 2);
+            Logger.Perf($"edge_rearm side={side} shown={changed} cursor={p.X},{p.Y} rect={rect} left={canLeft} right={canRight} active={IsActive}");
         }
         else
         {
