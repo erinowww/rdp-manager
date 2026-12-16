@@ -1,0 +1,44 @@
+2026-12-16 20:17:19 [INFO ] Uygulama başlatıldı (sürüm 1.4.0).
+2026-12-16 20:17:20 [INFO ] 4 kayıtlı bağlantı yüklendi.
+2026-12-16 20:17:27 [PERF ] event=connect sessions=1
+2026-12-16 20:17:28 [INFO ] Bağlantı başlatıldı (uygulama içi): File Server (127.0.0.2:3390, kullanıcı: demo1)
+2026-12-16 20:17:28 [PERF ] event=remote_size w=1440 h=900
+2026-12-16 20:17:40 [PERF ] event=connect sessions=2
+2026-12-16 20:17:40 [INFO ] Bağlantı başlatıldı (uygulama içi): Build Agent (127.0.0.3:3390, kullanıcı: demo2)
+2026-12-16 20:17:40 [PERF ] event=remote_size w=1440 h=900
+2026-12-16 20:17:53 [PERF ] event=connect sessions=3
+2026-12-16 20:17:53 [INFO ] Bağlantı başlatıldı (uygulama içi): Database (127.0.0.4:3390, kullanıcı: demo3)
+2026-12-16 20:17:53 [PERF ] event=remote_size w=1440 h=900
+2026-12-16 20:18:06 [PERF ] edge_state shown=Left cursor=0,450 over=False left=True right=False foreground=True animating=False
+2026-12-16 20:18:06 [PERF ] edge_slide_in left=True at=0,413 size=132x74 visible=True
+2026-12-16 20:18:08 [PERF ] edge_arrow side=Left rect={X=0,Y=413,Width=132,Height=73} sessions=3
+2026-12-16 20:18:08 [PERF ] switch_ms=678 sessions=3
+2026-12-16 20:18:08 [PERF ] edge_rearm side=Left shown=True cursor=30,450 rect={X=-24,Y=389,Width=180,Height=121} left=True right=True
+2026-12-16 20:18:08 [PERF ] edge_state shown=Left cursor=30,450 over=False left=True right=True foreground=True animating=False
+2026-12-16 20:18:08 [PERF ] edge_slide_in left=True at=0,412 size=124x74 visible=True
+2026-12-16 20:18:09 [PERF ] edge_arrow side=Left rect={X=0,Y=412,Width=123,Height=73} sessions=3
+2026-12-16 20:18:10 [PERF ] switch_ms=684 sessions=3
+2026-12-16 20:18:10 [PERF ] edge_rearm side=Left shown=False cursor=30,450 rect={X=-24,Y=388,Width=171,Height=121} left=False right=True
+2026-12-16 20:18:15 [PERF ] edge_state shown=Right cursor=1439,405 over=False left=False right=True foreground=True animating=False
+2026-12-16 20:18:15 [PERF ] edge_slide_in left=False at=1308,368 size=132x74 visible=True
+2026-12-16 20:18:17 [PERF ] edge_arrow side=Right rect={X=1308,Y=368,Width=132,Height=73} sessions=3
+2026-12-16 20:18:18 [PERF ] switch_ms=694 sessions=3
+2026-12-16 20:18:18 [PERF ] edge_rearm side=Right shown=True cursor=1409,405 rect={X=1284,Y=344,Width=180,Height=121} left=True right=True
+2026-12-16 20:18:18 [PERF ] edge_state shown=Right cursor=1409,405 over=False left=True right=True foreground=True animating=False
+2026-12-16 20:18:18 [PERF ] edge_slide_in left=False at=1322,367 size=118x74 visible=True
+2026-12-16 20:18:19 [PERF ] edge_arrow side=Right rect={X=1322,Y=367,Width=117,Height=73} sessions=3
+2026-12-16 20:18:20 [PERF ] switch_ms=679 sessions=3
+2026-12-16 20:18:20 [PERF ] edge_rearm side=Right shown=False cursor=1409,405 rect={X=1298,Y=343,Width=165,Height=121} left=True right=False
+2026-12-16 20:18:27 [PERF ] event=remote_size w=1218 h=776
+2026-12-16 20:18:28 [PERF ] event=resize_cover ms=609 applied=True
+2026-12-16 20:18:30 [INFO ] Ekran [boyut 1219x776 istendi]: uzak masaüstü 1218x776, pencere 1219x776, SmartSizing True, ölçek %100
+2026-12-16 20:18:33 [PERF ] switch_ms=684 sessions=3
+2026-12-16 20:18:33 [PERF ] event=remote_size w=1218 h=776
+2026-12-16 20:18:34 [PERF ] event=resize_cover ms=583 applied=True
+2026-12-16 20:18:36 [INFO ] Ekran [boyut 1219x776 istendi]: uzak masaüstü 1218x776, pencere 1219x776, SmartSizing True, ölçek %100
+2026-12-16 20:18:43 [INFO ] Uygulama başlatıldı (sürüm 1.4.0).
+2026-12-16 20:18:43 [INFO ] 4 kayıtlı bağlantı yüklendi.
+2026-12-16 20:18:50 [INFO ] Uygulama başlatıldı (sürüm 1.4.0).
+2026-12-16 20:18:50 [INFO ] 4 kayıtlı bağlantı yüklendi.
+2026-12-16 20:18:57 [INFO ] Uygulama başlatıldı (sürüm 1.4.0).
+2026-12-16 20:18:57 [INFO ] 4 kayıtlı bağlantı yüklendi.
