@@ -835,8 +835,10 @@ static void rb_on_channel_disconnected(void* context, const ChannelDisconnectedE
 static DWORD verify(rb_session* s, const char* host, UINT16 port, const char* subject,
                     const char* issuer, const char* fingerprint, int changed)
 {
-	if (s->ignore_certificate)
-		return 2;
+	/* "Ignore certificate warnings" still pins the certificate on first use: it is accepted and
+	   remembered silently, but a different certificate later (possible interception) is always shown. */
+	if (s->ignore_certificate && !changed)
+		return 1;
 	if (!s->cb.verify_certificate)
 		return 0;
 	switch (s->cb.verify_certificate(s->user, host, port, subject ? subject : "",
@@ -1101,6 +1103,8 @@ RB_API int rb_connect(rb_session* s, const char* host, int port, const char* use
 	          freerdp_settings_set_bool(st, FreeRDP_DisableFullWindowDrag, TRUE) &&
 	          freerdp_settings_set_bool(st, FreeRDP_DisableMenuAnims, TRUE) &&
 	          freerdp_settings_set_bool(st, FreeRDP_IgnoreCertificate, FALSE) &&
+	          /* TLS / NLA only: the old "RDP security" layer cannot prove who the server is. */
+	          freerdp_settings_set_bool(st, FreeRDP_RdpSecurity, FALSE) &&
 	          freerdp_settings_set_bool(st, FreeRDP_AutoAcceptCertificate, FALSE);
 	if (ok && username && *username)
 		ok = freerdp_settings_set_string(st, FreeRDP_Username, username);

@@ -703,22 +703,42 @@ public partial class MainWindow : Window
         var menu = new ContextMenu();
         menu.Items.Add(Item(MacText.T("Mac.Home"), ShowHome));
         menu.Items.Add(new Separator());
-        foreach (var c in _all.OrderByDescending(x => x.IsFavorite).ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase))
+        static IEnumerable<RdpConnection> Sorted(IEnumerable<RdpConnection> list) =>
+            list.OrderByDescending(x => x.IsFavorite).ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase);
+
+        // Groups first, each opening its servers on hover; then the connections in no group.
+        foreach (var group in _groups)
         {
-            var target = c;
-            var item = new MenuItem
+            var members = Sorted(_all.Where(c => c.InGroup(group))).ToList();
+            if (members.Count == 0) continue;
+            var sub = new MenuItem
             {
-                Header = c.Name,
-                Icon = _sessions.ContainsKey(c.Id) ? new TextBlock { Text = c == _shown ? "●" : "○" } : null,
+                Header = $"{group}  ({members.Count})",
+                Icon = new TextBlock { Text = members.Any(m => _sessions.ContainsKey(m.Id)) ? "📂" : "📁" },
             };
-            item.Click += async (_, _) =>
-            {
-                if (_sessions.ContainsKey(target.Id)) SwitchSession(target);
-                else await ConnectAsync(target);
-            };
-            menu.Items.Add(item);
+            foreach (var c in members) sub.Items.Add(ConnectionMenuItem(c));
+            menu.Items.Add(sub);
         }
+        var loose = Sorted(_all.Where(c => c.Groups is not { Count: > 0 })).ToList();
+        if (loose.Count > 0 && menu.Items.Count > 2) menu.Items.Add(new Separator());
+        foreach (var c in loose) menu.Items.Add(ConnectionMenuItem(c));
         OpenFloatMenu(menu, anchor);
+    }
+
+    // A saved connection in the full-screen menu: ● shown, ○ open in the background.
+    private MenuItem ConnectionMenuItem(RdpConnection c)
+    {
+        var item = new MenuItem
+        {
+            Header = c.Name,
+            Icon = _sessions.ContainsKey(c.Id) ? new TextBlock { Text = c == _shown ? "●" : "○" } : null,
+        };
+        item.Click += async (_, _) =>
+        {
+            if (_sessions.ContainsKey(c.Id)) SwitchSession(c);
+            else await ConnectAsync(c);
+        };
+        return item;
     }
 
     private void OpenFloatMenu(ContextMenu menu, Control anchor)

@@ -20,10 +20,17 @@ public static class AppPaths
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
                 "Library", "Caches", "RdpManager", "Clipboard");
 
+    public static void Private(string dir)
+    {
+        Directory.CreateDirectory(dir);
+        if (OperatingSystem.IsWindows()) return;
+        try { File.SetUnixFileMode(dir, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute); }
+        catch (Exception) { /* not fatal; e.g. a folder on a volume without Unix permissions */ }
+    }
+
     public static void Ensure()
     {
-        Directory.CreateDirectory(Root);
-        Directory.CreateDirectory(RdpFilesDir);
-        Directory.CreateDirectory(LogsDir);
+        // Owner only (700): connection list, settings, logs and clipboard copies are not for other users of this Mac.
+        foreach (var dir in new[] { Root, RdpFilesDir, LogsDir, ClipboardDir }) Private(dir);
     }
 }

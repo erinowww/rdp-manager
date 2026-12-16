@@ -68,11 +68,14 @@ public static class CredentialService
 
             // Update first; add only if there is nothing to update.
             var query = Query(target, owned);
+            // Only readable while this Mac is unlocked, and never synced to iCloud or restored to another Mac.
+            var accessible = (MacNative.Sec("kSecAttrAccessible"), MacNative.Sec("kSecAttrAccessibleWhenUnlockedThisDeviceOnly"));
             var changes = Own(owned, MacNative.CreateDictionary(new[]
             {
                 (MacNative.Sec("kSecValueData"), data),
                 (MacNative.Sec("kSecAttrLabel"), label),
                 (MacNative.Sec("kSecAttrComment"), comment),
+                accessible,
             }));
             var status = MacNative.SecItemUpdate(query, changes);
             if (status == MacNative.errSecItemNotFound)
@@ -80,7 +83,8 @@ public static class CredentialService
                 var add = Query(target, owned,
                     (MacNative.Sec("kSecValueData"), data),
                     (MacNative.Sec("kSecAttrLabel"), label),
-                    (MacNative.Sec("kSecAttrComment"), comment));
+                    (MacNative.Sec("kSecAttrComment"), comment),
+                    accessible);
                 status = MacNative.SecItemAdd(add, IntPtr.Zero);
             }
             if (status != MacNative.errSecSuccess)

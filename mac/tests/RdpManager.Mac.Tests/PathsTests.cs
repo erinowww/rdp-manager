@@ -19,3 +19,19 @@ public class PathsTests
         Assert.True(Directory.Exists(AppPaths.LogsDir));
     }
 }
+
+public class PrivateFolderTests
+{
+    [Fact]
+    public void FolderIsOwnerOnly()
+    {
+        if (OperatingSystem.IsWindows()) return;
+        var dir = Path.Combine(Path.GetTempPath(), "rdpm-private-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            RdpManager.Services.AppPaths.Private(dir);
+            Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute, File.GetUnixFileMode(dir));
+        }
+        finally { Directory.Delete(dir); }
+    }
+}

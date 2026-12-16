@@ -49,7 +49,7 @@ public sealed unsafe class RdpSession : IDisposable
         _native = RdpBridge.rb_create(callbacks, GCHandle.ToIntPtr(_self));
         if (_native == IntPtr.Zero) throw new InvalidOperationException("RDP session could not be created.");
         // The bridge only makes the last folder level, so the parents must exist (~/Library/Caches/RdpManager).
-        try { Directory.CreateDirectory(AppPaths.ClipboardDir); }
+        try { AppPaths.Private(AppPaths.ClipboardDir); }
         catch (Exception ex) { Logger.Error("Pano klasörü oluşturulamadı", ex); }
         RdpBridge.rb_set_download_dir(_native, AppPaths.ClipboardDir);
     }
