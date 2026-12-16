@@ -24,7 +24,7 @@ jobs:
       - name: Publish
         run: dotnet publish src/RdpManager/RdpManager.csproj -c Release -o publish
       # The hosted Windows runner accepts only one remote Windows session next to its console, so the
-      # second and third demo servers are Linux desktops (xrdp) inside WSL 1 on the same machine.
+      # demo servers are Linux desktops (xrdp) inside WSL 1 on the same machine.
       - uses: Vampire/setup-wsl@v7
         with:
           distribution: Ubuntu-24.04
@@ -40,7 +40,7 @@ jobs:
       - name: Prepare Linux demo servers
         shell: wsl-bash -u root {0}
         run: |
-          for u in demo2 demo3; do
+          for u in demo1 demo2 demo3; do
             useradd -m -s /bin/bash "$u"
             echo "$u:$DEMO_PW" | chpasswd
           done
@@ -95,8 +95,6 @@ jobs:
           # Synthetic dashboard started in every demo user's session.
           New-Item -ItemType Directory -Force C:\demo | Out-Null
           Copy-Item tools\demo-edge\Dashboard.ps1 C:\demo\
-          # Started in demo1's session by the capture script once that user has signed in.
-          schtasks /create /tn DemoDash /tr "powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File C:\demo\Dashboard.ps1" /sc once /st 23:59 /ru demo1 /rp $pw /it /f | Out-Null
           Remove-Item "C:\Users\Public\Desktop\*" -Force -ErrorAction SilentlyContinue
           $data = "$env:RUNNER_TEMP\rdpdata"
           New-Item -ItemType Directory -Force $data | Out-Null
@@ -105,7 +103,7 @@ jobs:
           "RDPMANAGER_PERFLOG=1" >> $env:GITHUB_ENV
           @'
           [
-            { "Id": "0f3c6a50-2b1e-4c55-9a51-6d1b7f0a2001", "Name": "File Server", "Host": "127.0.0.2", "Port": 3389,
+            { "Id": "0f3c6a50-2b1e-4c55-9a51-6d1b7f0a2001", "Name": "File Server", "Host": "127.0.0.2", "Port": 3390,
               "Username": "demo1", "SavePassword": true, "FullScreen": true, "IgnoreCertificateWarning": true,
               "IsFavorite": true, "CreatedAt": "2026-11-02T09:00:00", "LastConnectedAt": "2026-12-15T16:40:00" },
             { "Id": "0f3c6a50-2b1e-4c55-9a51-6d1b7f0a2002", "Name": "Build Agent", "Host": "127.0.0.3", "Port": 3390,

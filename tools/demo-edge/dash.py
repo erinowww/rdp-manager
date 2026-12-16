@@ -8,6 +8,7 @@ import tkinter as tk
 
 user = getpass.getuser()
 CFG = {
+    "demo1": dict(title="FS-01", role="File Server", bg="#0F1A2B", panel="#16263D", accent="#3FB6FF", kind="disks"),
     "demo2": dict(title="BUILD-02", role="Build Agent", bg="#221812", panel="#33241A", accent="#FF9F43", kind="builds"),
     "demo3": dict(title="DB-03", role="Database", bg="#1A1430", panel="#271E47", accent="#B48CFF", kind="chart"),
 }.get(user, dict(title="SRV", role="Server", bg="#102018", panel="#183024", accent="#4ADE80", kind="chart"))
@@ -65,6 +66,17 @@ def draw():
                 p = 0.5 + 0.45 * math.sin(t / 3)
                 rr(x + 28, yy + 30, max(8, int((w1 - 90) * p)), 6, 3, acc)
         lines, title2 = ["agent: online", "queue: 1 running", "cache: 18.4 GB", "last deploy: 09:42"], "Agent"
+    elif CFG["kind"] == "disks":
+        cv.create_text(x, y, text="Volumes", anchor="nw", fill=FG, font=(F, 13, "bold"))
+        vols = [("C:  System", 0.42), ("D:  Projects", 0.71), ("E:  Archive", 0.88), ("F:  Scans", 0.23)]
+        bw = w1 - 56
+        for i, (name, frac) in enumerate(vols):
+            yy = y + 50 + i * 70
+            cv.create_text(x, yy, text=name, anchor="nw", fill=FG, font=(F, 12))
+            cv.create_text(x + bw, yy, text=f"{frac:.0%}", anchor="ne", fill=MUTED, font=(F, 12))
+            rr(x, yy + 28, bw, 12, 6, "#2A3A52")
+            rr(x, yy + 28, int(bw * frac), 12, 6, acc)
+        lines, title2 = ["\\\\fs-01\\projects", "\\\\fs-01\\scans", "\\\\fs-01\\archive", "\\\\fs-01\\public"], "Shares"
     else:
         cv.create_text(x, y, text="Queries per second", anchor="nw", fill=FG, font=(F, 13, "bold"))
         cw, ch, cy = w1 - 56, ph - 110, y + 50

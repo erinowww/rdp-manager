@@ -30,14 +30,15 @@
   <img src="docs/screenshots/kare-gorunum.png" width="820" alt="RDP Manager kare görünüm">
 </p>
 
-<!-- Tanıtım GIF'i ve video alanı: dosyalar hazır olunca eklenecek (bkz. README.md içindeki açıklama). -->
+<p align="center"><img src="docs/media/switching.gif" width="820" alt="Kenar oklarıyla üç tam ekran oturum arasında kayarak geçiş"></p>
+<p align="center"><sub>Gerçek uygulamayla, geçici bir test makinesinde kaydedildi; sunucular ve ekranlarındaki veriler uydurmadır.</sub></p>
 
 | | |
 | --- | --- |
 | **Hafif** | Windows'un kendi Uzak Masaüstü motorunu kullanır. Ek istemci yok, arka planda tarama yok. |
 | **Portable** | Tek exe. Kurulum yok, .NET kurulumu yok, yönetici izni yok. |
 | **Çoklu oturum** | Birçok sunucu aynı anda bağlı kalır; geçiş kimsenin bağlantısını kesmez. |
-| **Kesintisiz tam ekran geçiş** | Tam ekranda üst çubuktan ya da dokunmatik yüzeyde üç parmakla kaydırarak oturum değiştirin. |
+| **Kesintisiz tam ekran geçiş** | Tam ekranda kenar oklarıyla, üst çubuktan ya da dokunmatik yüzeyde üç parmakla kaydırarak oturum değiştirin. |
 | **Güvenli** | Şifreler yalnızca Windows Kimlik Yöneticisi'nde. Sunucu sertifikası varsayılan olarak denetlenir. |
 | **Telemetri yok** | Uygulama kendi başına internete bağlanmaz. |
 | **Türkçe ve İngilizce** | Windows diline göre açılır; Ayarlar'dan istediğiniz zaman değiştirilir. |
@@ -53,6 +54,7 @@ Birden fazla Windows sunucusu yönetiyorsanız her sunucu için ayrı bir `mstsc
 - Windows Uzak Masaüstü bileşeniyle (mstsc'nin motoru) uygulama içinde açılan oturumlar.
 - Aynı anda birçok oturum; arkadakiler yalnızca gizlenir.
 - Tam ekranda fareyle üst kenara gelince açılan çubuk: oturum numarasını seçin, masaüstü Mac'teki gibi yana kayar.
+- Tam ekranda **kenar okları**: fareyi sol ya da sağ kenarda kısa bir süre bekletin, o taraftaki oturumun adıyla bir ok kayarak çıkar; tıklayınca o oturuma kayarak geçilir. Tekrar tıklayıp devam edebilirsiniz.
 - Precision Touchpad'de **üç parmakla kaydırma**: sola sonraki oturum, sağa önceki oturum.
 - Aynı çubuktan yeni bağlantı, yalnızca uzak ekranın görüntüsü, bağlantıyı kesme ve tam ekrandan çıkma.
 - Tam ekranda Windows kısayolları (Alt+Tab, Win+R ...) uzak bilgisayara gider. Kısa ağ kopmalarında otomatik yeniden bağlanma.
@@ -98,10 +100,10 @@ Exe henüz dijital imzalı olmadığı için SmartScreen "Windows bilgisayarın�
 
 1. **Yeni bağlantı**'ya tıklayın, sunucuyu ve isterseniz kullanıcı adı ile şifreyi (Kimlik Yöneticisi'nde saklanır) ya da bir kimlik profilini girin.
 2. Bağlantıya çift tıklayın. Uygulamanın içinde, ayarlıysa tam ekranda açılır.
-3. Tam ekranda fareyi üst kenara götürünce oturum çubuğu açılır; ya da dokunmatik yüzeyde üç parmakla sola/sağa kaydırın.
+3. Tam ekranda fareyi üst kenara götürünce oturum çubuğu açılır; sol ya da sağ kenarda bekletince yandaki oturuma bir ok çıkar; ya da dokunmatik yüzeyde üç parmakla sola/sağa kaydırın.
 4. **Bağlantıyı kes** bağlantıyı kapatır ama sunucudaki oturumunuz açık kalır (mstsc'yi kapatmak gibi).
 
-Ayarlar (logo menüsü > **Ayarlar**): dil, tema, üç parmak kaydırma, yeni bağlantılar tam ekran, kapatırken sor, yazıcı yönlendirme, güncelleme klasörü.
+Ayarlar (logo menüsü > **Ayarlar**): dil, tema, üç parmak kaydırma, kenar okları, yeni bağlantılar tam ekran, kapatırken sor, yazıcı yönlendirme, güncelleme klasörü.
 
 > **Üç parmak kaydırma ve Windows:** Windows üç parmak kaydırmayı kendisi de kullanır (uygulama değiştirme). Yalnızca RDP Manager tepki versin diye **Ayarlar > Bluetooth ve cihazlar > Dokunmatik yüzey > Üç parmak hareketleri > Kaydırmalar** seçeneğini **Hiçbir şey** yapın (Windows 10'da **Ayarlar > Cihazlar > Dokunmatik yüzey**). Kaydırma yalnızca RDP Manager etkin penceredeyken çalışır.
 

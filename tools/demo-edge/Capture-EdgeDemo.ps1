@@ -147,8 +147,6 @@ try {
     Click (FindInApp $A::NameProperty "File Server") -Double -ms 900
     Mark "connect-1"
     if (-not (WaitLogon "demo1")) { throw "first session failed" }
-    schtasks /run /tn DemoDash | Out-Null
-    Start-Sleep -Seconds 8
     Mark "ready-1"
     $r = New-Object Demo.Win+RECT; [Demo.Win]::GetWindowRect($app.MainWindowHandle, [ref]$r) | Out-Null
     Write-Host "Main window in full screen: $($r.Left),$($r.Top) - $($r.Right),$($r.Bottom) (screen ${SW}x${SH})"

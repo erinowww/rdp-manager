@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+- Full screen: edge arrows. Rest the mouse on the left or right edge and an arrow slides in with the name and position of the open session on that side; click it to slide there without disconnecting anything. The arrow comes back after the slide, so several clicks walk through the sessions. Only the middle of each edge reacts, and not while a mouse button is held. Can be turned off in Settings.
+- `RDPMANAGER_CAPTURE_OVERLAYS=1` lets screen recordings include the full-screen bar and the edge arrows (they are left out of screenshots by default).
+
+### Fixed
+- After switching sessions, the keyboard goes to the session that is shown.
+
 ## [1.4.0] - 2026-12-14
 
 First release prepared for public distribution on GitHub.
