@@ -3,7 +3,9 @@
 A macOS version of RDP Manager. It lives in this folder and is built and released separately;
 the Windows app in `src/` is not changed by it.
 
-> **Status: preview (1.0.0).** Unit-tested and built for both Mac types, but not yet tried widely on real Macs.
+<p align="center"><img src="../docs/media/mac-demo.gif" width="820" alt="RDP Manager on macOS: library, groups, full screen and sliding between sessions (sample test servers)"></p>
+
+> **Status: 1.0.10.** Used daily on an Apple silicon Mac; built and tested for Apple silicon and Intel.
 > Please report what you find in the issues.
 
 ## What it does
@@ -12,13 +14,20 @@ the Windows app in `src/` is not changed by it.
   ([FreeRDP](https://github.com/FreeRDP/FreeRDP)). No other app is needed.
 - Sessions open **inside the RDP Manager window**. Keep several connected and switch between them from
   the sidebar; full screen with ⌃⌘F.
-- **Clipboard in both directions** (text): copy on the Mac and paste on the server, or the other way round.
-  ⌘C / ⌘V work on the remote side too (Command acts as Ctrl there).
+- **Clipboard in both directions**, text and files (e.g. an Excel file or a whole folder): copy on the Mac and
+  paste on the server, or the other way round. ⌘C / ⌘V work on the remote side too (Command acts as Ctrl there).
+- **Full screen like Windows App:** move the pointer to the top edge for a bar with every open session; swipe
+  left or right with two fingers on the trackpad (or ⌃⌘← / ⌃⌘→) and the desktops slide. A short label shows
+  which session you are on; at the first or last one the picture springs back instead of wrapping around.
+- **Your own groups:** **+** next to *Groups* in the sidebar, drag a connection onto a group or use its ⋯ menu.
+  Grouped connections stay in *All connections*, unless you right-click the group and hide it there.
 - The remote resolution follows the window size, so the picture stays sharp. Text and icons on the remote
   Windows are scaled to match the Mac screen (200% on Retina); change it under **Display** in the session bar
   or in Settings. Lost connections reconnect by themselves.
 - Passwords only in the **macOS Keychain**, never in the app's files; credential profiles as on Windows.
-  Server certificates are checked; an unknown or changed certificate is shown to you before connecting.
+  Keychain items are readable only while the Mac is unlocked and never leave it (no iCloud sync).
+  Server certificates are checked and remembered; a changed certificate is always shown to you before
+  connecting. TLS/NLA only (the old RDP security layer is off). App data folders are readable by you only.
 - Saved connections in a modern library (tiles or list, favorites, recent, search). Reads and writes
   the **same JSON files** as the Windows app and can import them: **⋯ > Import from the Windows app**.
 - English and Turkish, light and dark appearance. No telemetry.
@@ -47,7 +56,7 @@ the Windows app in `src/` is not changed by it.
 
 | Windows app | macOS app |
 | --- | --- |
-| Three-finger swipe between sessions | Switch from the sidebar. |
+| Three-finger swipe between sessions | Two-finger swipe in full screen, the top bar or ⌃⌘← / ⌃⌘→. |
 | Screenshot thumbnails on the tiles, in-app screenshot | Not yet. Tiles show a color and the connection's initial. |
 | Printer redirection, sound | Sound plays on the Mac. Printers are not redirected yet. |
 | Update check from a shared folder, start-up logo | Not included. |
@@ -85,9 +94,12 @@ those shared files).
 RDP Manager'ın macOS sürümü. Windows uygulamasından ayrı derlenir ve yayınlanır; `src/` altındaki
 Windows koduna dokunmaz. Uzak Masaüstü bağlantısını **kendi içindeki motorla** (FreeRDP) kurar,
 başka uygulama gerekmez. Oturumlar uygulama penceresinde açılır, kenar çubuğundan aralarında geçilir,
-⌃⌘F ile tam ekran olur. **Pano iki yönlü çalışır** (metin): Mac'te kopyalayıp sunucuda yapıştırabilir,
-tersini de yapabilirsiniz. Uzak Windows'taki yazı boyutu Mac ekranına göre ayarlanır (Retina'da %200);
-oturum çubuğundaki **Görüntü** menüsünden veya Ayarlar'dan değiştirilebilir. Şifreler yalnızca **Anahtar Zinciri**'nde tutulur; kayıt dosyaları Windows
+⌃⌘F ile tam ekran olur. Tam ekranda **iki parmakla yatay kaydırarak** açık bağlantılar arasında geçilir
+(sonda/başta geri sekme, ortada hangi bağlantıda olduğunuzu gösteren etiket); üst kenara gelince bağlantı
+çubuğu kayarak iner, ⌃⌘← / ⌃⌘→ de çalışır. **Pano iki yönlü çalışır**: metin ve dosyalar (Excel dahil)
+Mac'te kopyalanıp sunucuda yapıştırılabilir, tersi de olur. Bağlantıları **kendi gruplarınızda**
+toplayabilir (kenar çubuğunda *Gruplar +*), bir grubu sağ tıklayıp *Tüm bağlantılarda gizle* diyebilirsiniz. Uzak Windows'taki yazı boyutu Mac ekranına göre ayarlanır (Retina'da %200);
+oturum çubuğundaki **Görüntü** menüsünden veya Ayarlar'dan değiştirilebilir. Şifreler yalnızca bu Mac'e bağlı **Anahtar Zinciri**'nde tutulur (iCloud'a gitmez); sunucu sertifikası ilk bağlantıda sabitlenir, değişirse sorulur; yalnızca TLS/NLA kullanılır; kayıt dosyaları Windows
 sürümüyle aynı biçimdedir (**⋯ > Windows uygulamasından içe aktar**).
 
 Kurulum: zip'i açın, **RDP Manager.app**'i *Uygulamalar*'a taşıyın. Uygulama Apple tarafından
