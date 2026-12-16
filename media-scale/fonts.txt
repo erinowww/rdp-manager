@@ -1,0 +1,4 @@
+1 = ''
+2 = 'Segoe UI'
+3 = 'Segoe UI Semibold'
+4 = 'Segoe UI Variable Display Semibold'
