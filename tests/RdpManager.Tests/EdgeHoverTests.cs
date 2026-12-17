@@ -129,4 +129,55 @@ public class EdgeHoverTests
         Assert.True(Step(e, 500, 400, 500));
         Assert.Equal(EdgeSide.None, e.Shown);
     }
+
+    [Fact]
+    public void Next_to_another_monitor_a_wider_zone_first_shows_the_hint_then_the_arrow()
+    {
+        var e = new EdgeHover { WideRight = true };
+        Step(e, W - 20, 400, 0); // 20 px from the edge: outside the 3 px strip, inside the 28 px zone
+        Assert.Equal(EdgeSide.Right, e.Hint);
+        Assert.Equal(400, e.HintY);
+        Assert.Equal(EdgeSide.None, e.Shown);
+        Step(e, W - 18, 420, 200);
+        Assert.Equal(420, e.HintY); // the hint follows the cursor
+        Assert.Equal(EdgeSide.None, e.Shown);
+        Assert.True(Step(e, W - 18, 420, 330));
+        Assert.Equal(EdgeSide.Right, e.Shown);
+        Assert.Equal(EdgeSide.None, e.Hint);
+    }
+
+    [Fact]
+    public void Without_a_neighbour_monitor_the_zone_stays_narrow()
+    {
+        var e = new EdgeHover { WideLeft = false };
+        Step(e, 20, 400, 0);
+        Step(e, 20, 400, 500);
+        Assert.Equal(EdgeSide.None, e.Shown);
+        Assert.Equal(EdgeSide.None, e.Hint);
+    }
+
+    [Fact]
+    public void Crossing_to_the_other_monitor_drops_the_hint()
+    {
+        var e = new EdgeHover { WideLeft = true };
+        Step(e, 10, 400, 0);
+        Assert.Equal(EdgeSide.Left, e.Hint);
+        Step(e, -5, 400, 60); // now on the monitor to the left
+        Assert.Equal(EdgeSide.None, e.Hint);
+        Step(e, 10, 400, 120);
+        Step(e, 10, 400, 400); // dwell restarts after coming back
+        Assert.Equal(EdgeSide.None, e.Shown);
+        Step(e, 10, 400, 450);
+        Assert.Equal(EdgeSide.Left, e.Shown);
+    }
+
+    [Fact]
+    public void No_hint_while_a_button_is_held_or_where_there_is_no_session()
+    {
+        var e = new EdgeHover { WideLeft = true, WideRight = true };
+        Step(e, 10, 400, 0, button: true);
+        Assert.Equal(EdgeSide.None, e.Hint);
+        Step(e, W - 10, 400, 50, canRight: false);
+        Assert.Equal(EdgeSide.None, e.Hint);
+    }
 }
