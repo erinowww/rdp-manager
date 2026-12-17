@@ -13,7 +13,6 @@
   <a href="https://github.com/erinowww/rdp-manager/releases"><img src="https://img.shields.io/github/v/release/erinowww/rdp-manager?sort=semver&label=s%C3%BCr%C3%BCm" alt="Son sürüm"></a>
   <a href="https://github.com/erinowww/rdp-manager/actions/workflows/build.yml"><img src="https://github.com/erinowww/rdp-manager/actions/workflows/build.yml/badge.svg?branch=main" alt="Windows derleme durumu"></a>
   <a href="https://github.com/erinowww/rdp-manager/actions/workflows/test.yml"><img src="https://github.com/erinowww/rdp-manager/actions/workflows/test.yml/badge.svg?branch=main" alt="Windows test durumu"></a>
-  <a href="https://github.com/erinowww/rdp-manager/actions/workflows/mac.yml"><img src="https://github.com/erinowww/rdp-manager/actions/workflows/mac.yml/badge.svg?branch=main" alt="macOS derleme ve test durumu"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/erinowww/rdp-manager?label=lisans" alt="MIT lisansı"></a>
 </p>
 
