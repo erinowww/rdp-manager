@@ -108,7 +108,7 @@ foreach ($v in $Variants) {
         [Demo.Win]::SetCursorPos([int]($SW / 2), [int]($SH / 2)) | Out-Null
         Start-Sleep -Seconds 8
         Still "v$v-5-fullscreen-50"
-        # Film leaving and entering full screen at 50 % (Anex saw a brief cut-off picture there).
+        # Film leaving and entering full screen at 50 % (a brief cut-off picture was reported there).
         $ff = (Get-Command ffmpeg).Source
         $psi = New-Object System.Diagnostics.ProcessStartInfo $ff
         $psi.Arguments = "-hide_banner -loglevel warning -f gdigrab -framerate 30 -draw_mouse 1 -i desktop -c:v libx264 -preset ultrafast -crf 20 -pix_fmt yuv420p `"$Out\v$v-transitions.mkv`""
