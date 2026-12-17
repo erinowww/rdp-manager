@@ -132,7 +132,7 @@ public partial class MainWindow : Window
 
         if (_sessions.TryGetValue(c.Id, out var session)) session.Disconnect();
         ThumbnailStore.Delete(c.Id);
-        if (c.SavePassword) CredentialService.Delete(c.Host);
+        if (c.SavePassword && !ConnectionStore.SharesSavedPassword(_all, c)) CredentialService.Delete(c.Host);
         _all.Remove(c);
         Persist();
         Logger.Info($"Bağlantı silindi: {c.Name}");

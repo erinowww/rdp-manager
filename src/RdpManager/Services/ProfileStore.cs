@@ -30,13 +30,27 @@ public static class ProfileStore
         try
         {
             if (File.Exists(path))
-                return JsonSerializer.Deserialize<List<CredentialProfile>>(File.ReadAllText(path), JsonOptions) ?? new();
+                return Sanitize(JsonSerializer.Deserialize<List<CredentialProfile?>>(File.ReadAllText(path), JsonOptions));
         }
         catch (Exception ex)
         {
             Logger.Error("profiles.json okunamadı", ex);
         }
         return new List<CredentialProfile>();
+    }
+
+    // "null" kayıtlar ve alanlar (elle düzenlenmiş ya da içe aktarılan dosya) atlanır/boşaltılır.
+    internal static List<CredentialProfile> Sanitize(IEnumerable<CredentialProfile?>? profiles)
+    {
+        var list = new List<CredentialProfile>();
+        foreach (var p in profiles ?? Enumerable.Empty<CredentialProfile?>())
+        {
+            if (p is null) continue;
+            p.Name ??= "";
+            p.Username ??= "";
+            list.Add(p);
+        }
+        return list;
     }
 
     public static void Save()

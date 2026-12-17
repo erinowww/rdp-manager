@@ -375,7 +375,9 @@ static UINT rb_cliprdr_server_file_contents_request(CliprdrClientContext* clip,
 	else if ((request->dwFlags & FILECONTENTS_RANGE) && path)
 	{
 		const UINT64 pos = ((UINT64)request->nPositionHigh << 32) | request->nPositionLow;
-		const UINT32 want = request->cbRequested;
+		/* The server picks the length: never allocate more than what is left of the file. */
+		const UINT64 left = pos < size ? size - pos : 0;
+		const UINT32 want = request->cbRequested < left ? request->cbRequested : (UINT32)left;
 		FILE* fp = winpr_fopen(path, "rb");
 		data = want ? malloc(want) : NULL;
 		if (fp && (data || want == 0) && rb_fseek(fp, (INT64)pos, SEEK_SET) == 0)
@@ -416,7 +418,8 @@ static void finish_download(rb_session* s, const char* error)
 		{
 			char* name = ConvertWCharNToUtf8Alloc(s->rfiles[i].cFileName,
 			                                      ARRAYSIZE(s->rfiles[i].cFileName), NULL);
-			if (name && !strchr(name, '\\') && !strchr(name, '/') && name[0])
+			if (name && !strchr(name, '\\') && !strchr(name, '/') && !strchr(name, ':') && name[0] &&
+			    strcmp(name, ".") != 0 && strcmp(name, "..") != 0)
 			{
 				if (paths[0])
 					strcat(paths, "\n");
@@ -560,7 +563,13 @@ static UINT rb_cliprdr_server_file_contents_response(CliprdrClientContext* clip,
 		return CHANNEL_RC_OK;
 	}
 	const UINT32 n = response->cbRequested;
-	if (n == 0 || (n && fwrite(response->requestedData, 1, n, s->rfp) != n))
+	/* Never write past the size the file list announced: that size is what the cap checked. */
+	if (n > s->rsize - s->roffset)
+	{
+		finish_download(s, "too large");
+		return CHANNEL_RC_OK;
+	}
+	if (n == 0 || !response->requestedData || fwrite(response->requestedData, 1, n, s->rfp) != n)
 	{
 		finish_download(s, n ? "cannot write file" : "file ended early");
 		return CHANNEL_RC_OK;
@@ -587,9 +596,13 @@ static UINT start_download(rb_session* s, CliprdrClientContext* clip, const BYTE
 		report(s, 1, "clipboard: server file list could not be read");
 		return CHANNEL_RC_OK;
 	}
+	/* Saturating sum: sizes are the server's numbers and a wrapped total would pass the cap. */
 	UINT64 total = 0;
 	for (UINT32 i = 0; i < count; i++)
-		total += ((UINT64)files[i].nFileSizeHigh << 32) | files[i].nFileSizeLow;
+	{
+		const UINT64 size = ((UINT64)files[i].nFileSizeHigh << 32) | files[i].nFileSizeLow;
+		total = (size > RB_MAX_DOWNLOAD || total + size > RB_MAX_DOWNLOAD) ? RB_MAX_DOWNLOAD + 1 : total + size;
+	}
 	report(s, 1, "clipboard: server copied %u items, %llu bytes", count, (unsigned long long)total);
 	s->rfiles = files;
 	s->rcount = count;

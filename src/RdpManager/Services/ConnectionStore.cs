@@ -19,7 +19,7 @@ public class ConnectionStore
         try
         {
             var json = File.ReadAllText(AppPaths.ConnectionsFile);
-            return JsonSerializer.Deserialize<List<RdpConnection>>(json, JsonOptions) ?? new List<RdpConnection>();
+            return Sanitize(JsonSerializer.Deserialize<List<RdpConnection?>>(json, JsonOptions));
         }
         catch (Exception ex)
         {
@@ -38,6 +38,27 @@ public class ConnectionStore
             return new List<RdpConnection>();
         }
     }
+
+    // Elle düzenlenmiş ya da içe aktarılan bir dosyadaki "null" kayıtlar ve alanlar arayüzü çökertmesin.
+    internal static List<RdpConnection> Sanitize(IEnumerable<RdpConnection?>? connections)
+    {
+        var list = new List<RdpConnection>();
+        foreach (var c in connections ?? Enumerable.Empty<RdpConnection?>())
+        {
+            if (c is null) continue;
+            c.Name ??= "";
+            c.Host ??= "";
+            c.Username ??= "";
+            list.Add(c);
+        }
+        return list;
+    }
+
+    // "TERMSRV/<sunucu>" kaydı aynı sunucuya giden tüm bağlantılarca paylaşılır: biri silinince
+    // diğerinin kayıtlı şifresi de silinmesin.
+    internal static bool SharesSavedPassword(IEnumerable<RdpConnection> all, RdpConnection c) =>
+        all.Any(o => !ReferenceEquals(o, c) && o.SavePassword
+                     && string.Equals(o.Host, c.Host, StringComparison.OrdinalIgnoreCase));
 
     public void Save(IEnumerable<RdpConnection> connections)
     {

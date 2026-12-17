@@ -356,7 +356,7 @@ public partial class MainWindow : Window
         if (!await Dialogs.ConfirmAsync(this, MacText.T("Common.Delete"), MacText.T("Main.DeleteConfirm", c.Name)))
             return;
         CloseSession(c);
-        if (c.SavePassword) CredentialService.Delete(c.Host);
+        if (c.SavePassword && !ConnectionStore.SharesSavedPassword(_all, c)) CredentialService.Delete(c.Host);
         _all.Remove(c);
         Persist();
         Logger.Info($"Bağlantı silindi: {c.Name}");
