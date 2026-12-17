@@ -475,6 +475,7 @@ public partial class MainWindow : Window
     private readonly EdgeHover _edge = new();
     private readonly System.Diagnostics.Stopwatch _edgeClock = System.Diagnostics.Stopwatch.StartNew();
     private EdgeArrow? _leftArrow, _rightArrow;
+    private EdgeHint? _leftHint, _rightHint;
 
     [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
     private struct NativePoint { public int X, Y; }
@@ -510,6 +511,8 @@ public partial class MainWindow : Window
         {
             _leftArrow = new EdgeArrow(left: true) { Owner = this };
             _rightArrow = new EdgeArrow(left: false) { Owner = this };
+            _leftHint = new EdgeHint(left: true) { Owner = this };
+            _rightHint = new EdgeHint(left: false) { Owner = this };
             _leftArrow.TargetChosen += EdgeArrow_Chosen;
             _rightArrow.TargetChosen += EdgeArrow_Chosen;
             _edgeTimer.Tick += EdgeTimer_Tick;
@@ -525,6 +528,8 @@ public partial class MainWindow : Window
         _rearmSide = EdgeSide.None;
         _leftArrow?.HideNow();
         _rightArrow?.HideNow();
+        _leftHint?.HideHint();
+        _rightHint?.HideHint();
     }
 
     // Tıklanan ok kayma sırasında gizlenir; fare hâlâ onun yerindeyse ve o yönde başka oturum varsa geçiş bitince
@@ -539,6 +544,8 @@ public partial class MainWindow : Window
         _rearmSide = arrow.IsLeft ? EdgeSide.Left : EdgeSide.Right;
         _rearmRect = arrow.ScreenBounds();
         _edge.Dismiss();
+        _leftHint?.HideHint();
+        _rightHint?.HideHint();
         _leftArrow.HideNow();
         _rightArrow.HideNow();
         Logger.Perf($"edge_arrow side={_rearmSide} rect={_rearmRect} sessions={_sessions.Count}");
@@ -589,6 +596,11 @@ public partial class MainWindow : Window
         var overArrow = shownArrow?.ContainsScreenPoint(p.X, p.Y, (int)(24 * scale.M11)) == true;
 
         _edge.EdgeWidth = Math.Max(2, (int)Math.Round(3 * scale.M11)); // DPI ile değişir (ör. pencere başka ekrana taşındı)
+        // Kenarın ötesinde (farenin yüksekliğinde) başka bir monitör varsa fare kenarda durmaz, o monitöre geçer:
+        // o tarafta daha geniş bir bölge ve yarım daire ipucu kullanılır.
+        _edge.WideWidth = (int)Math.Round(28 * scale.M11);
+        _edge.WideLeft = left == monitor.Left && ScreenAt(monitor.Left - 1, p.Y);
+        _edge.WideRight = right == monitor.Right && ScreenAt(monitor.Right, p.Y);
         bool changed;
         if (_rearmSide != EdgeSide.None)
         {
@@ -607,6 +619,8 @@ public partial class MainWindow : Window
                 canLeft, canRight, buttonDown, overArrow);
         }
 
+        UpdateEdgeHints(left, top, right, bottom, scale);
+
         // Görünen okun hedefi (ör. bir geçişten sonra) güncel olsun.
         if (_edge.Shown == EdgeSide.Left) _leftArrow.SetTarget(_open[index - 1], index, _open.Count);
         else if (_edge.Shown == EdgeSide.Right) _rightArrow.SetTarget(_open[index + 1], index + 2, _open.Count);
@@ -623,6 +637,24 @@ public partial class MainWindow : Window
         (_edge.Shown == EdgeSide.Left ? _rightArrow : _leftArrow).SlideOut();
         var screen = new Rect(left / scale.M11, top / scale.M22, (right - left) / scale.M11, (bottom - top) / scale.M22);
         arrow.SlideIn(screen, _edge.AnchorY / scale.M22);
+    }
+
+    private static bool ScreenAt(int x, int y) =>
+        System.Windows.Forms.Screen.AllScreens.Any(s => s.Bounds.Contains(x, y));
+
+    private void UpdateEdgeHints(int left, int top, int right, int bottom, Matrix scale)
+    {
+        if (_leftHint is null || _rightHint is null) return;
+        var hint = _edge.Hint;
+        if (hint == EdgeSide.None)
+        {
+            _leftHint.HideHint();
+            _rightHint.HideHint();
+            return;
+        }
+        var screen = new Rect(left / scale.M11, top / scale.M22, (right - left) / scale.M11, (bottom - top) / scale.M22);
+        (hint == EdgeSide.Left ? _rightHint : _leftHint).HideHint();
+        (hint == EdgeSide.Left ? _leftHint : _rightHint).ShowAt(screen, _edge.HintY / scale.M22);
     }
 
     private SessionBar CreateBar()
