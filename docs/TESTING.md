@@ -1,8 +1,21 @@
 # Testing
 
-RDP Manager has two kinds of tests: **automated unit tests** that run on every push and pull request, and a **manual checklist** for everything that needs a real Remote Desktop server, a touchpad or a person looking at the screen.
+RDP Manager has **automated unit tests** that run in CI, a **smoke test** of the macOS app in CI, and a **manual checklist** for everything that needs a real Remote Desktop server, a touchpad or a person looking at the screen.
 
-## Automated tests
+## Overview
+
+| Kind | Windows app | macOS app |
+| --- | --- | --- |
+| Unit tests | `tests/RdpManager.Tests`, run by `test.yml` on every push and pull request to `main` | `mac/tests/RdpManager.Mac.Tests`, run by `mac.yml` when `mac/` or shared files change |
+| Integration tests against a real RDP server | None in CI | None in CI |
+| Smoke test | None (the exe is built by `build.yml` but not started) | `mac.yml` starts the built app for about 10 seconds and checks the signature, that it stays running and that its log reports the FreeRDP engine |
+| Manual tests | Checklist below; results are recorded in pull requests | Checklist below; results are recorded in pull requests |
+| Real hardware | Not systematically recorded. The three-finger swipe has not been verified on a range of physical touchpads. | Not systematically recorded. The two-finger swipe has not been verified on a range of trackpads. |
+| Performance benchmarks | Procedure and tool in [PERFORMANCE.md](PERFORMANCE.md); no published results yet | No procedure or results yet |
+
+No code coverage is measured.
+
+## Automated tests (Windows)
 
 ```powershell
 dotnet test
@@ -40,7 +53,19 @@ Project: `tests/RdpManager.Tests` (xUnit). The tests:
 
 Note for contributors on Linux or macOS: the project builds there, but tests that load WPF types (`ConnectionStoreTests` and the connection tests in `DataCompatibilityTests`) need Windows. The GitHub Actions test job runs everything on Windows.
 
-## Manual test checklist
+## Automated tests (macOS)
+
+```sh
+dotnet test mac/RdpManager.Mac.sln
+```
+
+Project: `mac/tests/RdpManager.Mac.Tests` (xUnit, synthetic data, temporary data folder). Areas: data compatibility with the Windows format (`CompatibilityTests.cs`), groups (`GroupTests.cs`), import from the Windows app including the security fixes (`ImportServiceTests.cs`), Keychain storage (`KeychainTests.cs`), data paths and permissions (`PathsTests.cs`), session helpers (`SessionTests.cs`) and interface texts (`TextTests.cs`).
+
+Keychain tests do their work only on macOS, and the Keychain round-trip test only when `RDPMANAGER_KEYCHAIN_TEST=1` is set (CI does this with a temporary keychain). On other systems these tests return early and are reported as passed.
+
+Not covered: the FreeRDP bridge against a real server, drawing, keyboard and gesture handling in `SessionView`, and the clipboard channel.
+
+## Manual test checklist (Windows)
 
 Use test servers or VMs and **synthetic accounts**. Never paste real host names or credentials into issues.
 
@@ -73,6 +98,8 @@ Record: app version, Windows version, monitors (resolution and scaling), input d
 - [ ] With 8+ sessions the bar's buttons stay visible and the tabs scroll with the mouse wheel.
 - [ ] Windows shortcuts (Alt+Tab, Win+R) go to the remote computer while the session has focus, in full screen and in a window.
 - [ ] Screenshot button saves a PNG of the remote desktop only to `Pictures\RDP Manager` and copies it to the clipboard.
+- [ ] *(next release)* Edge arrows: resting on the left or right edge shows the neighbouring session; clicking slides there; with a second monitor next to that edge the half-circle hint appears.
+- [ ] *(next release)* Display menu: automatic, 100-300 % and 75 % / 50 % zoom out apply to open sessions at once and are remembered.
 
 ### Display and DPI
 
@@ -119,3 +146,18 @@ Set Windows' own three-finger swipes to **Nothing** first (see [COMPATIBILITY.md
 - [ ] Windows in Turkish, Settings > Language = System: Turkish. Windows in English or another language: English.
 - [ ] Switch to English and to Türkçe in Settings: every open window changes at once; Cancel restores the previous language; Save keeps it after a restart.
 - [ ] Check every dialog, menu, tooltip, error and the full-screen bar in both languages for cut-off text.
+
+## Manual test checklist (macOS)
+
+Use test servers or VMs and synthetic accounts.
+
+- [ ] First start of a downloaded zip: Gatekeeper blocks it; **Open Anyway** in *Privacy & Security* opens it.
+- [ ] Add a connection with a saved password; restart; connect without a prompt. The Keychain item has service "RDP Manager".
+- [ ] Open three sessions; switch from the sidebar, the full-screen bar, ⌃⌘← / ⌃⌘→ and a two-finger swipe. Every session stays connected.
+- [ ] At the first and last session, a further swipe springs back instead of wrapping around.
+- [ ] Copy text and a file on the Mac, paste on the server; and the other way round.
+- [ ] Unknown server certificate: a prompt appears; after accepting, the next connection does not ask; a changed certificate asks again.
+- [ ] Resize the window and enter full screen: the remote resolution follows; **Display** changes the remote scale.
+- [ ] Import `connections.json` and `profiles.json` from the Windows app; connections appear, passwords are not imported.
+- [ ] Groups: create, add by drag and drop and from the ⋯ menu, hide from *All connections*.
+- [ ] Switch language and appearance; check for cut-off text.

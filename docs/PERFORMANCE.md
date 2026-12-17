@@ -1,6 +1,6 @@
 # Performance and stability
 
-This document describes how RDP Manager uses memory and CPU, what was found in a code review, and a repeatable way to measure it. **No numbers in this file are invented.** Tables that have not been measured yet say so.
+This document is about the **Windows app**. It describes how it uses memory and CPU, what was found in a code review, and a repeatable way to measure it. **No numbers in this file are invented.** Tables that have not been measured yet say so.
 
 ## Design choices that keep it light
 
@@ -36,7 +36,7 @@ Reviewed for the 1.4.0 release (source as in this repository).
 
 ### Known limitations (not changed, documented for follow-up)
 
-- **Remote display scaling is fixed at 100 %.** `UpdateSessionDisplaySettings` is called with scale factors of 100, so on a 150 % laptop screen the remote desktop shows small text unless the user zooms on the server. Tracked in the [roadmap](../ROADMAP.md).
+- **Remote display scaling (1.4.0 only).** In 1.4.0 the remote scale factor is fixed at 100 %. On `main` this is replaced by the **Display** menu (`Services/DisplayScale.cs`): automatic scale from the local display, 100-300 %, or 75 % / 50 % zoom out.
 - **Moving the window to a monitor with a different DPI** relies on the next `SizeChanged` event; there is no explicit `DpiChanged` handling. Needs manual testing (see [TESTING.md](TESTING.md)).
 - **Thumbnails use `CopyFromScreen`.** If another window or a notification covers the session at the capture moment, it appears in the thumbnail.
 - **Network drops after the 20 automatic reconnect attempts** end with disconnect code 2308 (socket closed), which is treated as a normal close, so no error dialog is shown. That is deliberate to avoid noise, but users may not notice why a session closed.
@@ -47,7 +47,7 @@ Reviewed for the 1.4.0 release (source as in this repository).
 ### Tools
 
 - `tools/Measure-RdpManager.ps1` (in this repository, optional, independent of the app): samples private memory, working set, CPU %, handles, GDI/USER objects and threads of `RDPManager.exe`, reads the open-session count and switch times from the app's own log, and writes three files: `*-samples.csv`, `*-switches.csv` and a Markdown `*-summary.md` (average, min, max, first, last, change, memory trend per hour, switch median / 95th percentile / max). Values it cannot measure are left empty. Uses only built-in Windows APIs; works in Windows PowerShell 5.1 and PowerShell 7. A Turkish step-by-step guide is in [OLCUM-REHBERI.md](OLCUM-REHBERI.md).
-- Perf log: start the app with `RDPMANAGER_PERFLOG=1` and it writes machine-readable lines to its local log, for example `[PERF ] switch_ms=612 sessions=5`, `[PERF ] event=connect sessions=6`, `[PERF ] swipe direction=next sessions=6`. The switch time runs from the start of the slide until the real session is visible again (the 380 ms animation and the 250 ms settle delay are included by design). Without the variable nothing extra is written.
+- Perf log: start the app with `RDPMANAGER_PERFLOG=1` and it writes machine-readable lines to its local log, for example `[PERF ] switch_ms=612 sessions=5`, `[PERF ] event=connect sessions=6`, `[PERF ] swipe direction=next sessions=6`. The switch time runs from the start of the slide until the real session is visible again. It includes by design a 60 ms delay before the slide starts, the 380 ms animation and the 250 ms settle delay, so a smooth switch is logged as roughly 690 ms or more. It measures the whole visible transition, not how fast the RDP connection reacts. Without the variable nothing extra is written.
 - Optional: Windows Performance Monitor or Task Manager's *Details* tab (add the *Memory (private working set)* and *GDI objects* columns).
 
 ```powershell

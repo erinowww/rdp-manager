@@ -68,7 +68,7 @@ powershell -ExecutionPolicy Bypass -File tools\Measure-RdpManager.ps1 -Scenario 
 
 - **Özel bellek** oturum başına ne kadar arttığını gösterir; `Idle` ile `Sessions5` farkını 5'e bölün.
 - **LongRun** ve **ConnectChurn** için "Private memory trend" (saatte MB) ve handle/GDI "Change" sütununa bakın. Sürekli artış sızıntıya işaret edebilir; tek seferlik artış normaldir.
-- **Geçiş süresi** kaydırmanın başından gerçek oturum tekrar görünene kadar geçen süredir. 380 ms animasyon ve 250 ms bekleme bu süreye bilerek dahildir.
+- **Geçiş süresi** kaydırmanın başından gerçek oturum tekrar görünene kadar geçen süredir. Kaydırma başlamadan önceki 60 ms bekleme, 380 ms animasyon ve 250 ms bekleme bu süreye bilerek dahildir; bu yüzden sorunsuz bir geçiş bile yaklaşık 690 ms veya daha uzun kaydedilir. Bu değer RDP bağlantısının tepki süresini değil, görünen geçişin tamamını ölçer.
 - Sonuçlar bilgisayarınıza, ekran çözünürlüğüne ve sunucuya bağlıdır; başka bir makinenin sonucu olarak sunmayın.
 
 ## Temizlik

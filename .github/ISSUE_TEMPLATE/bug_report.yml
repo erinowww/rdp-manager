@@ -1,5 +1,5 @@
 name: Bug report
-description: Something does not work as expected.
+description: Something in the Windows or macOS app does not work as expected.
 labels: ["bug", "triage"]
 body:
   - type: markdown
@@ -8,62 +8,100 @@ body:
         Thanks for taking the time to report a problem.
 
         > [!WARNING]
-        > **Do not paste server addresses, IP addresses, domain or user names, passwords, or unredacted screenshots or logs.**
-        > Replace them with placeholders such as `server1.example.com` or `user1`. Log files contain connection names, server addresses and user names: please review and redact them before attaching.
-        > Security problems should be reported privately, see [SECURITY.md](https://github.com/erinowww/rdp-manager/blob/main/SECURITY.md).
+        > **Do not paste real server addresses, IP addresses, domain or user names, passwords, or unredacted screenshots or logs.**
+        > Replace them with placeholders such as `server1.example.test` or `user1`. Log files contain connection names, server addresses and user names: review and redact them before attaching. Crop or blur screenshots of remote desktops.
+        > Security problems must be reported privately, see [SECURITY.md](https://github.com/erinowww/rdp-manager/blob/main/SECURITY.md).
+  - type: dropdown
+    id: platform
+    attributes:
+      label: App
+      options:
+        - Windows app
+        - macOS app
+    validations:
+      required: true
   - type: input
     id: app-version
     attributes:
       label: RDP Manager version
-      description: Logo menu (top left) shows the version, e.g. 1.4.0.
+      description: "Windows: logo menu (top left). macOS: shown in the main window. If you built it yourself, add the commit, e.g. `main @ 4a17925`."
       placeholder: "1.4.0"
     validations:
       required: true
-  - type: input
-    id: windows-version
+  - type: dropdown
+    id: install
     attributes:
-      label: Windows version and build
-      description: Run `winver` and copy the line, e.g. "Windows 11 23H2 (OS Build 22631.4602)".
+      label: How did you get the app?
+      options:
+        - GitHub Release download
+        - Built from source
+        - GitHub Actions build artifact
+        - Network-folder update (Windows)
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: os-version
+    attributes:
+      label: Operating system and version
+      description: "Windows: run `winver`, e.g. \"Windows 11 24H2 (OS Build 26100.2605)\". macOS: Apple menu > About This Mac, e.g. \"macOS 15.2\"."
+    validations:
+      required: true
+  - type: dropdown
+    id: arch
+    attributes:
+      label: CPU architecture
+      options:
+        - x64 (Intel / AMD)
+        - Apple silicon (arm64)
+        - Windows on Arm
+        - Not sure
     validations:
       required: true
   - type: input
     id: display
     attributes:
-      label: Screen resolution and display scaling (DPI)
-      description: Settings > System > Display. List every monitor if you use more than one.
+      label: Displays and scaling
+      description: "Resolution and scaling of each monitor. Windows: Settings > System > Display. macOS: System Settings > Displays."
       placeholder: "2560x1440 at 125%; second monitor 1920x1080 at 100%"
-    validations:
-      required: true
   - type: input
     id: sessions
     attributes:
       label: Number of open sessions when it happened
       placeholder: "3"
   - type: dropdown
-    id: mode
+    id: area
     attributes:
       label: Where did it happen?
       multiple: true
       options:
-        - Connection list (tile or list view)
+        - Connection list (tiles or list)
         - Session in the window
         - Full-screen session
-        - Switching between sessions
-        - Settings / profiles
-        - Update from network folder
-        - Open in separate window (mstsc)
+        - Switching between sessions (bar, swipe, edge arrows, shortcuts)
+        - Connecting or signing in
+        - Clipboard
+        - Settings, profiles or groups
+        - Import from the Windows app (macOS)
+        - Update from network folder (Windows)
+        - Open in separate window (mstsc, Windows)
         - Other
   - type: input
     id: input-device
     attributes:
-      label: Touchpad or mouse model (for input or switching problems)
-      placeholder: "Precision touchpad on a ThinkPad X1 Carbon Gen 11"
+      label: Touchpad or mouse (for input or switching problems)
+      placeholder: "Precision touchpad on a ThinkPad X1 Carbon / MacBook Air built-in trackpad"
   - type: input
     id: remote
     attributes:
       label: Remote computer (optional)
-      description: Windows version of the server you connect to, and whether a gateway or VPN is involved. No names or addresses.
+      description: Windows version of the server, and whether a gateway or VPN is involved. No names or addresses.
       placeholder: "Windows Server 2022, over VPN"
+  - type: textarea
+    id: config
+    attributes:
+      label: Relevant settings (optional)
+      description: Connection options or app settings that matter, e.g. full screen on, certificate warning off, display scale 150 %, printer redirection off.
   - type: textarea
     id: steps
     attributes:
@@ -92,8 +130,13 @@ body:
     id: logs
     attributes:
       label: Relevant log lines (redacted)
-      description: "`%APPDATA%\\RdpManager\\logs\\app-YYYYMMDD.log`. Paste only the relevant lines, with server and user names replaced."
+      description: "Windows: `%APPDATA%\\RdpManager\\logs\\app-YYYYMMDD.log`. macOS: `~/Library/Application Support/RdpManager/logs/`. Paste only the relevant lines, with server and user names replaced."
       render: text
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots (optional)
+      description: Only screenshots that show no internal data. Crop or blur remote desktop content.
   - type: checkboxes
     id: privacy
     attributes:

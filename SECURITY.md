@@ -1,70 +1,86 @@
 # Security Policy
 
-RDP Manager stores connection details and starts Remote Desktop sessions, so security reports are taken seriously.
+RDP Manager stores connection details and starts Remote Desktop sessions, so security reports are taken seriously. This policy covers the Windows app (`src/`) and the macOS app (`mac/`).
 
 ## Supported versions
 
-Only the latest release receives security fixes.
+Security fixes go into the latest release of each app. There are no backports to older releases.
 
-| Version | Supported |
-| ------- | --------- |
-| Latest release | Yes |
-| Older releases | No, please update |
+| App | Version | Supported |
+| --- | --- | --- |
+| Windows | Latest release (currently 1.4.0) | Yes |
+| Windows | Older releases | No, please update |
+| macOS | No public release yet | Fixes go into the source code on `main` and into the first release |
 
 ## Reporting a vulnerability
 
-**Please do not open a public issue for security problems.**
+**Please do not open a public issue, pull request or discussion for security problems.**
 
 Report privately through GitHub: **[Report a vulnerability](https://github.com/erinowww/rdp-manager/security/advisories/new)** (Security tab > Report a vulnerability).
 
+If that form is not available to you, open a regular issue that only says you have a security report and asks for a private way to send it. Do not include any details in that issue.
+
 Please include:
 
-- the RDP Manager version and Windows version,
-- what an attacker could do and under which conditions (for example "local user with write access to the update share"),
+- the app (Windows or macOS), its version and the operating system version,
+- what an attacker could do and under which conditions (for example "a malicious RDP server" or "a local user with write access to the update share"),
 - steps to reproduce or a proof of concept, using synthetic data only,
 - any suggested fix.
 
-Do not include real server names, addresses, user names or passwords.
+Do not include real server names, addresses, user names, passwords or unredacted logs.
 
 ### What to expect
 
-This is a volunteer-maintained project. The maintainer aims to:
+This is a volunteer project with one maintainer. The maintainer aims to:
 
 - acknowledge your report within **7 days**,
 - share an assessment and a plan within **30 days**,
 - publish a fix and a GitHub Security Advisory crediting you (unless you prefer to stay anonymous) once a fix is available.
 
-Please give us a reasonable time to fix the issue before disclosing it publicly. We will coordinate the disclosure date with you.
+These are goals, not guarantees. Please give a reasonable time to fix the issue before disclosing it publicly; the disclosure date will be coordinated with you.
 
 ## Scope
 
 In scope:
 
-- How RDP Manager stores and handles credentials, connection data, logs, thumbnails and settings
-- The network-folder update mechanism (`UpdateService`, `release.ps1`)
-- The generated `.rdp` files and the options passed to the Microsoft RDP client control
-- The release build and GitHub Actions workflows in this repository
+- How the apps store and handle credentials, connection data, logs, thumbnails, clipboard files and settings
+- Handling of data sent by a remote server (for example clipboard data on macOS)
+- The network-folder update mechanism of the Windows app (`UpdateService`, `release.ps1`)
+- The generated `.rdp` files and the options passed to the Microsoft RDP control (Windows)
+- The bridge between the macOS app and FreeRDP (`mac/native/rdpbridge`) and how FreeRDP is configured
+- The build and release workflows in this repository
 
 Out of scope:
 
 - Vulnerabilities in Windows, the Microsoft Remote Desktop client (`mstscax.dll`, `mstsc.exe`) or the RDP protocol itself. Please report those to the [Microsoft Security Response Center](https://msrc.microsoft.com/).
-- Attacks that require an attacker who already controls the user's Windows account.
+- Vulnerabilities in FreeRDP or OpenSSL themselves. Please report those to the [FreeRDP](https://github.com/FreeRDP/FreeRDP/security) and [OpenSSL](https://openssl-library.org/news/vulnerabilities/) projects; tell us too if the macOS app needs an update.
+- Attacks that require an attacker who already controls the user's operating system account.
 
 ## Security design summary
 
-- **Passwords** are stored only in Windows Credential Manager (`TERMSRV/<host>` for per-connection passwords, `RdpManager/Profil/<id>` for profiles), protected by Windows for the current user. They are never written to `connections.json`, `profiles.json`, `.rdp` files, logs or the command line. The in-app session passes the password to the RDP control through its non-scriptable interface.
-- **No administrator rights.** The manifest requests `asInvoker`.
-- **No telemetry and no internet access by the app itself.** The only connections are the RDP sessions the user opens and, if configured, reading `version.json` and `RDPManager.exe` from the update folder the user specified.
-- **Server certificate checks** are on by default (`AuthenticationLevel = 2`, warn on untrusted certificates). They can be turned off per connection; doing so allows a network attacker to impersonate the server without a warning.
-- **Updates** are only offered for a strictly newer version. Since 1.4.0, `release.ps1` writes the SHA-256 of the published exe into `version.json`, and the app refuses to install a copy that doesn't match. Anyone who can write to the update folder can still publish a new exe **and** a matching `version.json`, so restrict write access to that folder to the people who publish releases.
-- **Updates are never automatic.** The app only checks the folder the user configured and installs nothing until the user clicks **Update**. It does not check GitHub or any other internet address.
-- **Data backups** made before an update (`%APPDATA%\RdpManager\backups`, five newest kept) are plain copies of the JSON files: connection names, servers, user names and settings, no passwords.
-- **Touchpad input** for the three-finger swipe is read through Raw Input only while RDP Manager is the foreground window. Only finger positions are used, in memory, to detect the gesture; nothing is logged or stored (with `RDPMANAGER_PERFLOG=1` only the fact that a swipe happened is logged).
-- **Logs** (`%APPDATA%\RdpManager\logs`, kept 30 days) contain connection names, server addresses and user names, but no passwords.
-- **Thumbnails** for the tile view are small JPEG screenshots of a session, taken once a few seconds after login and once when disconnecting, stored unencrypted in `%APPDATA%\RdpManager\thumbs`. They may show whatever was on the remote screen at that moment. See [docs/PERFORMANCE.md](docs/PERFORMANCE.md) and the [roadmap](ROADMAP.md) for the planned option to turn them off.
+What is stored where, and which network connections the apps make, is described in detail in [docs/PRIVACY.md](docs/PRIVACY.md). In short:
+
+- **Passwords** are stored only in the operating system's credential store: Windows Credential Manager on Windows, the Keychain on macOS (readable only while the Mac is unlocked, not synced to iCloud). They are never written to the JSON files, `.rdp` files, logs or command lines. **Other connection details** (names, server addresses, user names, settings) are stored as plain JSON in the user's profile and are not encrypted by the app.
+- **No administrator rights.** The Windows manifest requests `asInvoker`; the macOS app runs as a normal user.
+- **No telemetry.** This does not mean the apps never use the network: they connect to the RDP servers you open, and the Windows app reads the update folder you configure. Neither app contacts an update server or any other internet address on its own.
+- **Server certificates.** Windows: checked by the Microsoft RDP control (`AuthenticationLevel = 2`, warn on untrusted certificates); the warning can be turned off per connection, which allows a network attacker to impersonate that server without a warning. macOS: a certificate is remembered after you accept it, and a changed certificate is always shown before connecting; only TLS and NLA are allowed.
+- **Windows updates** come only from the network folder you configure, are offered only for a strictly newer version and are never installed without the user clicking **Update**. Since 1.4.0 the app checks the exe against the SHA-256 in `version.json`. Anyone who can write to that folder can still publish a new exe **and** a matching `version.json`, so restrict write access to the people who publish releases.
+
+## Release integrity
+
+- GitHub Releases include a `SHA256SUMS.txt` file. A matching checksum shows the download was not corrupted or changed after the release was published. It does **not** prove who built the file.
+- The Windows exe is **not code-signed**. Windows SmartScreen may warn about it.
+- macOS builds are **ad-hoc signed** only. They are not signed with an Apple Developer ID and not notarized by Apple, so Gatekeeper asks before the first start. Ad-hoc signing only seals the app bundle's contents; it does not identify the publisher.
+
+## Known limitations
+
+- The project has not had an independent security audit.
+- Connection metadata, logs and (on Windows) session thumbnails are stored unencrypted in the user's profile and are readable by anything running as that user.
+- The macOS app links FreeRDP and OpenSSL statically. Security fixes in those libraries reach users only through a new app build.
 
 ## Hardening tips for organisations
 
-- Publish updates from a share where only release managers have write access.
-- Keep "Don't ask about the server certificate" off; deploy proper certificates to your RDP hosts instead.
+- Publish Windows updates from a share where only release managers have write access.
+- Keep certificate warnings on and deploy proper certificates to your RDP hosts.
 - Sign the exe with your organisation's code-signing certificate if you redistribute it internally.
+- Verify the SHA-256 checksum of every download against the release page.

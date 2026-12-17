@@ -5,10 +5,19 @@ body:
   - type: markdown
     attributes:
       value: |
-        Numbers make performance reports actionable. [docs/PERFORMANCE.md](https://github.com/erinowww/rdp-manager/blob/main/docs/PERFORMANCE.md) explains how to measure memory, CPU and switch time with built-in Windows tools.
+        Numbers make performance reports actionable. [docs/PERFORMANCE.md](https://github.com/erinowww/rdp-manager/blob/main/docs/PERFORMANCE.md) explains how to measure on Windows. On macOS, Activity Monitor (Memory and CPU columns) is enough.
 
         > [!WARNING]
-        > **Do not include server addresses, user names, passwords or unredacted screenshots.** Task Manager and Performance Monitor screenshots are fine if they do not show remote screen content.
+        > **Do not include server addresses, user names, passwords or unredacted screenshots.** Task Manager, Performance Monitor or Activity Monitor screenshots are fine if they show no remote screen content.
+  - type: dropdown
+    id: platform
+    attributes:
+      label: App
+      options:
+        - Windows app
+        - macOS app
+    validations:
+      required: true
   - type: input
     id: app-version
     attributes:
@@ -17,37 +26,37 @@ body:
     validations:
       required: true
   - type: input
-    id: windows-version
+    id: os-version
     attributes:
-      label: Windows version and build
-      placeholder: "Windows 11 24H2 (OS Build 26100.2605)"
+      label: Operating system and version
+      placeholder: "Windows 11 24H2 (OS Build 26100.2605) / macOS 15.2"
     validations:
       required: true
   - type: input
     id: hardware
     attributes:
       label: CPU, RAM and GPU
-      placeholder: "Intel Core i5-1235U, 16 GB, Intel Iris Xe"
+      placeholder: "Intel Core i5-1235U, 16 GB, Intel Iris Xe / Apple M3, 16 GB"
     validations:
       required: true
   - type: input
     id: display
     attributes:
-      label: Screen resolution and display scaling (DPI), per monitor
-      placeholder: "3840x2160 at 150%"
+      label: Displays, resolution and scaling, per monitor
+      placeholder: "3840x2160 at 150%; built-in Retina display"
     validations:
       required: true
   - type: input
     id: sessions
     attributes:
-      label: Number of open sessions
+      label: Number of active sessions
       placeholder: "10"
     validations:
       required: true
   - type: input
     id: input-device
     attributes:
-      label: Touchpad or mouse model (if the issue is about switching or animation smoothness)
+      label: Touchpad or mouse (if the issue is about switching or animation smoothness)
   - type: dropdown
     id: kind
     attributes:
@@ -69,11 +78,18 @@ body:
     id: measurements
     attributes:
       label: Measurements
-      description: Private working set (MB), CPU %, switch time, and how long the app had been running. Say which tool you used.
+      description: Memory (MB), CPU %, switch time, and how long the app had been running.
       placeholder: |
         After start, 0 sessions: 180 MB, 0% CPU
         5 sessions after 10 min: 410 MB, 0.3% CPU idle
         After 4 hours: 900 MB
+    validations:
+      required: true
+  - type: textarea
+    id: method
+    attributes:
+      label: How did you measure?
+      description: Tool and method, e.g. "tools/Measure-RdpManager.ps1, scenario P5", "Task Manager, private working set" or "Activity Monitor, Memory column".
     validations:
       required: true
   - type: textarea

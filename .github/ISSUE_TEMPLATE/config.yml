@@ -3,6 +3,6 @@ contact_links:
   - name: Report a security vulnerability (privately)
     url: https://github.com/erinowww/rdp-manager/security/advisories/new
     about: Please do not open public issues for security problems. See SECURITY.md.
-  - name: Ask a question or share an idea
-    url: https://github.com/erinowww/rdp-manager/discussions
-    about: For questions and open-ended ideas (available once Discussions is enabled).
+  - name: Documentation and FAQ
+    url: https://github.com/erinowww/rdp-manager/blob/main/docs/FAQ.md
+    about: Answers to common questions, and links to the troubleshooting guide.

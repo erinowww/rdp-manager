@@ -1,5 +1,7 @@
 # Team updates from a network folder
 
+This feature exists only in the **Windows app**. The macOS app has no update mechanism.
+
 RDP Manager can update itself from a shared folder that you control. This is optional: if no update folder is set, the app never checks for updates. There is no automatic download from the internet and nothing is installed without the user clicking **Update**.
 
 ## How it works

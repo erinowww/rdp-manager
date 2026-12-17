@@ -1,4 +1,6 @@
-# Compatibility
+# Compatibility (Windows app)
+
+This page covers the Windows app. macOS requirements and limitations are on the [macOS page](../MACOS.md).
 
 ## Supported
 
@@ -22,7 +24,8 @@
 | Three-finger swipe on touchpads that are not Precision Touchpads | Not supported: the swipe reads Precision Touchpad (HID digitizer) reports. Older touchpads with vendor drivers do not send them. |
 | Three-finger swipe on real hardware | Implemented in 1.4.0 and covered by unit tests with synthetic touchpad data; not yet verified on a range of physical touchpads. Please report results. |
 | Smart card / Windows Hello for the remote login | Untested. |
-| macOS / Linux | Not supported. The project only compiles there. |
+| macOS | The Windows app does not run on macOS. A separate macOS app exists: see [MACOS.md](../MACOS.md). |
+| Linux | Not supported. The Windows project only compiles there. |
 
 ## Interface language
 
@@ -38,7 +41,8 @@ English and Turkish. On first start the app follows the Windows display language
 
 - The app is a WPF app and renders sharply at any scaling level.
 - The remote session's resolution is matched to the size of the session area in physical pixels.
-- The remote scale factor is currently fixed at 100 %, so text on the remote desktop can look small on high-DPI screens. See [PERFORMANCE.md](PERFORMANCE.md#known-limitations-not-changed-documented-for-follow-up).
+- **1.4.0:** the remote scale factor is fixed at 100 %, so text on the remote desktop can look small on high-DPI screens.
+- **Next release (on `main`):** the **Display** menu sets the remote scale automatically from this computer's display scale or to 100-300 %, and adds 75 % / 50 % zoom out.
 
 ## Security software and SmartScreen
 

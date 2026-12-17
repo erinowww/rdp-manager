@@ -10,11 +10,14 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/erinowww/rdp-manager/releases/latest"><img src="https://img.shields.io/badge/%C4%B0ndir-Windows%20exe-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="Son Windows sürümünü indir"></a>
+  <a href="https://github.com/erinowww/rdp-manager/releases/tag/v1.4.0"><img src="https://img.shields.io/badge/%C4%B0ndir-Windows%20i%C3%A7in%201.4.0-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="RDP Manager 1.4.0 Windows sürümünü indir"></a>
 </p>
 
 <p align="center"><img src="docs/media/windows-demo-tr.gif" width="820" alt="RDP Manager Windows: bağlanma, tam ekran, kenar oklarıyla üç oturum arasında kayarak geçiş, pencereye dönüş ve Görüntü menüsü"></p>
 <p align="center"><sub>Gerçek uygulamayla, geçici bir test makinesinde kaydedildi; sunucular ve ekranlarındaki veriler uydurmadır.</sub></p>
+
+> [!NOTE]
+> **Son yayımlanan sürüm: [1.4.0](https://github.com/erinowww/rdp-manager/releases/tag/v1.4.0).** Tanıtım ve aşağıda *(sonraki sürüm)* olarak işaretlenen özellikler `main` dalındaki kaynak koddan gelir; 1.4.0 indirmesinde henüz yoktur. Hemen denemek için [kaynaktan derleyin](#kaynaktan-derleme). 1.4.0'dan bu yana değişenler: [CHANGELOG.md](CHANGELOG.md#unreleased) (İngilizce).
 
 ## Özellikler
 
@@ -22,11 +25,11 @@
 - Windows Uzak Masaüstü bileşeniyle (mstsc'nin motoru) uygulama içinde açılan oturumlar.
 - Aynı anda birçok oturum; arkadakiler yalnızca gizlenir.
 - Tam ekranda fareyle üst kenara gelince açılan çubuk: oturum numarasını seçin, masaüstü Mac'teki gibi yana kayar.
-- Tam ekranda **kenar okları**: fareyi sol ya da sağ kenarda kısa bir süre bekletin, o taraftaki oturumun adıyla bir ok kayarak çıkar; tıklayınca o oturuma kayarak geçilir. Tekrar tıklayıp devam edebilirsiniz.
+- Tam ekranda **kenar okları** *(sonraki sürüm)*: fareyi sol ya da sağ kenarda kısa bir süre bekletin, o taraftaki oturumun adıyla bir ok kayarak çıkar; tıklayınca o oturuma kayarak geçilir. Tekrar tıklayıp devam edebilirsiniz.
 - Precision Touchpad'de **üç parmakla kaydırma**: sola sonraki oturum, sağa önceki oturum.
 - Aynı çubuktan yeni bağlantı, yalnızca uzak ekranın görüntüsü, bağlantıyı kesme ve tam ekrandan çıkma.
-- Windows kısayolları (Alt+Tab, Win+R ...) oturumda çalışırken uzak bilgisayara gider; tam ekranda da pencerede de. Kısa ağ kopmalarında otomatik yeniden bağlanma.
-- **Görüntü** menüsü: uzak Windows'ta yazı ve simge boyutu (otomatik, %100-300) ya da **uzaklaştırma** (%75 / %50): uzak masaüstünün daha fazlası ekrana sığar. Açık oturumlara hemen uygulanır.
+- Windows kısayolları (Alt+Tab, Win+R ...) oturumda çalışırken uzak bilgisayara gider. 1.4.0'da bu tam ekranda çalışır; sonraki sürümden itibaren pencerede de. Kısa ağ kopmalarında otomatik yeniden bağlanma.
+- **Görüntü** menüsü *(sonraki sürüm)*: uzak Windows'ta yazı ve simge boyutu (otomatik, %100-300) ya da **uzaklaştırma** (%75 / %50): uzak masaüstünün daha fazlası ekrana sığar. Açık oturumlara hemen uygulanır.
 
 **Düzenli bağlantılar**
 - Son ekran görüntüleriyle kare görünüm ya da liste görünümü. Arama ve favoriler.
@@ -53,15 +56,16 @@
 
 ## İndirme ve kurulum
 
-1. **[Son sürümden](https://github.com/erinowww/rdp-manager/releases/latest)** `RDPManager-<sürüm>-win-x64.exe` ve `SHA256SUMS.txt` dosyalarını indirin.
+1. **[1.4.0 sürümünden](https://github.com/erinowww/rdp-manager/releases/tag/v1.4.0)** `RDPManager-1.4.0-win-x64.exe` ve `SHA256SUMS.txt` dosyalarını indirin (tüm sürümler: [Releases](https://github.com/erinowww/rdp-manager/releases)).
 2. İsteğe bağlı, önerilir: dosyayı doğrulayın.
    ```powershell
    (Get-FileHash .\RDPManager-1.4.0-win-x64.exe -Algorithm SHA256).Hash.ToLower()
    # SHA256SUMS.txt içindeki satırla karşılaştırın
    ```
+   Sağlama toplamı, dosyanın yayımlandıktan sonra değişmediğini ya da bozulmadığını gösterir. Dosyayı kimin yayımladığını kanıtlamaz; exe kod imzalı değildir.
 3. Exe'yi yazma izniniz olan bir klasöre koyun ve çalıştırın.
 
-Exe henüz dijital imzalı olmadığı için SmartScreen "Windows bilgisayarınızı korudu" diyebilir. **Ek bilgi > Yine de çalıştır** seçin ya da dosyanın Özellikler'inde **Engellemeyi kaldır**'ı işaretleyin.
+Exe henüz dijital imzalı olmadığı için SmartScreen "Windows bilgisayarınızı korudu" diyebilir. Önce sağlama toplamını doğrulayın, sonra **Ek bilgi > Yine de çalıştır** seçin ya da dosyanın Özellikler'inde **Engellemeyi kaldır**'ı işaretleyin.
 
 **Gereksinimler:** Windows 10 veya 11, 64 bit. Başka bir şey gerekmez: .NET exe'nin içindedir, Uzak Masaüstü istemcisi Windows'ta vardır. Yaklaşık 140 MB disk alanı. Ayrıntı: [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) (İngilizce).
 
@@ -72,7 +76,7 @@ Exe henüz dijital imzalı olmadığı için SmartScreen "Windows bilgisayarın�
 3. Tam ekranda fareyi üst kenara götürünce oturum çubuğu açılır; sol ya da sağ kenarda bekletince yandaki oturuma bir ok çıkar; ya da dokunmatik yüzeyde üç parmakla sola/sağa kaydırın.
 4. **Bağlantıyı kes** bağlantıyı kapatır ama sunucudaki oturumunuz açık kalır (mstsc'yi kapatmak gibi).
 
-Ayarlar (logo menüsü > **Ayarlar**): dil (Türkçe ya da İngilizce), tema, üç parmak kaydırma, kenar okları, yeni bağlantılar tam ekran, kapatırken sor, yazıcı yönlendirme, güncelleme klasörü.
+Ayarlar (logo menüsü > **Ayarlar**): dil (Türkçe ya da İngilizce), tema, üç parmak kaydırma, kenar okları *(sonraki sürüm)*, yeni bağlantılar tam ekran, kapatırken sor, yazıcı yönlendirme, güncelleme klasörü.
 
 > **Üç parmak kaydırma ve Windows:** Windows üç parmak kaydırmayı kendisi de kullanır (uygulama değiştirme). Yalnızca RDP Manager tepki versin diye **Ayarlar > Bluetooth ve cihazlar > Dokunmatik yüzey > Üç parmak hareketleri > Kaydırmalar** seçeneğini **Hiçbir şey** yapın (Windows 10'da **Ayarlar > Cihazlar > Dokunmatik yüzey**). Kaydırma yalnızca RDP Manager etkin penceredeyken çalışır.
 
@@ -83,7 +87,27 @@ Ayarlar (logo menüsü > **Ayarlar**): dil (Türkçe ya da İngilizce), tema, ü
 - Sunucu sertifikası, belirli bir iç sunucu için uyarıyı kapatmadığınız sürece doğrulanır.
 - Günlükler ve kare görünüm önizlemeleri bilgisayarınızda, `%APPDATA%\RdpManager` içinde kalır.
 
-Ayrıntılar ve güvenlik açığı bildirimi: [SECURITY.md](SECURITY.md) (lütfen herkese açık issue açmayın).
+Neyin nerede saklandığı: [docs/PRIVACY.md](docs/PRIVACY.md) (İngilizce). Güvenlik açığı bildirimi: [SECURITY.md](SECURITY.md) (lütfen herkese açık issue açmayın).
+
+## Veriler ve günlükler
+
+| Ne | Nerede |
+| --- | --- |
+| Bağlantılar, kimlik profilleri (şifresiz), ayarlar | `%APPDATA%\RdpManager\connections.json`, `profiles.json`, `settings.json` |
+| Günlükler (30 gün tutulur) | `%APPDATA%\RdpManager\logs\` |
+| Kare görünüm önizlemeleri | `%APPDATA%\RdpManager\thumbs\` |
+| Güncelleme öncesi yedekler | `%APPDATA%\RdpManager\backups\` |
+| Uygulamada alınan ekran görüntüleri | `Resimler\RDP Manager\` |
+| Şifreler | Windows Kimlik Yöneticisi (`TERMSRV/<sunucu>`, `RdpManager/Profil/<id>`) |
+
+## Bilinen sınırlamalar
+
+- Exe kod imzalı değildir; SmartScreen ilk açılışta uyarabilir.
+- Bir oturum birden fazla monitöre yayılamaz.
+- Aynı sunucuya kayıtlı iki bağlantı tek bir kayıtlı şifreyi paylaşır, çünkü Windows şifreyi sunucu başına saklar (`TERMSRV/<sunucu>`).
+- Üç parmak kaydırma henüz çok çeşitli fiziksel dokunmatik yüzeylerde doğrulanmadı.
+
+Daha fazlası: [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) ve [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) (İngilizce).
 
 ## Performans
 

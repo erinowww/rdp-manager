@@ -4,24 +4,28 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+Changes on `main` that are not in a public release yet. Windows entries will go into the next Windows release (after 1.4.0). The macOS app has not been released yet; its version in the source code is 1.0.10.
+
 ### Added
-- Full screen: edge arrows. Rest the mouse on the left or right edge and an arrow slides in with the name and position of the open session on that side; click it to slide there without disconnecting anything. The arrow comes back after the slide, so several clicks walk through the sessions. Only the middle of each edge reacts, and not while a mouse button is held. Can be turned off in Settings.
-- Display menu (session toolbar and full-screen bar): text and icon size on the remote Windows. Automatic follows this computer's display scale (for example 150 % on a laptop set to 150 %), or pick 100-300 %. 50 % and 75 % zoom out: a larger desktop is sent and shrunk to fit, so more fits on screen. Applies to open sessions at once and is remembered.
-- README split into an overview and one page per app: [WINDOWS.md](WINDOWS.md) and [MACOS.md](MACOS.md) (Turkish: `WINDOWS.tr.md`, `MACOS.tr.md`), with an English demo of the Windows app.
-- Edge arrows with several monitors: where another monitor continues past the left or right edge, the cursor no longer has to stop on the last pixels. A wider zone shows a small half-circle at the edge, and resting there slides the arrow in.
-- `RDPMANAGER_CAPTURE_OVERLAYS=1` lets screen recordings include the full-screen bar and the edge arrows (they are left out of screenshots by default).
+- **macOS:** RDP Manager for macOS in `mac/` (Avalonia UI, built-in FreeRDP engine, macOS 12+, Apple silicon and Intel). Sessions inside the app window, full screen with a session bar, two-finger swipe and ⌃⌘← / ⌃⌘→ between sessions, two-way text and file clipboard, user-defined groups, passwords in the macOS Keychain, certificate pinning on first use, import of the Windows app's data files. Built and smoke-tested by the new `mac.yml` workflow. See [MACOS.md](MACOS.md).
+- **Windows:** full screen edge arrows. Rest the mouse on the left or right edge and an arrow slides in with the name and position of the open session on that side; click it to slide there without disconnecting anything. The arrow comes back after the slide, so several clicks walk through the sessions. Only the middle of each edge reacts, and not while a mouse button is held. Can be turned off in Settings.
+- **Windows:** edge arrows with several monitors: where another monitor continues past the left or right edge, the cursor no longer has to stop on the last pixels. A wider zone shows a small half-circle at the edge, and resting there slides the arrow in.
+- **Windows:** Display menu (session toolbar and full-screen bar): text and icon size on the remote Windows. Automatic follows this computer's display scale (for example 150 % on a laptop set to 150 %), or pick 100-300 %. 50 % and 75 % zoom out: a larger desktop is sent and shrunk to fit, so more fits on screen. Applies to open sessions at once and is remembered.
+- **Windows:** `RDPMANAGER_CAPTURE_OVERLAYS=1` lets screen recordings include the full-screen bar and the edge arrows (they are left out of screenshots by default).
+- **Documentation:** README split into an overview and one page per app: [WINDOWS.md](WINDOWS.md) and [MACOS.md](MACOS.md) (Turkish: `WINDOWS.tr.md`, `MACOS.tr.md`), with English and Turkish demos. New privacy, release, architecture, troubleshooting and FAQ documents; issue and pull request templates cover both platforms.
 
 ### Fixed
-- Security (macOS): a malicious server could get past the 2 GB limit on files copied from the remote computer (overflowing size total, or more data than announced) and fill the disk; it could also make the app reserve up to 4 GB of memory when reading files you copied, or put the clipboard cache folder on the pasteboard with a `..` name. All rejected now.
-- Security: imported connection files no longer turn on *Ignore certificate warning*; `null` entries in `connections.json` or `profiles.json` no longer crash the app.
-- Deleting a connection no longer deletes the saved password of another connection to the same computer.
-- Turkish headings (for example *Bağlantılar* on the home page) were drawn in a different font from the English ones; headings now use Segoe UI in both languages.
-- After switching sessions, the keyboard goes to the session that is shown.
-- Windows shortcuts (Win, Win+R, Alt+Tab ...) go to the remote computer whenever you are working in a session. Before, they went to the remote computer only for connections set to open in full screen.
+- **macOS, security:** a malicious server could get past the 2 GB limit on files copied from the remote computer (overflowing size total, or more data than announced) and fill the disk; it could also make the app reserve up to 4 GB of memory when reading files you copied, or put the clipboard cache folder on the pasteboard with a `..` name. All rejected now.
+- **macOS, security:** imported connection files no longer turn on *Ignore certificate warning*.
+- **Both:** `null` entries in `connections.json` or `profiles.json` no longer crash the app.
+- **Both:** deleting a connection no longer deletes the saved password of another connection to the same computer.
+- **Windows:** Turkish headings (for example *Bağlantılar* on the home page) were drawn in a different font from the English ones; headings now use Segoe UI in both languages.
+- **Windows:** after switching sessions, the keyboard goes to the session that is shown.
+- **Windows:** Windows shortcuts (Win, Win+R, Alt+Tab ...) go to the remote computer whenever you are working in a session. Before, they went to the remote computer only for connections set to open in full screen.
 
 ## [1.4.0] - 2026-12-14
 
-First release prepared for public distribution on GitHub.
+First public release on GitHub. Windows only.
 
 ### 1.3.2 compared with 1.4.0
 
